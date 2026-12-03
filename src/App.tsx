@@ -363,6 +363,10 @@ export default function App() {
         setPlacementTeamMode((prev) => (prev === 'blue' ? 'red' : prev));
       } else if (e.key === '7') {
         setSelectedTool('cavalry');
+      } else if (e.key === '8') {
+        setSelectedTool('zeppelin');
+        setPreviewDockTeam('red');
+        setPlacementTeamMode((prev) => (prev === 'blue' ? 'red' : prev));
       } else if (e.key === 'e' || e.key === 'E' || e.key === 'x' || e.key === 'X') {
         setSelectedTool((prev) => (prev === 'erase' ? 'soldier' : 'erase'));
       } else if (e.key === ' ') {
@@ -540,8 +544,11 @@ export default function App() {
       : placementTeamMode;
     const clamped = clampPlacementToTeam(team, x, y);
 
-    // Prevent overlapping units too tightly
+    // Prevent overlapping units too tightly (airships fly above ground troops)
     for (const existing of worldRef.current.units) {
+      if (Boolean(UNIT_SPECS[existing.type].isFlying) !== Boolean(spec.isFlying)) {
+        continue;
+      }
       const minGap = (spec.radius + UNIT_SPECS[existing.type].radius) * 0.78;
       if (Math.hypot(existing.x - clamped.x, existing.y - clamped.y) < minGap) {
         return;
@@ -1108,9 +1115,9 @@ export default function App() {
             ) : phase === 'SETUP' ? (
               <div>
                 {selectedTool !== 'erase' && UNIT_SPECS[selectedTool].exclusiveTeam === 'blue'
-                  ? 'Entente exclusive · Click or drag on the Entente (right) half to deploy Bicycle troops · Right-click to remove'
+                  ? `Entente exclusive · Click or drag on the Entente (right) half to deploy ${UNIT_SPECS[selectedTool].name} · Right-click to remove`
                   : selectedTool !== 'erase' && UNIT_SPECS[selectedTool].exclusiveTeam === 'red'
-                  ? 'Central Powers exclusive · Click or drag on the Central Powers (left) half to deploy Stormtroopers · Right-click to remove'
+                  ? `Central Powers exclusive · Click or drag on the Central Powers (left) half to deploy ${UNIT_SPECS[selectedTool].name} · Right-click to remove`
                   : 'Click or drag on the Central Powers (left) or Entente (right) half to deploy units · Right-click to remove · Press Space to start'}
               </div>
             ) : (
@@ -1135,7 +1142,7 @@ export default function App() {
         aria-label="Unit Deployment Bar"
         className="shrink-0 border-t border-[#272B27] bg-[#191C19] px-3 py-2.5 lg:px-5"
       >
-        <div className="mx-auto max-w-[1440px] grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-[repeat(7,minmax(0,1fr))_72px]">
+        <div className="mx-auto max-w-[1520px] grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 min-[1400px]:grid-cols-[repeat(8,minmax(0,1fr))_68px]">
           {UNIT_ORDER.map((unitType, idx) => {
             const spec = UNIT_SPECS[unitType];
             const isSelected = selectedTool === unitType;
@@ -1170,7 +1177,9 @@ export default function App() {
                     width={52}
                     height={44}
                     scale={
-                      unitType === 'tank'
+                      unitType === 'zeppelin'
+                        ? 0.66
+                        : unitType === 'tank'
                         ? 0.74
                         : unitType === 'cavalry'
                         ? 0.78
@@ -1239,7 +1248,7 @@ export default function App() {
             onClick={() =>
               setSelectedTool((prev) => (prev === 'erase' ? 'soldier' : 'erase'))
             }
-            className={`col-span-1 flex flex-row lg:flex-col items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
+            className={`col-span-2 sm:col-span-1 md:col-span-4 lg:col-span-2 min-[1400px]:col-span-1 flex flex-row min-[1400px]:flex-col items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
               selectedTool === 'erase' && phase === 'SETUP'
                 ? 'border-[#DC4C4C] bg-[#311A1A] text-[#F8B4B4]'
                 : 'border-[#2B2F2B] bg-[#141714] text-[#B2AFA5] hover:border-[#424742] hover:text-white'

@@ -160,10 +160,17 @@ function drawHealthBar(
 ) {
   if (!alwaysShow && !unit.isRegenerating && unit.hp >= unit.maxHp) return;
   const spec = UNIT_SPECS[unit.type];
-  const width = unit.type === 'tank' ? 42 : unit.type === 'artillery' ? 36 : 28;
+  const width =
+    unit.type === 'zeppelin'
+      ? 48
+      : unit.type === 'tank'
+      ? 42
+      : unit.type === 'artillery'
+      ? 36
+      : 28;
   const height = 4.5;
   const x = unit.x - width / 2;
-  const y = unit.y - (spec.radius + 13);
+  const y = unit.y - (unit.type === 'zeppelin' ? 32 : spec.radius + 13);
   const ratio = Math.max(0, Math.min(1, unit.hp / unit.maxHp));
 
   ctx.save();
@@ -441,8 +448,13 @@ export function renderBattlefield(
     }
   }
 
-  // 7. Units sorted by Y coordinate for natural depth overlap
-  const sortedUnits = [...world.units].sort((a, b) => a.y - b.y);
+  // 7. Units sorted by altitude (ground first, flying airships overhead) then Y coordinate
+  const sortedUnits = [...world.units].sort((a, b) => {
+    const aFly = UNIT_SPECS[a.type].isFlying ? 1 : 0;
+    const bFly = UNIT_SPECS[b.type].isFlying ? 1 : 0;
+    if (aFly !== bFly) return aFly - bFly;
+    return a.y - b.y;
+  });
   for (const u of sortedUnits) {
     const spec = UNIT_SPECS[u.type];
     const isHovered = u.id === opts.hoveredUnitId;
@@ -461,7 +473,7 @@ export function renderBattlefield(
     ctx.beginPath();
     ctx.ellipse(
       u.x,
-      u.y + (u.type === 'tank' || u.type === 'artillery' ? 14 : 12),
+      u.y + (u.type === 'tank' || u.type === 'artillery' || u.type === 'zeppelin' ? 14 : 12),
       spec.radius * 0.88,
       spec.radius * 0.34,
       0,
@@ -489,7 +501,7 @@ export function renderBattlefield(
     if (u.hitFlashTimer > 0) {
       ctx.globalCompositeOperation = 'source-atop';
       ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.65, u.hitFlashTimer * 4)})`;
-      ctx.fillRect(-36, -36, 72, 72);
+      ctx.fillRect(-46, -42, 92, 84);
     }
     ctx.restore();
 
@@ -548,6 +560,34 @@ export function renderBattlefield(
       ctx.strokeRect(0.4, -2.1, 4, 4.2);
       ctx.fillStyle = '#DC2626';
       ctx.fillRect(1.6, -1.8, 1.1, 3.6);
+    } else if (p.kind === 'bomb') {
+      // Falling WWI Zeppelin aerial bomb descending from altitude onto ground target
+      const t = Math.min(1, p.progress);
+      const elevation = (1 - t * t) * p.arcHeight;
+      const drawY = p.y - elevation;
+
+      // Ground target shadow grows darker as the bomb nears impact
+      ctx.fillStyle = `rgba(0, 0, 0, ${0.14 + 0.36 * t})`;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, 3.2 + t * 3.5, 1.5 + t * 1.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(p.x, drawY);
+      const tilt = Math.atan2(p.targetY - p.startY + 26, p.targetX - p.startX || 0.001);
+      ctx.rotate(tilt * 0.25 + Math.PI * 0.42);
+      // Bomb casing
+      ctx.fillStyle = '#1E2126';
+      ctx.strokeStyle = '#101010';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5.2, 2.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Red tail fins & brass nose fuze
+      ctx.fillStyle = '#C93636';
+      ctx.fillRect(-5.6, -2.5, 2.1, 5.0);
+      ctx.fillStyle = '#F5C451';
+      ctx.fillRect(4.0, -1.1, 1.6, 2.2);
     } else if (p.kind === 'shell') {
       // Tank 6-pounder direct shell
       const angle = Math.atan2(p.vy, p.vx);

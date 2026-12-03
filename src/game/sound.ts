@@ -12,6 +12,7 @@ export type SoundKind =
   | 'explosion'
   | 'grenade_throw'
   | 'grenade_explode'
+  | 'bomb_drop'
   | 'sword'
   | 'victory';
 
@@ -361,6 +362,22 @@ class BattleSoundEngine {
         src.connect(filter).connect(gain).connect(ctx.destination);
         src.start(now);
         src.stop(now + 0.32);
+        break;
+      }
+
+      case 'bomb_drop': {
+        if (!this.canPlay('bomb_drop', 180)) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(640, now);
+        osc.frequency.exponentialRampToValueAtTime(210, now + 0.28);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.055, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.31);
         break;
       }
 

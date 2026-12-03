@@ -284,12 +284,15 @@ function fireProjectile(
   const spec = UNIT_SPECS[shooter.type];
   const kind = overrideKind ?? spec.projectileKind;
   const isGrenade = kind === 'grenade';
+  const isBomb = kind === 'bomb';
   const damage = overrideDamage ?? (isGrenade ? spec.grenadeDamage ?? spec.attack : spec.attack);
   const projectileSpeed = overrideKind === 'bullet' ? 580 : spec.projectileSpeed;
   const splashRadius = overrideKind === 'bullet' ? 0 : spec.splashRadius;
 
   const muzzleOffsetX =
-    isGrenade
+    isBomb
+      ? 0
+      : isGrenade
       ? 14
       : shooter.type === 'artillery'
       ? 22
@@ -301,7 +304,9 @@ function fireProjectile(
       ? 18
       : 19;
   const muzzleOffsetY =
-    isGrenade
+    isBomb
+      ? 0
+      : isGrenade
       ? -9
       : shooter.type === 'artillery'
       ? -6
@@ -320,6 +325,8 @@ function fireProjectile(
   const spread =
     shooter.type === 'artillery'
       ? 26
+      : isBomb
+      ? 10
       : isGrenade
       ? 10
       : shooter.type === 'machinegunner'
@@ -334,7 +341,9 @@ function fireProjectile(
   const dx = tx - startX;
   const dy = ty - startY;
   const dist = Math.hypot(dx, dy) || 1;
-  const duration = Math.max(0.14, dist / projectileSpeed);
+  const duration = isBomb
+    ? Math.max(0.32, dist / projectileSpeed)
+    : Math.max(0.14, dist / projectileSpeed);
 
   world.projectiles.push({
     id: nextId('p'),
@@ -357,13 +366,15 @@ function fireProjectile(
         ? Math.min(185, 52 + dist * 0.2)
         : isGrenade
         ? Math.min(64, 22 + dist * 0.18)
+        : isBomb
+        ? 30
         : 0,
     damage,
     splashRadius,
     targetId: target.id,
   });
 
-  if (!isGrenade) {
+  if (!isGrenade && !isBomb) {
     // Muzzle smoke wisp
     spawnParticles(world, startX, startY, shooter.type === 'artillery' ? 5 : 2, {
       kind: 'smoke',
@@ -379,7 +390,8 @@ function fireProjectile(
     });
   }
 
-  if (isGrenade) onSound('grenade_throw');
+  if (isBomb) onSound('bomb_drop');
+  else if (isGrenade) onSound('grenade_throw');
   else if (shooter.type === 'soldier' || shooter.type === 'stormtrooper') onSound('rifle');
   else if (shooter.type === 'bicycle') onSound('pistol');
   else if (shooter.type === 'machinegunner') onSound('mg');
@@ -523,7 +535,9 @@ export function stepSimulation(
         const awayFromThreatY = u.y >= nearest.y ? 0.28 : -0.28;
         const len = Math.hypot(dirToBackX, awayFromThreatY) || 1;
         const retreatSpeedMult =
-          u.type === 'tank' || u.type === 'artillery' ? 0.92 : 1.18;
+          u.type === 'tank' || u.type === 'artillery' || u.type === 'zeppelin'
+            ? 0.92
+            : 1.18;
 
         const stepX = (dirToBackX / len) * spec.speed * retreatSpeedMult * dt;
         const nextX = u.x + stepX;
@@ -540,8 +554,8 @@ export function stepSimulation(
         u.x = Math.max(DEPLOY_MARGIN, Math.min(MAP_WIDTH - DEPLOY_MARGIN, u.x));
         u.y = Math.max(DEPLOY_MARGIN, Math.min(MAP_HEIGHT - DEPLOY_MARGIN, u.y));
 
-        // Dust kickup while retreating
-        if (Math.random() < dt * 7) {
+        // Dust kickup while retreating (ground units only)
+        if (!spec.isFlying && Math.random() < dt * 7) {
           spawnParticles(world, u.x, u.y + 11, 1, {
             kind: 'smoke',
             color: u.type === 'tank' ? '#363432' : '#7D6E59',
@@ -675,12 +689,13 @@ export function stepSimulation(
       let vx = dx / dist;
       let vy = dy / dist;
 
-      // Friendly separation force to keep formations organic and readable
+      // Friendly separation force (ground units separate from ground units; flying units fly over ground troops)
       const friendlies = u.team === 'red' ? redUnits : blueUnits;
       let sepX = 0;
       let sepY = 0;
       for (const f of friendlies) {
         if (f.id === u.id) continue;
+        if (Boolean(spec.isFlying) !== Boolean(UNIT_SPECS[f.type].isFlying)) continue;
         const sdx = u.x - f.x;
         const sdy = u.y - f.y;
         const sd = Math.hypot(sdx, sdy);
@@ -816,6 +831,28 @@ export function stepSimulation(
         continue;
       }
       survivingProjectiles.push(p);
+    } else if (p.kind === 'bomb') {
+      const t = Math.min(1, p.progress);
+      p.x = p.startX + (p.targetX - p.startX) * t;
+      p.y = p.startY + (p.targetY - p.startY) * t;
+
+      if (p.progress >= 1) {
+        spawnExplosion(world, p.targetX, p.targetY, p.splashRadius, true);
+        onSound('explosion');
+        for (const u of world.units) {
+          if (u.hp <= 0 || u.team === p.team) continue;
+          const d = Math.hypot(u.x - p.targetX, u.y - p.targetY);
+          if (d <= p.splashRadius + UNIT_SPECS[u.type].radius) {
+            const falloff =
+              u.id === p.targetId
+                ? 1
+                : Math.max(0.55, 1 - d / (p.splashRadius + 28));
+            applyDamage(world, u, Math.round(p.damage * falloff));
+          }
+        }
+        continue;
+      }
+      survivingProjectiles.push(p);
     } else {
       // Direct-fire bullet / tracer / tank shell
       p.x += p.vx * dt;
@@ -874,9 +911,16 @@ export function stepSimulation(
       if (u.team === 'red') world.blueKills += 1;
       else world.redKills += 1;
 
-      const isVehicle = u.type === 'tank' || u.type === 'artillery';
+      const isVehicle =
+        u.type === 'tank' || u.type === 'artillery' || u.type === 'zeppelin';
       if (isVehicle) {
-        spawnExplosion(world, u.x, u.y, 32, false);
+        spawnExplosion(
+          world,
+          u.x,
+          u.y,
+          u.type === 'zeppelin' ? 44 : 32,
+          u.type === 'zeppelin'
+        );
         onSound('explosion');
       } else {
         spawnParticles(world, u.x, u.y, 7, {

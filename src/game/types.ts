@@ -7,7 +7,8 @@ export type UnitType =
   | 'tank'
   | 'bicycle'
   | 'stormtrooper'
-  | 'cavalry';
+  | 'cavalry'
+  | 'zeppelin';
 
 export type UnitState = 'idle' | 'moving' | 'attacking' | 'retreating';
 
@@ -37,12 +38,13 @@ export interface UnitSpec {
   retreatHpRatio: number;
   minSafeRange: number; // e.g. artillery withdraws if enemy closes in
   radius: number;
-  projectileKind: 'bullet' | 'tracer' | 'shell' | 'artillery' | 'grenade';
+  projectileKind: 'bullet' | 'tracer' | 'shell' | 'artillery' | 'grenade' | 'bomb';
   projectileSpeed: number;
   spriteScale: number;
   grenadeDamage?: number;
   burstShotDamage?: number;
   isMelee?: boolean;
+  isFlying?: boolean;
 }
 
 export const UNIT_ORDER: UnitType[] = [
@@ -53,6 +55,7 @@ export const UNIT_ORDER: UnitType[] = [
   'bicycle',
   'stormtrooper',
   'cavalry',
+  'zeppelin',
 ];
 
 export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
@@ -190,12 +193,12 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     type: 'cavalry',
     name: 'Cavalry',
     shortName: 'Saber Charger',
-    role: 'Ultra-fast shock rider (2× Bicycle speed) · 30 dmg sword melee every 0.5s · 20 HP',
-    attack: 30,
+    role: 'Ultra-fast shock rider (2× Bicycle speed) · 50 dmg sword melee every 1.5s · 40 HP',
+    attack: 50,
     range: 34,
-    health: 20,
+    health: 40,
     speed: 244,
-    fireInterval: 0.5,
+    fireInterval: 1.5,
     burstCount: 1,
     burstDelay: 0,
     attackAnimDuration: 0.34,
@@ -207,6 +210,29 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     projectileSpeed: 0,
     spriteScale: 1,
     isMelee: true,
+  },
+  zeppelin: {
+    type: 'zeppelin',
+    name: 'Zeppelin',
+    shortName: 'Airship',
+    role: 'Central Powers exclusive · Very slow flying bomber · Bombs nearby enemies (60 dmg / 3s) · 450 HP',
+    exclusiveTeam: 'red',
+    attack: 60,
+    range: 92,
+    health: 450,
+    speed: 16,
+    fireInterval: 3.0,
+    burstCount: 1,
+    burstDelay: 0,
+    attackAnimDuration: 0.48,
+    splashRadius: 40,
+    retreatHpRatio: 0.25,
+    minSafeRange: 0,
+    radius: 26,
+    projectileKind: 'bomb',
+    projectileSpeed: 175,
+    spriteScale: 1,
+    isFlying: true,
   },
 };
 
@@ -240,7 +266,7 @@ export interface UnitEntity {
 export interface Projectile {
   id: string;
   team: Team;
-  kind: 'bullet' | 'tracer' | 'shell' | 'artillery' | 'grenade';
+  kind: 'bullet' | 'tracer' | 'shell' | 'artillery' | 'grenade' | 'bomb';
   x: number;
   y: number;
   prevX: number;

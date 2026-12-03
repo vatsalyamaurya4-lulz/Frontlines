@@ -2197,6 +2197,230 @@ function drawCavalrySprite(
   ctx.restore();
 }
 
+function drawZeppelinSprite(
+  ctx: CanvasRenderingContext2D,
+  pal: TeamPalette,
+  state: UnitState,
+  animTime: number
+) {
+  const isRetreat = state === 'retreating';
+  const isMoving = state === 'moving';
+  const isAttack = state === 'attacking';
+
+  const hoverWave = Math.sin(animTime * 2.2);
+  const hoverY = -12.5 + hoverWave * 1.4;
+  const shadowScale = 1 - hoverWave * 0.04;
+
+  // High-altitude ground shadow far beneath the airship
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+  ctx.beginPath();
+  ctx.ellipse(0, 15.5, 22 * shadowScale, 4.4 * shadowScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (isRetreat) {
+    drawRetreatIndicator(ctx, animTime, -27);
+  }
+
+  // Subtle airship slipstream lines when cruising or retreating
+  if (isMoving || isRetreat) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(235, 242, 248, 0.34)';
+    ctx.lineWidth = 1.1;
+    ctx.lineCap = 'round';
+    const shift = (animTime * 16) % 8;
+    const dir = isRetreat ? 1 : -1;
+    ctx.beginPath();
+    ctx.moveTo(dir * (28 + shift), hoverY - 5);
+    ctx.lineTo(dir * (36 + shift), hoverY - 5);
+    ctx.moveTo(dir * (30 + ((shift + 4) % 8)), hoverY + 3);
+    ctx.lineTo(dir * (38 + ((shift + 4) % 8)), hoverY + 3);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  if (isRetreat) {
+    ctx.scale(-1, 1);
+  }
+
+  const pitch = isMoving ? 0.045 : isRetreat ? -0.04 : Math.sin(animTime * 1.4) * 0.02;
+  ctx.translate(0, hoverY);
+  ctx.rotate(pitch);
+
+  // Dorsal & ventral tail stabilizer fins (stern at -x)
+  ctx.fillStyle = pal.hullDark;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  // Dorsal fin
+  ctx.beginPath();
+  ctx.moveTo(-25, -3.5);
+  ctx.lineTo(-27, -11.5);
+  ctx.lineTo(-17.5, -6.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Ventral fin
+  ctx.beginPath();
+  ctx.moveTo(-25, 3.5);
+  ctx.lineTo(-27, 11);
+  ctx.lineTo(-17.5, 6.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Crimson Central Powers rudder stripes
+  ctx.fillStyle = pal.stripe;
+  ctx.beginPath();
+  ctx.moveTo(-25.8, -5.2);
+  ctx.lineTo(-26.8, -10.4);
+  ctx.lineTo(-22.2, -8.1);
+  ctx.lineTo(-21.6, -4.6);
+  ctx.closePath();
+  ctx.fill();
+
+  // Suspended forward command gondola & aft engine gondola
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.1;
+  // Rigging struts
+  ctx.beginPath();
+  ctx.moveTo(7, 7.5);
+  ctx.lineTo(8.5, 11);
+  ctx.moveTo(15, 6.5);
+  ctx.lineTo(14.5, 11);
+  ctx.moveTo(-9, 7.5);
+  ctx.lineTo(-8, 11);
+  ctx.moveTo(-2, 8);
+  ctx.lineTo(-2.5, 11);
+  ctx.stroke();
+
+  // Forward command gondola
+  ctx.fillStyle = '#2B2F36';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  roundedRectPath(ctx, 5.5, 9.6, 11.5, 4.4, 1.8);
+  ctx.fill();
+  ctx.stroke();
+  // Warm command cabin viewport slits
+  ctx.fillStyle = '#FBBF24';
+  ctx.fillRect(8.2, 10.9, 2.2, 1.4);
+  ctx.fillRect(11.6, 10.9, 2.2, 1.4);
+
+  // Aft engine car
+  ctx.fillStyle = '#24272D';
+  roundedRectPath(ctx, -10.5, 9.6, 9, 4.0, 1.5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Spinning twin pusher propellers
+  const propSpin = Math.sin(animTime * (isMoving || isRetreat ? 46 : 26));
+  const propLen = 3.6 * Math.abs(propSpin) + 1.1;
+  ctx.strokeStyle = '#D9DFE6';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(-11.4, 11.6 - propLen);
+  ctx.lineTo(-11.4, 11.6 + propLen);
+  ctx.moveTo(4.2, 11.8 - propLen * 0.85);
+  ctx.lineTo(4.2, 11.8 + propLen * 0.85);
+  ctx.stroke();
+
+  // Attack animation: open bomb bay & dropping bomb
+  if (isAttack) {
+    const dropPhase = (animTime * 2.6) % 1;
+    // Open bay glow
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.72)';
+    ctx.beginPath();
+    ctx.ellipse(0.5, 9.5, 3.6, 1.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dropping aerial bomb silhouette
+    const by = 11.5 + dropPhase * 6.5;
+    ctx.fillStyle = '#1E2126';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.ellipse(0.5, by, 2.2, 3.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.stripe;
+    ctx.fillRect(-0.8, by - 3.6, 2.6, 1.4);
+  }
+
+  // Main rigid duralumin airship envelope
+  const hullGrad = ctx.createLinearGradient(0, -9.5, 0, 9.5);
+  hullGrad.addColorStop(0, '#6B7480');
+  hullGrad.addColorStop(0.35, '#525A65');
+  hullGrad.addColorStop(0.75, '#333840');
+  hullGrad.addColorStop(1, '#20242A');
+
+  ctx.fillStyle = hullGrad;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 28.5, 9.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Horizontal structural longeron ribs & vertical frame rings (clipped to envelope)
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 28.0, 8.7, 0, 0, Math.PI * 2);
+  ctx.clip();
+
+  // Upper highlight sheen
+  ctx.fillStyle = 'rgba(232, 238, 245, 0.14)';
+  ctx.beginPath();
+  ctx.ellipse(1, -4.5, 24, 3.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Structural ribs
+  ctx.strokeStyle = 'rgba(20, 22, 25, 0.42)';
+  ctx.lineWidth = 1.0;
+  for (let rx = -20; rx <= 20; rx += 8) {
+    ctx.beginPath();
+    ctx.moveTo(rx, -9.5);
+    ctx.quadraticCurveTo(rx + 2, 0, rx, 9.5);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo(-28, -3.2);
+  ctx.quadraticCurveTo(0, -4.4, 28, -3.2);
+  ctx.moveTo(-28, 3.4);
+  ctx.quadraticCurveTo(0, 4.6, 28, 3.4);
+  ctx.stroke();
+
+  // Nose cone accent & crimson team nose band
+  ctx.fillStyle = pal.stripe;
+  ctx.fillRect(22.5, -9, 2.4, 18);
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(24.9, -9, 1.2, 18);
+
+  ctx.restore();
+
+  // Side horizontal stabilizer fin
+  ctx.fillStyle = '#3C424A';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(-26.5, 0);
+  ctx.lineTo(-17.5, -2.1);
+  ctx.lineTo(-17.5, 2.1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Imperial German Iron Cross (Eisernes Kreuz) hull insignia
+  ctx.save();
+  ctx.translate(4.5, -0.5);
+  ctx.fillStyle = '#ECEAE3';
+  ctx.fillRect(-3.8, -3.8, 7.6, 7.6);
+  ctx.fillStyle = '#141619';
+  ctx.fillRect(-1.2, -3.3, 2.4, 6.6);
+  ctx.fillRect(-3.3, -1.2, 6.6, 2.4);
+  ctx.restore();
+
+  ctx.restore();
+}
+
 export function drawUnitSprite(
   ctx: CanvasRenderingContext2D,
   type: UnitType,
@@ -2232,6 +2456,9 @@ export function drawUnitSprite(
       break;
     case 'cavalry':
       drawCavalrySprite(ctx, team, pal, state, animTime);
+      break;
+    case 'zeppelin':
+      drawZeppelinSprite(ctx, pal, state, animTime);
       break;
   }
 
