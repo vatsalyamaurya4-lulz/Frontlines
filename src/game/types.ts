@@ -5,7 +5,8 @@ export type UnitType =
   | 'machinegunner'
   | 'artillery'
   | 'tank'
-  | 'bicycle';
+  | 'bicycle'
+  | 'stormtrooper';
 
 export type UnitState = 'idle' | 'moving' | 'attacking' | 'retreating';
 
@@ -35,9 +36,11 @@ export interface UnitSpec {
   retreatHpRatio: number;
   minSafeRange: number; // e.g. artillery withdraws if enemy closes in
   radius: number;
-  projectileKind: 'bullet' | 'tracer' | 'shell' | 'artillery';
+  projectileKind: 'bullet' | 'tracer' | 'shell' | 'artillery' | 'grenade';
   projectileSpeed: number;
   spriteScale: number;
+  grenadeDamage?: number;
+  burstShotDamage?: number;
 }
 
 export const UNIT_ORDER: UnitType[] = [
@@ -46,6 +49,7 @@ export const UNIT_ORDER: UnitType[] = [
   'artillery',
   'tank',
   'bicycle',
+  'stormtrooper',
 ];
 
 export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
@@ -155,6 +159,30 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     projectileSpeed: 580,
     spriteScale: 1,
   },
+  stormtrooper: {
+    type: 'stormtrooper',
+    name: 'Stormtroopers',
+    shortName: 'Stoßtruppen',
+    role: 'Central Powers exclusive · Assault speed · Throws grenade (30) + 3-shot burst (3×10) = 60 dmg',
+    exclusiveTeam: 'red',
+    attack: 60,
+    grenadeDamage: 30,
+    burstShotDamage: 10,
+    range: 185,
+    health: 120,
+    speed: 104,
+    fireInterval: 5.0,
+    burstCount: 3,
+    burstDelay: 0.11,
+    attackAnimDuration: 0.68,
+    splashRadius: 34,
+    retreatHpRatio: 0.25,
+    minSafeRange: 0,
+    radius: 15,
+    projectileKind: 'grenade',
+    projectileSpeed: 295,
+    spriteScale: 1,
+  },
 };
 
 export interface UnitEntity {
@@ -187,7 +215,7 @@ export interface UnitEntity {
 export interface Projectile {
   id: string;
   team: Team;
-  kind: 'bullet' | 'tracer' | 'shell' | 'artillery';
+  kind: 'bullet' | 'tracer' | 'shell' | 'artillery' | 'grenade';
   x: number;
   y: number;
   prevX: number;

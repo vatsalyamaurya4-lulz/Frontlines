@@ -414,6 +414,8 @@ export function renderBattlefield(
         const reason =
           spec.exclusiveTeam === 'blue'
             ? 'Entente sector only'
+            : spec.exclusiveTeam === 'red'
+            ? 'Central Powers sector only'
             : opts.placementTeamMode === 'red'
             ? 'Central Powers sector only'
             : 'Entente sector only';
@@ -523,6 +525,29 @@ export function renderBattlefield(
       ctx.ellipse(0, 0, 6.2, 2.8, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+    } else if (p.kind === 'grenade') {
+      // Spinning German Stielhandgranate (stick grenade) with ground shadow
+      const t = Math.min(1, p.progress);
+      const elevation = Math.sin(t * Math.PI) * p.arcHeight;
+      const drawY = p.y - elevation;
+
+      ctx.fillStyle = `rgba(0, 0, 0, ${0.32 * (1 - elevation / 90)})`;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, 4, 1.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(p.x, drawY);
+      ctx.rotate(t * Math.PI * 6);
+      ctx.fillStyle = '#7C542F';
+      ctx.strokeStyle = '#151210';
+      ctx.lineWidth = 1;
+      ctx.fillRect(-5, -1, 5.5, 2);
+      ctx.strokeRect(-5, -1, 5.5, 2);
+      ctx.fillStyle = '#2A2E33';
+      ctx.fillRect(0.4, -2.1, 4, 4.2);
+      ctx.strokeRect(0.4, -2.1, 4, 4.2);
+      ctx.fillStyle = '#DC2626';
+      ctx.fillRect(1.6, -1.8, 1.1, 3.6);
     } else if (p.kind === 'shell') {
       // Tank 6-pounder direct shell
       const angle = Math.atan2(p.vy, p.vx);

@@ -357,6 +357,10 @@ export default function App() {
         setSelectedTool('bicycle');
         setPreviewDockTeam('blue');
         setPlacementTeamMode((prev) => (prev === 'red' ? 'blue' : prev));
+      } else if (e.key === '6') {
+        setSelectedTool('stormtrooper');
+        setPreviewDockTeam('red');
+        setPlacementTeamMode((prev) => (prev === 'blue' ? 'red' : prev));
       } else if (e.key === 'e' || e.key === 'E' || e.key === 'x' || e.key === 'X') {
         setSelectedTool((prev) => (prev === 'erase' ? 'soldier' : 'erase'));
       } else if (e.key === ' ') {
@@ -1081,7 +1085,8 @@ export default function App() {
                   {hoveredUnit.bayonetCharging
                     ? `${UNIT_SPECS[hoveredUnit.type].attack * 2} (2×)`
                     : `${UNIT_SPECS[hoveredUnit.type].attack}${
-                        UNIT_SPECS[hoveredUnit.type].burstCount > 1
+                        UNIT_SPECS[hoveredUnit.type].burstCount > 1 &&
+                        !UNIT_SPECS[hoveredUnit.type].grenadeDamage
                           ? `×${UNIT_SPECS[hoveredUnit.type].burstCount}`
                           : ''
                       }`}
@@ -1100,6 +1105,8 @@ export default function App() {
               <div>
                 {selectedTool !== 'erase' && UNIT_SPECS[selectedTool].exclusiveTeam === 'blue'
                   ? 'Entente exclusive · Click or drag on the Entente (right) half to deploy Bicycle troops · Right-click to remove'
+                  : selectedTool !== 'erase' && UNIT_SPECS[selectedTool].exclusiveTeam === 'red'
+                  ? 'Central Powers exclusive · Click or drag on the Central Powers (left) half to deploy Stormtroopers · Right-click to remove'
                   : 'Click or drag on the Central Powers (left) or Entente (right) half to deploy units · Right-click to remove · Press Space to start'}
               </div>
             ) : (
@@ -1124,7 +1131,7 @@ export default function App() {
         aria-label="Unit Deployment Bar"
         className="shrink-0 border-t border-[#272B27] bg-[#191C19] px-3 py-2.5 lg:px-5"
       >
-        <div className="mx-auto max-w-[1180px] grid grid-cols-2 gap-2 md:grid-cols-[repeat(5,minmax(0,1fr))_78px]">
+        <div className="mx-auto max-w-[1340px] grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-[repeat(6,minmax(0,1fr))_78px]">
           {UNIT_ORDER.map((unitType, idx) => {
             const spec = UNIT_SPECS[unitType];
             const isSelected = selectedTool === unitType;
@@ -1156,21 +1163,25 @@ export default function App() {
                     type={unitType}
                     team={cardTeam}
                     state={isSelected && !disabled ? 'attacking' : 'idle'}
-                    width={58}
-                    height={48}
-                    scale={unitType === 'tank' ? 0.8 : unitType === 'bicycle' ? 0.9 : 0.94}
+                    width={54}
+                    height={46}
+                    scale={unitType === 'tank' ? 0.78 : unitType === 'bicycle' ? 0.86 : 0.92}
                   />
                 </div>
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-1">
-                    <span className="font-display text-[14px] font-semibold tracking-wide text-[#F3F0E6] truncate">
+                    <span className="font-display text-[13px] xl:text-[14px] font-semibold tracking-wide text-[#F3F0E6] truncate">
                       {spec.name}
                     </span>
                     <span className="font-mono-tabular text-[11px] text-[#7A7972] shrink-0">
                       {spec.exclusiveTeam === 'blue' ? (
                         <span className="text-[#6CA6F5] mr-1 font-sans text-[10px] font-medium">
                           Entente
+                        </span>
+                      ) : spec.exclusiveTeam === 'red' ? (
+                        <span className="text-[#EF6A6A] mr-1 font-sans text-[10px] font-medium">
+                          Central
                         </span>
                       ) : null}
                       {idx + 1}
@@ -1182,7 +1193,9 @@ export default function App() {
                       <div className="text-[#86847C]">Attack</div>
                       <div className="font-mono-tabular font-semibold text-[#ECEAE3]">
                         {spec.attack}
-                        {spec.burstCount > 1 ? `×${spec.burstCount}` : ''}
+                        {spec.burstCount > 1 && !spec.grenadeDamage
+                          ? `×${spec.burstCount}`
+                          : ''}
                       </div>
                     </div>
                     <div>
@@ -1210,7 +1223,7 @@ export default function App() {
             onClick={() =>
               setSelectedTool((prev) => (prev === 'erase' ? 'soldier' : 'erase'))
             }
-            className={`col-span-2 md:col-span-1 flex flex-row md:flex-col items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
+            className={`col-span-2 md:col-span-3 lg:col-span-1 flex flex-row lg:flex-col items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
               selectedTool === 'erase' && phase === 'SETUP'
                 ? 'border-[#DC4C4C] bg-[#311A1A] text-[#F8B4B4]'
                 : 'border-[#2B2F2B] bg-[#141714] text-[#B2AFA5] hover:border-[#424742] hover:text-white'

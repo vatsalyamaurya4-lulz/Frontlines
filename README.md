@@ -4,24 +4,25 @@ A 2D First World War tactical battle simulator built with React, TypeScript, HTM
 
 ## Features
 
-- **5 Distinct WWI Unit Classes**:
+- **6 Distinct WWI Unit Classes**:
   - **Soldier (Rifleman)** — Frontline infantry that initiates a **2× speed & 2× damage Bayonet Charge** when the opposing side has only Machine Gunners or Artillery left.
   - **Machine Gunner (Heavy MG)** — Rapid 3-round burst suppression team.
   - **Artillery (Field Gun)** — Full-battlefield arcing explosive barrage with splash damage and shell craters.
   - **Early Tank (Mark I Landship)** — Heavy armored breakthrough vehicle leaving caterpillar tread decals.
   - **Bicycle (Cyclist, Entente Exclusive)** — Super-fast pistol cyclist for rapid flanking.
+  - **Stormtroopers (Stoßtruppen, Central Powers Exclusive)** — High-speed assault troops (bayonet-charge sprint speed) that throw a stick grenade and fire a 3-round burst for 60 total damage every 5 seconds.
 - **3 Historical Formation Presets**: *Somme Line*, *Tank Push*, and *Barrage Duel*, plus full custom click-and-drag deployment.
 - **Tactical Simulation Mechanics**:
   - Animated unit states (*Idle*, *Moving*, *Attacking*, *Retreating*).
   - Low-HP units retreat to their rear trench line and regenerate **+5 HP/s** before rallying back to the front.
-  - Synthesized Web Audio sound effects (whistles, gunfire, artillery, explosions) with persistent mute toggle.
+  - Synthesized Web Audio sound effects (whistles, gunfire, grenades, artillery, explosions) with persistent mute toggle.
 - **Single-File Offline Export**: Click **Save Offline** in the toolbar to download a self-contained `frontline-1916.html` build that runs directly via `file://` with zero network requests.
 
 ## Controls & Shortcuts
 
 - **Left-Click / Drag**: Deploy selected unit on the battlefield (or erase when Remove tool is active).
 - **Right-Click**: Remove unit under cursor during setup.
-- **`1`–`5`**: Select unit class (`1` Soldier, `2` Machine Gunner, `3` Artillery, `4` Early Tank, `5` Bicycle).
+- **`1`–`6`**: Select unit class (`1` Soldier, `2` Machine Gunner, `3` Artillery, `4` Early Tank, `5` Bicycle, `6` Stormtroopers).
 - **`E` / `X`**: Toggle Remove tool.
 - **`Space`**: Start battle / Pause & Resume / Replay after victory.
 - **`R`**: Reset back to the saved formation.

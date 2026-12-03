@@ -10,6 +10,8 @@ export type SoundKind =
   | 'artillery_fire'
   | 'tank_fire'
   | 'explosion'
+  | 'grenade_throw'
+  | 'grenade_explode'
   | 'victory';
 
 class BattleSoundEngine {
@@ -296,6 +298,38 @@ class BattleSoundEngine {
         src.connect(filter).connect(gain).connect(ctx.destination);
         src.start(now);
         src.stop(now + 0.52);
+        break;
+      }
+
+      case 'grenade_throw': {
+        if (!this.canPlay('grenade_throw', 90)) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.08);
+        gain.gain.setValueAtTime(0.055, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+        break;
+      }
+
+      case 'grenade_explode': {
+        if (!this.canPlay('grenade_explode', 100)) return;
+        const src = ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(760, now);
+        filter.frequency.exponentialRampToValueAtTime(130, now + 0.28);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        src.connect(filter).connect(gain).connect(ctx.destination);
+        src.start(now);
+        src.stop(now + 0.32);
         break;
       }
 

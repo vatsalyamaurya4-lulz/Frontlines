@@ -1503,6 +1503,333 @@ function drawBicycleSprite(
   ctx.restore();
 }
 
+function drawStahlhelm(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  pal: TeamPalette,
+  tilt = 0
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(tilt);
+
+  // Head / face
+  ctx.fillStyle = pal.skin;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(0, 1, 4.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // M1916 German Stahlhelm (distinctive flared steel neck guard & visor)
+  ctx.fillStyle = '#25292E';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.arc(0, -1.2, 5.4, Math.PI, 0);
+  ctx.lineTo(6.3, 0.3); // front steel brow visor
+  ctx.lineTo(4.2, 0.5);
+  ctx.lineTo(1.8, 1.8);
+  ctx.lineTo(-5.8, 2.2); // flared coal-scuttle rear neck skirt
+  ctx.lineTo(-6.5, 0.9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Metallic steel highlight along crown
+  ctx.fillStyle = '#4B525C';
+  ctx.beginPath();
+  ctx.ellipse(-1.1, -3.7, 2.5, 1.1, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Chin strap / side vent lug
+  ctx.fillStyle = '#D9B04A';
+  ctx.beginPath();
+  ctx.arc(-1.8, -0.7, 0.85, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawStickGrenade(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angle: number
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  // Wooden handle
+  ctx.fillStyle = '#7C542F';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.0;
+  ctx.fillRect(-5.5, -0.9, 6.2, 1.8);
+  ctx.strokeRect(-5.5, -0.9, 6.2, 1.8);
+  // Dark steel explosive canister head
+  ctx.fillStyle = '#2A2E33';
+  ctx.fillRect(0.6, -2.1, 4.2, 4.2);
+  ctx.strokeRect(0.6, -2.1, 4.2, 4.2);
+  // Red warning stripe on head
+  ctx.fillStyle = '#DC2626';
+  ctx.fillRect(1.8, -1.8, 1.1, 3.6);
+  ctx.restore();
+}
+
+function drawStormtrooperSprite(
+  ctx: CanvasRenderingContext2D,
+  pal: TeamPalette,
+  state: UnitState,
+  animTime: number
+) {
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.36)';
+  ctx.beginPath();
+  ctx.ellipse(0, 13, 10.5, 3.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const isRetreat = state === 'retreating';
+  const isMoving = state === 'moving';
+  const isAttack = state === 'attacking';
+
+  if (isRetreat) {
+    drawRetreatIndicator(ctx, animTime, -22);
+  }
+
+  // High-speed assault sprint streaks (same pace as bayonet charge)
+  if (isMoving) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 224, 170, 0.52)';
+    ctx.lineWidth = 1.3;
+    ctx.lineCap = 'round';
+    const shimmer = (animTime * 20) % 6;
+    ctx.beginPath();
+    ctx.moveTo(-11 - shimmer, -8);
+    ctx.lineTo(-18 - shimmer, -8);
+    ctx.moveTo(-13 - ((shimmer + 3) % 6), -1);
+    ctx.lineTo(-21 - ((shimmer + 3) % 6), -1);
+    ctx.moveTo(-10 - shimmer, 5);
+    ctx.lineTo(-16 - shimmer, 5);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  if (isRetreat) {
+    ctx.scale(-1, 1);
+  }
+
+  const stridePhase = isRetreat ? animTime * 15 : animTime * 17;
+  const legSwing = isMoving || isRetreat ? Math.sin(stridePhase) * 7.2 : 0;
+  const bob =
+    isMoving || isRetreat
+      ? Math.abs(Math.sin(stridePhase)) * -2.8
+      : state === 'idle'
+      ? Math.sin(animTime * 2.8) * 0.6
+      : 0;
+  const attackBeat = (animTime * 1.45) % 1;
+  const isThrowPhase = isAttack && attackBeat < 0.38;
+  const crouch = isAttack ? 2.2 : isRetreat ? 1.5 : isMoving ? 1.8 : 0;
+  const lean = isRetreat
+    ? 0.24
+    : isMoving
+    ? 0.26
+    : isThrowPhase
+    ? -0.06
+    : isAttack
+    ? 0.1
+    : 0.04;
+  const recoil =
+    isAttack && !isThrowPhase ? -Math.abs(Math.sin(animTime * 26)) * 2.2 : 0;
+
+  // Back leg
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 4.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-1, 3 + bob + crouch);
+  ctx.lineTo(-2 - legSwing, 12);
+  ctx.stroke();
+  ctx.strokeStyle = pal.coatDark;
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+
+  // Front leg
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 4.6;
+  ctx.beginPath();
+  ctx.moveTo(1.5, 3 + bob + crouch);
+  ctx.lineTo(2 + legSwing, 12);
+  ctx.stroke();
+  ctx.strokeStyle = pal.coat;
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+
+  // Assault Boots
+  ctx.fillStyle = '#251D17';
+  ctx.beginPath();
+  ctx.ellipse(-1.5 - legSwing, 12.5, 3, 1.7, 0, 0, Math.PI * 2);
+  ctx.ellipse(2.5 + legSwing, 12.5, 3, 1.7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Upper body group
+  ctx.save();
+  ctx.translate(recoil * 0.4, bob + crouch);
+  ctx.rotate(lean);
+
+  // Stormtrooper assault canvas grenade haversack on back
+  ctx.fillStyle = '#534A3B';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.4;
+  roundedRectPath(ctx, -8.5, -7.5, 5.5, 9, 1.5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Dark stormtrooper tunic
+  ctx.fillStyle = pal.coat;
+  ctx.beginPath();
+  ctx.moveTo(-4.8, -8.5);
+  ctx.lineTo(4.8, -8.5);
+  ctx.lineTo(6.4, 5);
+  ctx.lineTo(-6, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Armored assault chest rig & bandolier grenade pouches
+  ctx.fillStyle = '#333840';
+  ctx.fillRect(-3.8, -6.8, 7.6, 5.2);
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(-3.8, -6.8, 7.6, 5.2);
+
+  // Red stormtrooper assault insignia stripe on collar & shoulder
+  ctx.fillStyle = '#DC2626';
+  ctx.fillRect(-3.8, -8.3, 7.6, 1.6);
+
+  // Leather belt + spare stick grenade tucked at waist
+  ctx.fillStyle = '#3B2B1E';
+  ctx.fillRect(-5.4, -0.5, 11, 2.2);
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(0.8, -0.6, 2.2, 2.4);
+  drawStickGrenade(ctx, -3.4, 0.2, 1.15);
+
+  // Head & M1916 Stahlhelm
+  drawStahlhelm(ctx, 0.5, -12.5, pal, isRetreat ? -0.15 : 0);
+
+  // Weapon & Grenade Throwing Arms
+  ctx.save();
+  if (isThrowPhase) {
+    // Carbine slung low with left hand while right arm hurls Stielhandgranate
+    ctx.save();
+    ctx.translate(0.5, -2.5);
+    ctx.rotate(0.45);
+    ctx.fillStyle = '#6B4226';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.1;
+    ctx.fillRect(-4, -1, 11, 2.4);
+    ctx.strokeRect(-4, -1, 11, 2.4);
+    ctx.fillStyle = '#2B2D30';
+    ctx.fillRect(6.5, -0.6, 7.5, 1.6);
+    ctx.restore();
+
+    // Throwing arm swinging forward overhead
+    const throwProg = attackBeat / 0.38;
+    const armAngle = -2.2 + throwProg * 1.9;
+    ctx.save();
+    ctx.translate(1.5, -7.2);
+    ctx.rotate(armAngle);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.8;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(8.5, 0);
+    ctx.stroke();
+    ctx.strokeStyle = pal.coatLight;
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
+    drawStickGrenade(ctx, 10.5, -0.8, 0.4 + throwProg * 1.5);
+    ctx.restore();
+  } else if (isAttack) {
+    // Firing compact carbine / MP18 SMG in a 3-round burst
+    ctx.translate(recoil, -5.0);
+    ctx.fillStyle = '#6B4226';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-2, -1, 10.5, 2.7);
+    ctx.strokeRect(-2, -1, 10.5, 2.7);
+    // Perforated SMG barrel shroud & side box magazine
+    ctx.fillStyle = '#25282B';
+    ctx.fillRect(8, -0.8, 10.5, 2.1);
+    ctx.fillStyle = '#181A1D';
+    ctx.fillRect(6, 1.3, 2.4, 3.6);
+    // Hands
+    ctx.fillStyle = pal.coatDark;
+    ctx.beginPath();
+    ctx.arc(1.5, 0.6, 2.4, 0, Math.PI * 2);
+    ctx.arc(8.0, 0.8, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawMuzzleFlash(ctx, 19.2, 0.2, 7.2, animTime);
+  } else if (isRetreat) {
+    ctx.translate(1, -2);
+    ctx.rotate(0.55);
+    ctx.fillStyle = '#6B4226';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-5, -1, 12, 2.5);
+    ctx.strokeRect(-5, -1, 12, 2.5);
+    ctx.fillStyle = '#25282B';
+    ctx.fillRect(6.5, -0.6, 7.5, 1.7);
+    ctx.fillStyle = pal.coatDark;
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (isMoving) {
+    // Sprinting assault posture with SMG/carbine held ready
+    ctx.translate(2, -3.4);
+    ctx.rotate(-0.12 + Math.sin(stridePhase) * 0.05);
+    ctx.fillStyle = '#6B4226';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-3.5, -1, 10.5, 2.6);
+    ctx.strokeRect(-3.5, -1, 10.5, 2.6);
+    ctx.fillStyle = '#25282B';
+    ctx.fillRect(6.8, -0.7, 9.5, 1.9);
+    ctx.fillStyle = '#181A1D';
+    ctx.fillRect(5.2, 1.2, 2.2, 3.3);
+    ctx.fillStyle = pal.coatDark;
+    ctx.beginPath();
+    ctx.arc(1, 0.6, 2.4, 0, Math.PI * 2);
+    ctx.arc(7.2, 0.6, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Idle: SMG/carbine held diagonally across chest + stick grenade ready
+    ctx.translate(2, -3.0);
+    ctx.rotate(-0.52);
+    ctx.fillStyle = '#6B4226';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-4, -1, 10.5, 2.6);
+    ctx.strokeRect(-4, -1, 10.5, 2.6);
+    ctx.fillStyle = '#25282B';
+    ctx.fillRect(6.2, -0.7, 9, 1.9);
+    ctx.fillStyle = '#181A1D';
+    ctx.fillRect(4.8, 1.2, 2.2, 3.2);
+    ctx.fillStyle = pal.coatDark;
+    ctx.beginPath();
+    ctx.arc(0, 0.6, 2.3, 0, Math.PI * 2);
+    ctx.arc(5.5, 0.5, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.restore(); // upper body
+  ctx.restore();
+}
+
 export function drawUnitSprite(
   ctx: CanvasRenderingContext2D,
   type: UnitType,
@@ -1532,6 +1859,9 @@ export function drawUnitSprite(
       break;
     case 'bicycle':
       drawBicycleSprite(ctx, team, pal, state, animTime);
+      break;
+    case 'stormtrooper':
+      drawStormtrooperSprite(ctx, pal, state, animTime);
       break;
   }
 

@@ -107,6 +107,11 @@ export function SpriteGuideModal({ open, onClose }: SpriteGuideModalProps) {
                         Entente Only
                       </span>
                     )}
+                    {spec.exclusiveTeam === 'red' && (
+                      <span className="text-[11px] font-medium text-[#EF6A6A]">
+                        Central Powers Only
+                      </span>
+                    )}
                   </div>
                   <p className="mt-0.5 text-xs text-[#9A988F]">{spec.role}</p>
 
@@ -115,7 +120,9 @@ export function SpriteGuideModal({ open, onClose }: SpriteGuideModalProps) {
                       <div className="text-[#88867E]">Attack</div>
                       <div className="font-mono-tabular mt-0.5 text-sm font-semibold text-[#F3F0E6]">
                         {spec.attack}
-                        {spec.burstCount > 1 ? `×${spec.burstCount}` : ''}
+                        {spec.burstCount > 1 && !spec.grenadeDamage
+                          ? `×${spec.burstCount}`
+                          : ''}
                       </div>
                     </div>
                     <div>

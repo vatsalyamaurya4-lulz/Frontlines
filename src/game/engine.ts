@@ -277,11 +277,21 @@ function fireProjectile(
   world: SimulationWorld,
   shooter: UnitEntity,
   target: UnitEntity,
-  onSound: (kind: SoundKind) => void
+  onSound: (kind: SoundKind) => void,
+  overrideKind?: Projectile['kind'],
+  overrideDamage?: number
 ) {
   const spec = UNIT_SPECS[shooter.type];
+  const kind = overrideKind ?? spec.projectileKind;
+  const isGrenade = kind === 'grenade';
+  const damage = overrideDamage ?? (isGrenade ? spec.grenadeDamage ?? spec.attack : spec.attack);
+  const projectileSpeed = overrideKind === 'bullet' ? 580 : spec.projectileSpeed;
+  const splashRadius = overrideKind === 'bullet' ? 0 : spec.splashRadius;
+
   const muzzleOffsetX =
-    shooter.type === 'artillery'
+    isGrenade
+      ? 14
+      : shooter.type === 'artillery'
       ? 22
       : shooter.type === 'tank'
       ? 24
@@ -291,7 +301,9 @@ function fireProjectile(
       ? 18
       : 19;
   const muzzleOffsetY =
-    shooter.type === 'artillery'
+    isGrenade
+      ? -9
+      : shooter.type === 'artillery'
       ? -6
       : shooter.type === 'tank'
       ? 0
@@ -308,6 +320,8 @@ function fireProjectile(
   const spread =
     shooter.type === 'artillery'
       ? 26
+      : isGrenade
+      ? 10
       : shooter.type === 'machinegunner'
       ? 16
       : shooter.type === 'tank'
@@ -320,12 +334,12 @@ function fireProjectile(
   const dx = tx - startX;
   const dy = ty - startY;
   const dist = Math.hypot(dx, dy) || 1;
-  const duration = Math.max(0.14, dist / spec.projectileSpeed);
+  const duration = Math.max(0.14, dist / projectileSpeed);
 
   world.projectiles.push({
     id: nextId('p'),
     team: shooter.team,
-    kind: spec.projectileKind,
+    kind,
     x: startX,
     y: startY,
     prevX: startX,
@@ -334,34 +348,39 @@ function fireProjectile(
     startY,
     targetX: tx,
     targetY: ty,
-    vx: (dx / dist) * spec.projectileSpeed,
-    vy: (dy / dist) * spec.projectileSpeed,
+    vx: (dx / dist) * projectileSpeed,
+    vy: (dy / dist) * projectileSpeed,
     progress: 0,
     duration,
     arcHeight:
-      spec.projectileKind === 'artillery'
+      kind === 'artillery'
         ? Math.min(185, 52 + dist * 0.2)
+        : isGrenade
+        ? Math.min(64, 22 + dist * 0.18)
         : 0,
-    damage: spec.attack,
-    splashRadius: spec.splashRadius,
+    damage,
+    splashRadius,
     targetId: target.id,
   });
 
-  // Muzzle smoke wisp
-  spawnParticles(world, startX, startY, shooter.type === 'artillery' ? 5 : 2, {
-    kind: 'smoke',
-    color: '#D5D0C5',
-    speedMin: 12,
-    speedMax: 42,
-    sizeMin: shooter.type === 'artillery' ? 5 : 2.5,
-    sizeMax: shooter.type === 'artillery' ? 9 : 4.5,
-    endSizeScale: 1.9,
-    lifeMin: 0.22,
-    lifeMax: 0.45,
-    alpha: 0.5,
-  });
+  if (!isGrenade) {
+    // Muzzle smoke wisp
+    spawnParticles(world, startX, startY, shooter.type === 'artillery' ? 5 : 2, {
+      kind: 'smoke',
+      color: '#D5D0C5',
+      speedMin: 12,
+      speedMax: 42,
+      sizeMin: shooter.type === 'artillery' ? 5 : 2.5,
+      sizeMax: shooter.type === 'artillery' ? 9 : 4.5,
+      endSizeScale: 1.9,
+      lifeMin: 0.22,
+      lifeMax: 0.45,
+      alpha: 0.5,
+    });
+  }
 
-  if (shooter.type === 'soldier') onSound('rifle');
+  if (isGrenade) onSound('grenade_throw');
+  else if (shooter.type === 'soldier' || shooter.type === 'stormtrooper') onSound('rifle');
   else if (shooter.type === 'bicycle') onSound('pistol');
   else if (shooter.type === 'machinegunner') onSound('mg');
   else if (shooter.type === 'artillery') onSound('artillery_fire');
@@ -577,12 +596,23 @@ export function stepSimulation(
       u.retreatCooldown = 4.0;
     }
 
-    // Handle active burst fire rounds (Machine Gunner)
+    // Handle active burst fire rounds (Machine Gunner & Stormtrooper post-grenade 3-shot burst)
     if (u.burstRemaining > 0) {
       u.burstTimer -= dt;
       u.facing = nearest.x >= u.x ? 1 : -1;
       if (u.burstTimer <= 0) {
-        fireProjectile(world, u, nearest, onSound);
+        if (u.type === 'stormtrooper') {
+          fireProjectile(
+            world,
+            u,
+            nearest,
+            onSound,
+            'bullet',
+            spec.burstShotDamage ?? 10
+          );
+        } else {
+          fireProjectile(world, u, nearest, onSound);
+        }
         u.burstRemaining -= 1;
         u.burstTimer = spec.burstDelay;
         u.attackAnimTimer = Math.max(u.attackAnimTimer, 0.22);
@@ -616,6 +646,13 @@ export function stepSimulation(
           });
           u.attackCooldown = spec.fireInterval * (0.9 + Math.random() * 0.12);
           u.attackAnimTimer = spec.attackAnimDuration;
+        } else if (u.type === 'stormtrooper') {
+          // Stormtrooper combo: throw stick grenade (30 dmg), then fire 3-round burst (3x10 = 30 dmg) = 60 total dmg
+          fireProjectile(world, u, nearest, onSound, 'grenade', spec.grenadeDamage ?? 30);
+          u.attackCooldown = spec.fireInterval * (0.97 + Math.random() * 0.06);
+          u.attackAnimTimer = spec.attackAnimDuration;
+          u.burstRemaining = spec.burstCount;
+          u.burstTimer = 0.24;
         } else {
           fireProjectile(world, u, nearest, onSound);
           u.attackCooldown = spec.fireInterval * (0.94 + Math.random() * 0.12);
@@ -663,8 +700,8 @@ export function stepSimulation(
       u.y = Math.max(DEPLOY_MARGIN, Math.min(MAP_HEIGHT - DEPLOY_MARGIN, u.y));
       u.facing = dx >= 0 ? 1 : -1;
 
-      // Energetic turf dust puffs while sprinting in a bayonet charge or speeding on a bicycle
-      if ((u.bayonetCharging || u.type === 'bicycle') && Math.random() < dt * 10) {
+      // Energetic turf dust puffs while sprinting in a bayonet charge, Stormtrooper assault, or bicycle
+      if ((u.bayonetCharging || u.type === 'bicycle' || u.type === 'stormtrooper') && Math.random() < dt * 10) {
         spawnParticles(world, u.x - u.facing * (u.type === 'bicycle' ? 11 : 6), u.y + 11, 1, {
           kind: 'smoke',
           color: '#A9B896',
@@ -737,6 +774,29 @@ export function stepSimulation(
           const d = Math.hypot(u.x - p.targetX, u.y - p.targetY);
           if (d <= p.splashRadius + UNIT_SPECS[u.type].radius) {
             const falloff = Math.max(0.45, 1 - d / (p.splashRadius + 30));
+            applyDamage(world, u, Math.round(p.damage * falloff));
+          }
+        }
+        continue;
+      }
+      survivingProjectiles.push(p);
+    } else if (p.kind === 'grenade') {
+      const t = Math.min(1, p.progress);
+      p.x = p.startX + (p.targetX - p.startX) * t;
+      p.y = p.startY + (p.targetY - p.startY) * t;
+
+      if (p.progress >= 1) {
+        spawnExplosion(world, p.targetX, p.targetY, p.splashRadius, false);
+        world.screenShake = Math.min(5, world.screenShake + 1.8);
+        onSound('grenade_explode');
+        for (const u of world.units) {
+          if (u.hp <= 0 || u.team === p.team) continue;
+          const d = Math.hypot(u.x - p.targetX, u.y - p.targetY);
+          if (d <= p.splashRadius + UNIT_SPECS[u.type].radius) {
+            const falloff =
+              u.id === p.targetId
+                ? 1
+                : Math.max(0.5, 1 - d / (p.splashRadius + 24));
             applyDamage(world, u, Math.round(p.damage * falloff));
           }
         }
