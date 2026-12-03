@@ -1830,6 +1830,373 @@ function drawStormtrooperSprite(
   ctx.restore();
 }
 
+function drawCavalrySprite(
+  ctx: CanvasRenderingContext2D,
+  team: Team,
+  pal: TeamPalette,
+  state: UnitState,
+  animTime: number
+) {
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  ctx.beginPath();
+  ctx.ellipse(0, 14.5, 18.5, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const isRetreat = state === 'retreating';
+  const isMoving = state === 'moving';
+  const isAttack = state === 'attacking';
+
+  if (isRetreat) {
+    drawRetreatIndicator(ctx, animTime, -27);
+  }
+
+  // Intense wind speed lines during 244-speed cavalry charge
+  if (isMoving) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 248, 220, 0.56)';
+    ctx.lineWidth = 1.4;
+    ctx.lineCap = 'round';
+    const shift = (animTime * 34) % 9;
+    ctx.beginPath();
+    ctx.moveTo(-19 - shift, -11);
+    ctx.lineTo(-30 - shift, -11);
+    ctx.moveTo(-22 - ((shift + 4) % 9), -1);
+    ctx.lineTo(-34 - ((shift + 4) % 9), -1);
+    ctx.moveTo(-18 - shift, 8);
+    ctx.lineTo(-27 - shift, 8);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  if (isRetreat) {
+    ctx.scale(-1, 1);
+  }
+
+  const gallopPhase = isMoving
+    ? animTime * 19
+    : isRetreat
+    ? animTime * 20
+    : animTime * 2.5;
+  const gallopBob =
+    isMoving || isRetreat
+      ? Math.sin(gallopPhase) * 1.6
+      : Math.sin(animTime * 2.4) * 0.4;
+  const gallopPitch =
+    isMoving || isRetreat ? Math.cos(gallopPhase) * 0.08 : 0;
+
+  // Horse colors: dark charcoal charger for Central Powers, rich chestnut bay for Entente
+  const horseCoat = team === 'red' ? '#4A382E' : '#7E4526';
+  const horseDark = team === 'red' ? '#2D211B' : '#572D17';
+  const horseMane = team === 'red' ? '#171412' : '#261810';
+
+  ctx.translate(0, gallopBob);
+  ctx.rotate(gallopPitch);
+
+  // Flowing horse tail
+  const tailWave = isMoving || isRetreat ? Math.sin(animTime * 18) * 2.4 : Math.sin(animTime * 3) * 0.6;
+  ctx.fillStyle = horseMane;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-14, -2);
+  ctx.quadraticCurveTo(-22, -1 + tailWave, -24, 5 + tailWave * 0.6);
+  ctx.quadraticCurveTo(-19, 4 + tailWave * 0.4, -14, 1.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Far-side legs (darker)
+  const frontSwing = isMoving || isRetreat ? Math.sin(gallopPhase) * 6.5 : 0;
+  const backSwing = isMoving || isRetreat ? Math.sin(gallopPhase + Math.PI * 0.85) * 6.5 : 0;
+
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 4.0;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  // Far hind leg
+  ctx.moveTo(-10, 2);
+  ctx.lineTo(-11 - backSwing * 0.7, 13.5);
+  // Far fore leg
+  ctx.moveTo(9, 2);
+  ctx.lineTo(10 + frontSwing * 0.7, 13.5);
+  ctx.stroke();
+
+  ctx.strokeStyle = horseDark;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // Horse muscular barrel / torso
+  ctx.fillStyle = horseCoat;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(-0.5, 0.5, 14.5, 6.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Team saddle blanket & leather saddle
+  ctx.fillStyle = pal.stripe;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(-7, -5.2);
+  ctx.lineTo(5, -5.2);
+  ctx.lineTo(4, 1.8);
+  ctx.lineTo(-8, 1.8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#3B2314';
+  ctx.beginPath();
+  ctx.ellipse(-1.5, -5.4, 5.2, 1.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Arched horse neck & head
+  const headNod = isMoving || isRetreat ? Math.sin(gallopPhase) * 0.09 : Math.sin(animTime * 2.2) * 0.04;
+  ctx.save();
+  ctx.translate(10.5, -2.5);
+  ctx.rotate(headNod);
+
+  // Mane crest
+  ctx.fillStyle = horseMane;
+  ctx.beginPath();
+  ctx.moveTo(-2, -3);
+  ctx.lineTo(3, -11.5);
+  ctx.lineTo(6.5, -10.5);
+  ctx.lineTo(2, -1);
+  ctx.closePath();
+  ctx.fill();
+
+  // Neck
+  ctx.fillStyle = horseCoat;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-3.5, 2.5);
+  ctx.lineTo(3, -10);
+  ctx.lineTo(7.8, -8.5);
+  ctx.lineTo(4.2, 3.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Horse head & muzzle
+  ctx.beginPath();
+  ctx.moveTo(2.5, -10.2);
+  ctx.lineTo(7.5, -11.2);
+  ctx.lineTo(13.2, -5.5);
+  ctx.lineTo(11.4, -3.4);
+  ctx.lineTo(4.8, -6.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Ears
+  ctx.beginPath();
+  ctx.moveTo(4.5, -10.8);
+  ctx.lineTo(5.8, -14.2);
+  ctx.lineTo(7.2, -10.8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Leather bridle & brass bit
+  ctx.strokeStyle = pal.accent;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(10.5, -5.2);
+  ctx.lineTo(6.5, -9.2);
+  ctx.moveTo(10.5, -5.2);
+  ctx.lineTo(-1, -4.5);
+  ctx.stroke();
+
+  // Eye
+  ctx.fillStyle = '#141210';
+  ctx.beginPath();
+  ctx.arc(7.6, -8.8, 0.9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Near-side legs (foreground)
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 4.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  // Near hind leg
+  ctx.moveTo(-9.5, 2.5);
+  ctx.lineTo(-10 + backSwing, 13.8);
+  // Near fore leg
+  ctx.moveTo(9.5, 2.5);
+  ctx.lineTo(10 - frontSwing, 13.8);
+  ctx.stroke();
+
+  ctx.strokeStyle = horseCoat;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // Hooves
+  ctx.fillStyle = '#1B1917';
+  ctx.fillRect(-11.4 + backSwing, 12.6, 2.8, 1.8);
+  ctx.fillRect(8.6 - frontSwing, 12.6, 2.8, 1.8);
+
+  // Rider Seated in Saddle
+  ctx.save();
+  ctx.translate(-1.5, -6.0);
+  ctx.rotate(isMoving ? 0.24 : isRetreat ? 0.28 : isAttack ? 0.18 : 0.05);
+
+  // Rider leg in stirrup
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 4.0;
+  ctx.beginPath();
+  ctx.moveTo(0, 1);
+  ctx.lineTo(2, 5.5);
+  ctx.lineTo(0.5, 9.5);
+  ctx.stroke();
+  ctx.strokeStyle = pal.coatDark;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+  // Riding boot
+  ctx.fillStyle = '#221A14';
+  ctx.fillRect(-0.5, 8.8, 3.6, 2);
+
+  // Rider torso
+  ctx.fillStyle = pal.coat;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-4, -9.5);
+  ctx.lineTo(4, -9.5);
+  ctx.lineTo(4.6, 2);
+  ctx.lineTo(-4.4, 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Coat highlight & sash/belt
+  ctx.fillStyle = pal.coatLight;
+  ctx.fillRect(-0.8, -8.5, 2.6, 9);
+  ctx.fillStyle = '#3B2B1E';
+  ctx.fillRect(-4.2, -1.6, 8.6, 1.8);
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(0.6, -1.7, 1.8, 2);
+
+  // Head & Helmet (German Pickelhaube or French Képi)
+  drawHelmet(ctx, 0.5, -13.2, team, pal, isRetreat ? -0.15 : 0);
+
+  // Rider Sword Arm & Gleaming Cavalry Saber
+  const slashPhase = isAttack ? Math.sin(animTime * 19) : 0;
+  ctx.save();
+  if (isAttack) {
+    // Sweeping downward saber slash with bright metallic arc
+    ctx.translate(2, -6.5);
+    ctx.rotate(-0.2 + slashPhase * 1.15);
+
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(7.5, -1);
+    ctx.stroke();
+    ctx.strokeStyle = pal.coatLight;
+    ctx.lineWidth = 1.9;
+    ctx.stroke();
+
+    // Brass basket hilt + curved steel cavalry saber blade
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(6.5, -2.6, 2.2, 3.8);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.0;
+    ctx.fillStyle = '#F0F6FC';
+    ctx.beginPath();
+    ctx.moveTo(8.2, -1.6);
+    ctx.quadraticCurveTo(17.5, -4.5, 24, -1.5);
+    ctx.quadraticCurveTo(17, -1.8, 8.2, -0.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Gleaming sword slash arc
+    ctx.strokeStyle = 'rgba(245, 250, 255, 0.88)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(11, -1, 14, -0.85, 0.75);
+    ctx.stroke();
+  } else if (isMoving) {
+    // Charging saber held angled forward/high ready to strike
+    ctx.translate(2, -7.2);
+    ctx.rotate(-0.45);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(7.5, -1);
+    ctx.stroke();
+    ctx.strokeStyle = pal.coatLight;
+    ctx.lineWidth = 1.9;
+    ctx.stroke();
+
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(6.5, -2.5, 2.1, 3.6);
+    ctx.fillStyle = '#E6EEF5';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(8.2, -1.6);
+    ctx.quadraticCurveTo(17, -4.2, 23, -1.2);
+    ctx.quadraticCurveTo(16.5, -1.6, 8.2, -0.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (isRetreat) {
+    // Saber tucked low while galloping back
+    ctx.translate(1.5, -5.5);
+    ctx.rotate(0.6);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(6.5, 1);
+    ctx.stroke();
+    ctx.strokeStyle = pal.coatLight;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+  } else {
+    // Idle: saber held upright at shoulder rest
+    ctx.translate(2, -6.5);
+    ctx.rotate(-1.25);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(6.5, 0);
+    ctx.stroke();
+    ctx.strokeStyle = pal.coatLight;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(5.8, -1.8, 2.0, 3.4);
+    ctx.fillStyle = '#DFE8F0';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(7.5, -1.0);
+    ctx.quadraticCurveTo(14.5, -3.2, 19.5, -0.8);
+    ctx.quadraticCurveTo(14, -1.0, 7.5, 0.3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.restore(); // rider
+  ctx.restore();
+}
+
 export function drawUnitSprite(
   ctx: CanvasRenderingContext2D,
   type: UnitType,
@@ -1862,6 +2229,9 @@ export function drawUnitSprite(
       break;
     case 'stormtrooper':
       drawStormtrooperSprite(ctx, pal, state, animTime);
+      break;
+    case 'cavalry':
+      drawCavalrySprite(ctx, team, pal, state, animTime);
       break;
   }
 

@@ -12,6 +12,7 @@ export type SoundKind =
   | 'explosion'
   | 'grenade_throw'
   | 'grenade_explode'
+  | 'sword'
   | 'victory';
 
 class BattleSoundEngine {
@@ -176,6 +177,36 @@ class BattleSoundEngine {
         ping.connect(pGain).connect(ctx.destination);
         ping.start(now);
         ping.stop(now + 0.08);
+        break;
+      }
+
+      case 'sword': {
+        if (!this.canPlay('sword', 70)) return;
+        // Quick airy blade whoosh + bright steel saber ring
+        const src = ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1900, now);
+        filter.frequency.exponentialRampToValueAtTime(3400, now + 0.075);
+        filter.Q.setValueAtTime(1.5, now);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.085, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        src.connect(filter).connect(gain).connect(ctx.destination);
+        src.start(now);
+        src.stop(now + 0.095);
+
+        const ring = ctx.createOscillator();
+        const rGain = ctx.createGain();
+        ring.type = 'triangle';
+        ring.frequency.setValueAtTime(1950 + Math.random() * 250, now);
+        ring.frequency.exponentialRampToValueAtTime(1180, now + 0.08);
+        rGain.gain.setValueAtTime(0.045, now);
+        rGain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        ring.connect(rGain).connect(ctx.destination);
+        ring.start(now);
+        ring.stop(now + 0.09);
         break;
       }
 

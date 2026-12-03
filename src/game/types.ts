@@ -6,7 +6,8 @@ export type UnitType =
   | 'artillery'
   | 'tank'
   | 'bicycle'
-  | 'stormtrooper';
+  | 'stormtrooper'
+  | 'cavalry';
 
 export type UnitState = 'idle' | 'moving' | 'attacking' | 'retreating';
 
@@ -41,6 +42,7 @@ export interface UnitSpec {
   spriteScale: number;
   grenadeDamage?: number;
   burstShotDamage?: number;
+  isMelee?: boolean;
 }
 
 export const UNIT_ORDER: UnitType[] = [
@@ -50,6 +52,7 @@ export const UNIT_ORDER: UnitType[] = [
   'tank',
   'bicycle',
   'stormtrooper',
+  'cavalry',
 ];
 
 export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
@@ -171,7 +174,7 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     range: 185,
     health: 120,
     speed: 104,
-    fireInterval: 5.0,
+    fireInterval: 2.0,
     burstCount: 3,
     burstDelay: 0.11,
     attackAnimDuration: 0.68,
@@ -182,6 +185,28 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     projectileKind: 'grenade',
     projectileSpeed: 295,
     spriteScale: 1,
+  },
+  cavalry: {
+    type: 'cavalry',
+    name: 'Cavalry',
+    shortName: 'Saber Charger',
+    role: 'Ultra-fast shock rider (2× Bicycle speed) · 30 dmg sword melee every 0.5s · 20 HP',
+    attack: 30,
+    range: 34,
+    health: 20,
+    speed: 244,
+    fireInterval: 0.5,
+    burstCount: 1,
+    burstDelay: 0,
+    attackAnimDuration: 0.34,
+    splashRadius: 0,
+    retreatHpRatio: 0.25,
+    minSafeRange: 0,
+    radius: 18,
+    projectileKind: 'bullet',
+    projectileSpeed: 0,
+    spriteScale: 1,
+    isMelee: true,
   },
 };
 

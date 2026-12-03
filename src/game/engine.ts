@@ -619,17 +619,19 @@ export function stepSimulation(
       }
     }
 
-    // 2. ATTACKING / IN RANGE (Melee distance & 2x damage during Bayonet Charge)
+    // 2. ATTACKING / IN RANGE (Melee distance for Bayonet Charge & Cavalry)
     const meleeRange = spec.radius + UNIT_SPECS[nearest.type].radius + 10;
-    const effectiveRange = u.bayonetCharging ? meleeRange : spec.range;
+    const effectiveRange =
+      u.bayonetCharging || spec.isMelee ? meleeRange : spec.range;
 
     if (nearestDist <= effectiveRange) {
       u.facing = nearest.x >= u.x ? 1 : -1;
       if (u.attackCooldown <= 0) {
-        if (u.bayonetCharging) {
-          // Bayonet melee thrust: deals 2x damage directly in close combat
-          applyDamage(world, nearest, spec.attack * 2);
-          onSound('bayonet');
+        if (u.bayonetCharging || spec.isMelee) {
+          // Melee strike: Bayonet Charge (2× Soldier dmg) or Cavalry Saber Slash (30 dmg)
+          const dmg = u.bayonetCharging ? spec.attack * 2 : spec.attack;
+          applyDamage(world, nearest, dmg);
+          onSound(u.type === 'cavalry' ? 'sword' : 'bayonet');
           const midX = (u.x + nearest.x) * 0.5;
           const midY = (u.y + nearest.y) * 0.5;
           spawnParticles(world, midX, midY, 6, {
@@ -644,7 +646,7 @@ export function stepSimulation(
             lifeMax: 0.24,
             alpha: 0.95,
           });
-          u.attackCooldown = spec.fireInterval * (0.9 + Math.random() * 0.12);
+          u.attackCooldown = spec.fireInterval * (0.94 + Math.random() * 0.12);
           u.attackAnimTimer = spec.attackAnimDuration;
         } else if (u.type === 'stormtrooper') {
           // Stormtrooper combo: throw stick grenade (30 dmg), then fire 3-round burst (3x10 = 30 dmg) = 60 total dmg
@@ -700,9 +702,20 @@ export function stepSimulation(
       u.y = Math.max(DEPLOY_MARGIN, Math.min(MAP_HEIGHT - DEPLOY_MARGIN, u.y));
       u.facing = dx >= 0 ? 1 : -1;
 
-      // Energetic turf dust puffs while sprinting in a bayonet charge, Stormtrooper assault, or bicycle
-      if ((u.bayonetCharging || u.type === 'bicycle' || u.type === 'stormtrooper') && Math.random() < dt * 10) {
-        spawnParticles(world, u.x - u.facing * (u.type === 'bicycle' ? 11 : 6), u.y + 11, 1, {
+      // Energetic turf dust puffs while sprinting in a bayonet charge, Stormtrooper assault, bicycle, or cavalry gallop
+      if (
+        (u.bayonetCharging ||
+          u.type === 'bicycle' ||
+          u.type === 'stormtrooper' ||
+          u.type === 'cavalry') &&
+        Math.random() < dt * (u.type === 'cavalry' ? 14 : 10)
+      ) {
+        spawnParticles(
+          world,
+          u.x - u.facing * (u.type === 'bicycle' || u.type === 'cavalry' ? 12 : 6),
+          u.y + 12,
+          1,
+          {
           kind: 'smoke',
           color: '#A9B896',
           speedMin: 8,

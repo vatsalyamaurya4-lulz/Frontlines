@@ -361,6 +361,8 @@ export default function App() {
         setSelectedTool('stormtrooper');
         setPreviewDockTeam('red');
         setPlacementTeamMode((prev) => (prev === 'blue' ? 'red' : prev));
+      } else if (e.key === '7') {
+        setSelectedTool('cavalry');
       } else if (e.key === 'e' || e.key === 'E' || e.key === 'x' || e.key === 'X') {
         setSelectedTool((prev) => (prev === 'erase' ? 'soldier' : 'erase'));
       } else if (e.key === ' ') {
@@ -1096,7 +1098,9 @@ export default function App() {
                 </span>
                 <span className="font-mono-tabular">
                   Range{' '}
-                  {UNIT_SPECS[hoveredUnit.type].range >= MAP_WIDTH
+                  {UNIT_SPECS[hoveredUnit.type].isMelee
+                    ? 'Melee'
+                    : UNIT_SPECS[hoveredUnit.type].range >= MAP_WIDTH
                     ? 'Full Map'
                     : UNIT_SPECS[hoveredUnit.type].range}
                 </span>
@@ -1131,7 +1135,7 @@ export default function App() {
         aria-label="Unit Deployment Bar"
         className="shrink-0 border-t border-[#272B27] bg-[#191C19] px-3 py-2.5 lg:px-5"
       >
-        <div className="mx-auto max-w-[1340px] grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-[repeat(6,minmax(0,1fr))_78px]">
+        <div className="mx-auto max-w-[1440px] grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-[repeat(7,minmax(0,1fr))_72px]">
           {UNIT_ORDER.map((unitType, idx) => {
             const spec = UNIT_SPECS[unitType];
             const isSelected = selectedTool === unitType;
@@ -1163,9 +1167,17 @@ export default function App() {
                     type={unitType}
                     team={cardTeam}
                     state={isSelected && !disabled ? 'attacking' : 'idle'}
-                    width={54}
-                    height={46}
-                    scale={unitType === 'tank' ? 0.78 : unitType === 'bicycle' ? 0.86 : 0.92}
+                    width={52}
+                    height={44}
+                    scale={
+                      unitType === 'tank'
+                        ? 0.74
+                        : unitType === 'cavalry'
+                        ? 0.78
+                        : unitType === 'bicycle'
+                        ? 0.84
+                        : 0.9
+                    }
                   />
                 </div>
 
@@ -1201,7 +1213,11 @@ export default function App() {
                     <div>
                       <div className="text-[#86847C]">Range</div>
                       <div className="font-mono-tabular font-semibold text-[#ECEAE3]">
-                        {spec.range >= MAP_WIDTH ? 'Full' : spec.range}
+                        {spec.isMelee
+                          ? 'Melee'
+                          : spec.range >= MAP_WIDTH
+                          ? 'Full'
+                          : spec.range}
                       </div>
                     </div>
                     <div>
@@ -1223,7 +1239,7 @@ export default function App() {
             onClick={() =>
               setSelectedTool((prev) => (prev === 'erase' ? 'soldier' : 'erase'))
             }
-            className={`col-span-2 md:col-span-3 lg:col-span-1 flex flex-row lg:flex-col items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
+            className={`col-span-1 flex flex-row lg:flex-col items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
               selectedTool === 'erase' && phase === 'SETUP'
                 ? 'border-[#DC4C4C] bg-[#311A1A] text-[#F8B4B4]'
                 : 'border-[#2B2F2B] bg-[#141714] text-[#B2AFA5] hover:border-[#424742] hover:text-white'

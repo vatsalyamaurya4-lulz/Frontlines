@@ -128,7 +128,11 @@ export function SpriteGuideModal({ open, onClose }: SpriteGuideModalProps) {
                     <div>
                       <div className="text-[#88867E]">Range</div>
                       <div className="font-mono-tabular mt-0.5 text-sm font-semibold text-[#F3F0E6]">
-                        {spec.range >= MAP_WIDTH ? 'Full Map' : spec.range}
+                        {spec.isMelee
+                          ? 'Melee'
+                          : spec.range >= MAP_WIDTH
+                          ? 'Full Map'
+                          : spec.range}
                       </div>
                     </div>
                     <div>
@@ -152,7 +156,15 @@ export function SpriteGuideModal({ open, onClose }: SpriteGuideModalProps) {
                         state={st.key}
                         width={96}
                         height={62}
-                        scale={unitType === 'tank' ? 1.05 : unitType === 'bicycle' ? 1.08 : 1.15}
+                        scale={
+                          unitType === 'tank'
+                            ? 1.05
+                            : unitType === 'cavalry'
+                            ? 1.0
+                            : unitType === 'bicycle'
+                            ? 1.08
+                            : 1.15
+                        }
                       />
                       <div className="mt-1 text-xs font-semibold text-[#ECEAE3]">
                         {st.label}
