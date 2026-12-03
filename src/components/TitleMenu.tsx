@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { drawUnitSprite } from '../game/sprites';
 import { Team, TeamSkins, UnitState, UnitType } from '../game/types';
 import {
+  MapIcon,
   ShoppingBagIcon,
   SwordsIcon,
   Volume2Icon,
@@ -10,6 +11,7 @@ import {
 
 interface TitleMenuProps {
   onPlay: () => void;
+  onCampaign: () => void;
   onShop: () => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
@@ -44,6 +46,7 @@ const BACKDROP_UNITS: BackdropUnit[] = [
 
 export function TitleMenu({
   onPlay,
+  onCampaign,
   onShop,
   soundEnabled,
   onToggleSound,
@@ -217,7 +220,7 @@ export function TitleMenu({
             <button
               type="button"
               onClick={onPlay}
-              className="w-full sm:w-auto min-w-[160px] inline-flex items-center justify-center gap-2.5 rounded-md bg-[#D99B26] px-7 py-3 text-base font-semibold text-[#141410] hover:bg-[#E7AA33] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26]"
+              className="w-full sm:w-auto min-w-[136px] inline-flex items-center justify-center gap-2 rounded-md bg-[#D99B26] px-6 py-3 text-base font-semibold text-[#141410] hover:bg-[#E7AA33] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26]"
             >
               <SwordsIcon className="h-4 w-4" />
               Play
@@ -225,8 +228,17 @@ export function TitleMenu({
 
             <button
               type="button"
+              onClick={onCampaign}
+              className="w-full sm:w-auto min-w-[136px] inline-flex items-center justify-center gap-2 rounded-md border border-[#383D38] bg-[#1D201D] px-6 py-3 text-base font-semibold text-[#ECEAE3] hover:border-[#D99B26]/70 hover:bg-[#252925] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26]"
+            >
+              <MapIcon className="h-4 w-4" />
+              Campaign
+            </button>
+
+            <button
+              type="button"
               onClick={onShop}
-              className="w-full sm:w-auto min-w-[160px] inline-flex items-center justify-center gap-2.5 rounded-md border border-[#383D38] bg-[#1D201D] px-7 py-3 text-base font-semibold text-[#ECEAE3] hover:border-[#D99B26]/70 hover:bg-[#252925] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26]"
+              className="w-full sm:w-auto min-w-[136px] inline-flex items-center justify-center gap-2 rounded-md border border-[#383D38] bg-[#1D201D] px-6 py-3 text-base font-semibold text-[#ECEAE3] hover:border-[#D99B26]/70 hover:bg-[#252925] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26]"
             >
               <ShoppingBagIcon className="h-4 w-4" />
               Shop

@@ -14,11 +14,21 @@ import {
   Volume2Icon as Volume2,
   VolumeXIcon as VolumeX,
 } from './components/Icons';
+import { CampaignScene } from './components/CampaignScene';
 import { MapSelectScene } from './components/MapSelectScene';
 import { ShopScene } from './components/ShopScene';
 import { SpriteGuideModal } from './components/SpriteGuideModal';
 import { TitleMenu } from './components/TitleMenu';
 import { UnitSpriteCanvas } from './components/UnitSpriteCanvas';
+import {
+  CampaignSave,
+  WWI_HEX_MAP,
+  createCampaign,
+  loadActiveCampaignId,
+  loadSavedCampaigns,
+  persistActiveCampaignId,
+  persistCampaignList,
+} from './game/campaign';
 import {
   SimulationWorld,
   clampPlacementToTeam,
@@ -89,7 +99,14 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
-type AppScene = 'menu' | 'maps' | 'game' | 'shop';
+type AppScene = 'menu' | 'maps' | 'campaign' | 'game' | 'shop';
+
+interface PendingCampaignBattle {
+  campaignId: string;
+  sourceHexId: string;
+  targetHexId: string;
+  resolvedWinner: Team | 'draw' | null;
+}
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -101,6 +118,19 @@ export default function App() {
   );
 
   const [scene, setScene] = useState<AppScene>('menu');
+  const [campaigns, setCampaigns] = useState<CampaignSave[]>(() =>
+    loadSavedCampaigns()
+  );
+  const [activeCampaignId, setActiveCampaignId] = useState<string | null>(() => {
+    const savedList = loadSavedCampaigns();
+    const storedActive = loadActiveCampaignId();
+    if (storedActive && savedList.some((c) => c.id === storedActive)) {
+      return storedActive;
+    }
+    return savedList[0]?.id ?? null;
+  });
+  const [pendingCampaignBattle, setPendingCampaignBattle] =
+    useState<PendingCampaignBattle | null>(null);
   const [activeMapId, setActiveMapId] = useState<MapId>(DEFAULT_MAP_ID);
   const [phase, setPhase] = useState<GamePhase>('SETUP');
   const [selectedTool, setSelectedTool] = useState<UnitType | 'erase'>('soldier');
@@ -160,6 +190,8 @@ export default function App() {
   });
 
   // Mutable refs for 60fps loop without re-binding RAF
+  const pendingCampaignBattleRef = useRef(pendingCampaignBattle);
+  pendingCampaignBattleRef.current = pendingCampaignBattle;
   const skinsRef = useRef(skins);
   skinsRef.current = skins;
   const phaseRef = useRef(phase);
@@ -436,6 +468,139 @@ export default function App() {
     });
   }, []);
 
+  const handleCreateCampaign = useCallback(
+    (name: string, playerFaction: Team) => {
+      const created = createCampaign(name, playerFaction);
+      setCampaigns((prev) => {
+        const next = [created, ...prev];
+        persistCampaignList(next);
+        return next;
+      });
+      setActiveCampaignId(created.id);
+      persistActiveCampaignId(created.id);
+    },
+    []
+  );
+
+  const handleOpenCampaign = useCallback((campaignId: string) => {
+    setActiveCampaignId(campaignId);
+    persistActiveCampaignId(campaignId);
+  }, []);
+
+  const handleSaveCampaign = useCallback(() => {
+    if (!activeCampaignId) return;
+    setCampaigns((prev) => {
+      const next = prev.map((c) =>
+        c.id === activeCampaignId ? { ...c, updatedAt: Date.now() } : c
+      );
+      persistCampaignList(next);
+      return next;
+    });
+  }, [activeCampaignId]);
+
+  const handleDeleteCampaign = useCallback(
+    (campaignId: string) => {
+      setCampaigns((prev) => {
+        const next = prev.filter((c) => c.id !== campaignId);
+        persistCampaignList(next);
+        if (activeCampaignId === campaignId) {
+          const fallbackId = next[0]?.id ?? null;
+          setActiveCampaignId(fallbackId);
+          persistActiveCampaignId(fallbackId);
+        }
+        return next;
+      });
+    },
+    [activeCampaignId]
+  );
+
+  const handleLaunchHexBattle = useCallback(
+    (sourceHexId: string, targetHexId: string) => {
+      if (!activeCampaignId) return;
+      const targetHex = WWI_HEX_MAP[targetHexId];
+      if (!targetHex) return;
+
+      const preset =
+        BATTLE_PRESETS.find((p) => p.id === targetHex.presetId) ??
+        BATTLE_PRESETS[0];
+      const nextWorld = loadPresetIntoWorld(preset, targetHex.mapId);
+      worldRef.current = nextWorld;
+      savedFormationRef.current = nextWorld.units.map((u) => ({
+        team: u.team,
+        type: u.type,
+        x: u.x,
+        y: u.y,
+      }));
+      setActiveMapId(targetHex.mapId);
+      setActivePresetId(preset.id);
+      setPhase('SETUP');
+      setSummary(null);
+      setHoveredUnit(null);
+      setPendingCampaignBattle({
+        campaignId: activeCampaignId,
+        sourceHexId,
+        targetHexId,
+        resolvedWinner: null,
+      });
+      syncCounts();
+      setScene('game');
+    },
+    [activeCampaignId, syncCounts]
+  );
+
+  const resolveCampaignBattle = useCallback((winner: Team | 'draw') => {
+    const pending = pendingCampaignBattleRef.current;
+    if (!pending || pending.resolvedWinner !== null) return;
+
+    const targetHex = WWI_HEX_MAP[pending.targetHexId];
+    const targetName = targetHex?.name ?? pending.targetHexId;
+    const resultNote =
+      winner === 'red'
+        ? `Central Powers captured ${targetName}`
+        : winner === 'blue'
+        ? `Entente captured ${targetName}`
+        : `Stalemate at ${targetName}`;
+
+    const resolvedPending: PendingCampaignBattle = {
+      ...pending,
+      resolvedWinner: winner,
+    };
+    pendingCampaignBattleRef.current = resolvedPending;
+    setPendingCampaignBattle(resolvedPending);
+
+    setCampaigns((prev) => {
+      const next = prev.map((c) => {
+        if (c.id !== pending.campaignId) return c;
+        const nextOwners = { ...c.owners };
+        if (winner === 'red' || winner === 'blue') {
+          nextOwners[pending.targetHexId] = winner;
+        }
+        return {
+          ...c,
+          owners: nextOwners,
+          battlesFought: c.battlesFought + 1,
+          lastResult: resultNote,
+          updatedAt: Date.now(),
+        };
+      });
+      persistCampaignList(next);
+      return next;
+    });
+  }, []);
+
+  const handleReturnToCampaign = useCallback(() => {
+    isDraggingRef.current = false;
+    lastDragPlaceRef.current = null;
+    hoverPosRef.current = null;
+    hoveredUnitIdRef.current = null;
+    setHoveredUnit(null);
+    setSpriteGuideOpen(false);
+    setPendingCampaignBattle(null);
+    setSummary(null);
+    setPhase('SETUP');
+    setScene('campaign');
+  }, []);
+
   const handleBackToMenu = useCallback(() => {
     isDraggingRef.current = false;
     lastDragPlaceRef.current = null;
@@ -443,6 +608,7 @@ export default function App() {
     hoveredUnitIdRef.current = null;
     setHoveredUnit(null);
     setSpriteGuideOpen(false);
+    setPendingCampaignBattle(null);
     setPhase((prev) => (prev === 'BATTLE' ? 'PAUSED' : prev));
     setScene('menu');
   }, []);
@@ -532,6 +698,7 @@ export default function App() {
         for (let i = 0; i < steps; i++) {
           const result = stepSimulation(world, subDt, (s) => soundEngine.play(s));
           if (result) {
+            resolveCampaignBattle(result.winner);
             setSummary(result);
             setPhase('VICTORY');
             syncCounts();
@@ -587,7 +754,7 @@ export default function App() {
 
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, [syncCounts, scene]);
+  }, [resolveCampaignBattle, syncCounts, scene]);
 
   // Coordinate helper: client pointer -> logical 1200x600 battlefield coords
   const getMapPoint = (e: React.PointerEvent | React.MouseEvent) => {
@@ -770,15 +937,48 @@ export default function App() {
   const canStartBattle = counts.red > 0 && counts.blue > 0;
 
   const activeMap = BATTLE_MAPS.find((m) => m.id === activeMapId) ?? BATTLE_MAPS[0];
+  const activeCampaign =
+    campaigns.find((c) => c.id === activeCampaignId) ?? null;
+  const pendingSourceHex = pendingCampaignBattle
+    ? WWI_HEX_MAP[pendingCampaignBattle.sourceHexId] ?? null
+    : null;
+  const pendingTargetHex = pendingCampaignBattle
+    ? WWI_HEX_MAP[pendingCampaignBattle.targetHexId] ?? null
+    : null;
 
   if (scene === 'menu') {
     return (
       <TitleMenu
-        onPlay={() => setScene('maps')}
+        onPlay={() => {
+          setPendingCampaignBattle(null);
+          setScene('maps');
+        }}
+        onCampaign={() => {
+          setPendingCampaignBattle(null);
+          setScene('campaign');
+        }}
         onShop={() => setScene('shop')}
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
         skins={skins}
+      />
+    );
+  }
+
+  if (scene === 'campaign') {
+    return (
+      <CampaignScene
+        campaigns={campaigns}
+        activeCampaign={activeCampaign}
+        onCreateCampaign={handleCreateCampaign}
+        onOpenCampaign={handleOpenCampaign}
+        onSaveCampaign={handleSaveCampaign}
+        onDeleteCampaign={handleDeleteCampaign}
+        onLaunchHexBattle={handleLaunchHexBattle}
+        onBackToMenu={() => {
+          setPendingCampaignBattle(null);
+          setScene('menu');
+        }}
       />
     );
   }
@@ -888,8 +1088,19 @@ export default function App() {
 
       {/* Secondary Workspace Controls Bar */}
       <div className="border-b border-[#242824] bg-[#161916] px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-3">
-        {/* Left: Back to Menu + Presets during Setup OR Speed/Reset during Battle */}
+        {/* Left: Back to Campaign/Menu + Presets during Setup OR Speed/Reset during Battle */}
         <div className="flex flex-wrap items-center gap-2">
+          {pendingCampaignBattle ? (
+            <button
+              type="button"
+              onClick={handleReturnToCampaign}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#3B4237] bg-[#1F241E] px-2.5 py-1.5 text-xs font-medium text-[#F4CA6C] hover:bg-[#2A3028] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to Campaign
+            </button>
+          ) : null}
+
           <button
             type="button"
             onClick={handleBackToMenu}
@@ -899,16 +1110,27 @@ export default function App() {
             Back to Menu
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setPhase((prev) => (prev === 'BATTLE' ? 'PAUSED' : prev));
-              setScene('maps');
-            }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#2C302C] bg-[#1D201D] px-2.5 py-1.5 text-xs font-medium text-[#D6D3C9] hover:bg-[#272B27] hover:text-white whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26]"
-          >
-            Map: <span className="text-[#F4CA6C] font-semibold">{activeMap.name}</span>
-          </button>
+          {pendingCampaignBattle && pendingTargetHex ? (
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#2C302C] bg-[#1D201D] px-2.5 py-1.5 text-xs font-medium text-[#D6D3C9] whitespace-nowrap shrink-0">
+              <span className="text-[#F4CA6C] font-semibold">
+                {pendingSourceHex ? `${pendingSourceHex.name} → ` : ''}
+                {pendingTargetHex.name}
+              </span>
+              <span className="text-[#78766E]">·</span>
+              <span>{activeMap.name}</span>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setPhase((prev) => (prev === 'BATTLE' ? 'PAUSED' : prev));
+                setScene('maps');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#2C302C] bg-[#1D201D] px-2.5 py-1.5 text-xs font-medium text-[#D6D3C9] hover:bg-[#272B27] hover:text-white whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26]"
+            >
+              Map: <span className="text-[#F4CA6C] font-semibold">{activeMap.name}</span>
+            </button>
+          )}
 
           <span className="h-4 w-px bg-[#2A2E2A] mx-0.5 hidden sm:inline-block" aria-hidden="true" />
 
@@ -1168,6 +1390,26 @@ export default function App() {
                       : 'Mutual Stalemate'}
                   </h2>
 
+                  {pendingCampaignBattle && pendingTargetHex && (
+                    <div className="mt-3 rounded-md border border-[#2D322D] bg-[#141714] px-3 py-2 text-xs">
+                      {summary.winner === 'red' || summary.winner === 'blue' ? (
+                        <span
+                          className={
+                            summary.winner === 'red'
+                              ? 'font-medium text-[#EF6A6A]'
+                              : 'font-medium text-[#6CA6F5]'
+                          }
+                        >
+                          {TEAM_LABELS[summary.winner]} captures {pendingTargetHex.name}!
+                        </span>
+                      ) : (
+                        <span className="font-medium text-[#D6D3C9]">
+                          Stalemate — {pendingTargetHex.name} ownership unchanged
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   <div className="mt-5 grid grid-cols-2 gap-4 border-y border-[#2A2E2A] py-4 text-sm">
                     <div>
                       <div className="text-xs text-[#EF6A6A]">Central Powers</div>
@@ -1190,29 +1432,52 @@ export default function App() {
                   </div>
 
                   <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={handleReplayBattle}
-                      className="inline-flex items-center gap-2 rounded-md bg-[#D99B26] px-4 py-2 text-sm font-semibold text-[#141410] hover:bg-[#E7AA33] whitespace-nowrap shrink-0 transition-colors"
-                    >
-                      <Swords className="h-4 w-4" />
-                      Replay Battle
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleResetFormation}
-                      className="inline-flex items-center gap-2 rounded-md border border-[#343834] px-4 py-2 text-sm font-medium text-[#D6D3C9] hover:bg-[#252925] whitespace-nowrap shrink-0 transition-colors"
-                    >
-                      <RotateCcw className="h-4 w-4" />
-                      Edit Formation
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleClearMap}
-                      className="inline-flex items-center gap-2 rounded-md border border-[#343834] px-3.5 py-2 text-sm font-medium text-[#A4A198] hover:bg-[#252925] hover:text-white whitespace-nowrap shrink-0 transition-colors"
-                    >
-                      Clear
-                    </button>
+                    {pendingCampaignBattle ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handleReturnToCampaign}
+                          className="inline-flex items-center gap-2 rounded-md bg-[#D99B26] px-4 py-2 text-sm font-semibold text-[#141410] hover:bg-[#E7AA33] whitespace-nowrap shrink-0 transition-colors"
+                        >
+                          <ArrowLeft className="h-4 w-4" />
+                          Return to Campaign Map
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleReplayBattle}
+                          className="inline-flex items-center gap-2 rounded-md border border-[#343834] px-4 py-2 text-sm font-medium text-[#D6D3C9] hover:bg-[#252925] whitespace-nowrap shrink-0 transition-colors"
+                        >
+                          <Swords className="h-4 w-4" />
+                          Replay Battle
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handleReplayBattle}
+                          className="inline-flex items-center gap-2 rounded-md bg-[#D99B26] px-4 py-2 text-sm font-semibold text-[#141410] hover:bg-[#E7AA33] whitespace-nowrap shrink-0 transition-colors"
+                        >
+                          <Swords className="h-4 w-4" />
+                          Replay Battle
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleResetFormation}
+                          className="inline-flex items-center gap-2 rounded-md border border-[#343834] px-4 py-2 text-sm font-medium text-[#D6D3C9] hover:bg-[#252925] whitespace-nowrap shrink-0 transition-colors"
+                        >
+                          <RotateCcw className="h-4 w-4" />
+                          Edit Formation
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleClearMap}
+                          className="inline-flex items-center gap-2 rounded-md border border-[#343834] px-3.5 py-2 text-sm font-medium text-[#A4A198] hover:bg-[#252925] hover:text-white whitespace-nowrap shrink-0 transition-colors"
+                        >
+                          Clear
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
