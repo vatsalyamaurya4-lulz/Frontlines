@@ -14,6 +14,7 @@ import {
   Volume2Icon as Volume2,
   VolumeXIcon as VolumeX,
 } from './components/Icons';
+import { MapSelectScene } from './components/MapSelectScene';
 import { ShopScene } from './components/ShopScene';
 import { SpriteGuideModal } from './components/SpriteGuideModal';
 import { TitleMenu } from './components/TitleMenu';
@@ -28,18 +29,22 @@ import {
   snapshotInitialCounts,
   stepSimulation,
 } from './game/engine';
+import { canDeployUnitAt } from './game/maps';
 import { renderBattlefield } from './game/renderer';
 import { soundEngine } from './game/sound';
 import {
+  BATTLE_MAPS,
   BATTLE_PRESETS,
   BattleSummary,
   CENTER_X,
   CentralSkin,
+  DEFAULT_MAP_ID,
   DEFAULT_SKINS,
   EntenteSkin,
   GamePhase,
   MAP_HEIGHT,
   MAP_WIDTH,
+  MapId,
   Team,
   TeamSkins,
   UNIT_ORDER,
@@ -84,18 +89,19 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
-type AppScene = 'menu' | 'game' | 'shop';
+type AppScene = 'menu' | 'maps' | 'game' | 'shop';
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const worldRef = useRef<SimulationWorld>(
-    loadPresetIntoWorld(BATTLE_PRESETS[0])
+    loadPresetIntoWorld(BATTLE_PRESETS[0], DEFAULT_MAP_ID)
   );
   const savedFormationRef = useRef<SavedUnit[]>(
     BATTLE_PRESETS[0].units.map((u) => ({ ...u }))
   );
 
   const [scene, setScene] = useState<AppScene>('menu');
+  const [activeMapId, setActiveMapId] = useState<MapId>(DEFAULT_MAP_ID);
   const [phase, setPhase] = useState<GamePhase>('SETUP');
   const [selectedTool, setSelectedTool] = useState<UnitType | 'erase'>('soldier');
   const [placementTeamMode, setPlacementTeamMode] = useState<'auto' | Team>('auto');
@@ -137,8 +143,14 @@ export default function App() {
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<TeamSkins>;
         return {
-          red: parsed.red === 'bulgaria' ? 'bulgaria' : 'germany',
-          blue: parsed.blue === 'britain' ? 'britain' : 'france',
+          red:
+            parsed.red === 'bulgaria' || parsed.red === 'austria'
+              ? parsed.red
+              : 'germany',
+          blue:
+            parsed.blue === 'britain' || parsed.blue === 'italy'
+              ? parsed.blue
+              : 'france',
         };
       }
     } catch {
@@ -322,32 +334,61 @@ export default function App() {
     (presetId: string) => {
       const preset = BATTLE_PRESETS.find((p) => p.id === presetId);
       if (!preset) return;
-      worldRef.current = loadPresetIntoWorld(preset);
-      savedFormationRef.current = preset.units.map((u) => ({ ...u }));
+      const nextWorld = loadPresetIntoWorld(preset, activeMapId);
+      worldRef.current = nextWorld;
+      savedFormationRef.current = nextWorld.units.map((u) => ({
+        team: u.team,
+        type: u.type,
+        x: u.x,
+        y: u.y,
+      }));
       setActivePresetId(presetId);
       setPhase('SETUP');
       setSummary(null);
       syncCounts();
     },
-    [syncCounts]
+    [activeMapId, syncCounts]
+  );
+
+  const handleSelectMap = useCallback(
+    (mapId: MapId) => {
+      setActiveMapId(mapId);
+      const preset = BATTLE_PRESETS.find((p) => p.id === activePresetId);
+      const nextWorld = preset
+        ? loadPresetIntoWorld(preset, mapId)
+        : restoreFormation(savedFormationRef.current, mapId);
+      worldRef.current = nextWorld;
+      savedFormationRef.current = nextWorld.units.map((u) => ({
+        team: u.team,
+        type: u.type,
+        x: u.x,
+        y: u.y,
+      }));
+      setPhase('SETUP');
+      setSummary(null);
+      setHoveredUnit(null);
+      syncCounts();
+      setScene('game');
+    },
+    [activePresetId, syncCounts]
   );
 
   const handleClearMap = useCallback(() => {
-    worldRef.current = createEmptyWorld();
+    worldRef.current = createEmptyWorld(activeMapId);
     savedFormationRef.current = [];
     setActivePresetId('custom');
     setPhase('SETUP');
     setSummary(null);
     setHoveredUnit(null);
     syncCounts();
-  }, [syncCounts]);
+  }, [activeMapId, syncCounts]);
 
   const handleResetFormation = useCallback(() => {
-    worldRef.current = restoreFormation(savedFormationRef.current);
+    worldRef.current = restoreFormation(savedFormationRef.current, activeMapId);
     setPhase('SETUP');
     setSummary(null);
     syncCounts();
-  }, [syncCounts]);
+  }, [activeMapId, syncCounts]);
 
   const handleStartBattle = useCallback(() => {
     const w = worldRef.current;
@@ -369,7 +410,7 @@ export default function App() {
   }, [syncCounts]);
 
   const handleReplayBattle = useCallback(() => {
-    const w = restoreFormation(savedFormationRef.current);
+    const w = restoreFormation(savedFormationRef.current, activeMapId);
     const redCount = w.units.filter((u) => u.team === 'red').length;
     const blueCount = w.units.filter((u) => u.team === 'blue').length;
     if (redCount === 0 || blueCount === 0) {
@@ -385,7 +426,7 @@ export default function App() {
     setPhase('BATTLE');
     soundEngine.play('whistle');
     syncCounts();
-  }, [syncCounts]);
+  }, [activeMapId, syncCounts]);
 
   const handleTogglePause = useCallback(() => {
     setPhase((prev) => {
@@ -614,6 +655,10 @@ export default function App() {
       : placementTeamMode;
     const clamped = clampPlacementToTeam(team, x, y);
 
+    if (!canDeployUnitAt(activeMapId, clamped.x, clamped.y, spec.radius, Boolean(spec.isFlying))) {
+      return;
+    }
+
     // Prevent overlapping units too tightly (airships fly above ground troops)
     for (const existing of worldRef.current.units) {
       if (Boolean(UNIT_SPECS[existing.type].isFlying) !== Boolean(spec.isFlying)) {
@@ -724,14 +769,26 @@ export default function App() {
     placementTeamMode === 'auto' ? previewDockTeam : placementTeamMode;
   const canStartBattle = counts.red > 0 && counts.blue > 0;
 
+  const activeMap = BATTLE_MAPS.find((m) => m.id === activeMapId) ?? BATTLE_MAPS[0];
+
   if (scene === 'menu') {
     return (
       <TitleMenu
-        onPlay={() => setScene('game')}
+        onPlay={() => setScene('maps')}
         onShop={() => setScene('shop')}
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
         skins={skins}
+      />
+    );
+  }
+
+  if (scene === 'maps') {
+    return (
+      <MapSelectScene
+        selectedMapId={activeMapId}
+        onSelectMap={handleSelectMap}
+        onBackToMenu={() => setScene('menu')}
       />
     );
   }
@@ -840,6 +897,17 @@ export default function App() {
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Menu
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setPhase((prev) => (prev === 'BATTLE' ? 'PAUSED' : prev));
+              setScene('maps');
+            }}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#2C302C] bg-[#1D201D] px-2.5 py-1.5 text-xs font-medium text-[#D6D3C9] hover:bg-[#272B27] hover:text-white whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26]"
+          >
+            Map: <span className="text-[#F4CA6C] font-semibold">{activeMap.name}</span>
           </button>
 
           <span className="h-4 w-px bg-[#2A2E2A] mx-0.5 hidden sm:inline-block" aria-hidden="true" />

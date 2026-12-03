@@ -1,7 +1,7 @@
 export type Team = 'red' | 'blue';
 
-export type CentralSkin = 'germany' | 'bulgaria';
-export type EntenteSkin = 'france' | 'britain';
+export type CentralSkin = 'germany' | 'bulgaria' | 'austria';
+export type EntenteSkin = 'france' | 'britain' | 'italy';
 export type UnitSkin = CentralSkin | EntenteSkin;
 
 export interface TeamSkins {
@@ -13,6 +13,48 @@ export const DEFAULT_SKINS: TeamSkins = {
   red: 'germany',
   blue: 'france',
 };
+
+export type MapId = 'somme' | 'ypres' | 'isonzo' | 'dorian';
+
+export interface BattleMapSpec {
+  id: MapId;
+  name: string;
+  effectLabel: string;
+  description: string;
+}
+
+export const DEFAULT_MAP_ID: MapId = 'somme';
+
+export const BATTLE_MAPS: BattleMapSpec[] = [
+  {
+    id: 'somme',
+    name: 'Somme',
+    effectLabel: 'Central River · 0.25× Speed',
+    description:
+      'A wide river cuts straight down the frontline, slowing wading ground units to 0.25× speed.',
+  },
+  {
+    id: 'ypres',
+    name: 'Ypres',
+    effectLabel: 'Barren Wasteland · 1.0× Speed',
+    description:
+      'Shell-churned mud and scorched earth replace the grass across a grim, barren no-man’s-land.',
+  },
+  {
+    id: 'isonzo',
+    name: 'Isonzo',
+    effectLabel: 'Mountain Ridge · 0.25× Speed',
+    description:
+      'A steep rocky mountain spine spans the center, slowing climbing ground troops to 0.25× speed.',
+  },
+  {
+    id: 'dorian',
+    name: 'Dorian',
+    effectLabel: 'Central Lake · Go Around',
+    description:
+      'A deep lake fills the center of the battlefield, forcing ground armies to flank around the northern and southern shores.',
+  },
+];
 
 export type UnitType =
   | 'soldier'

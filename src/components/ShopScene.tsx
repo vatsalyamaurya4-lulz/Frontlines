@@ -37,6 +37,12 @@ const CENTRAL_SKINS: SkinCatalogEntry<CentralSkin>[] = [
     description:
       'Olive-brown uniforms, Bulgarian peaked military caps, golden-crowned Coat of Arms emblems, and heavier siege artillery.',
   },
+  {
+    id: 'austria',
+    name: 'Austria',
+    description:
+      'Field-grey Austro-Hungarian uniforms, grey Feldkappe caps, grey Stahlhelm helmets, and Red-White-Red insignia.',
+  },
 ];
 
 const ENTENTE_SKINS: SkinCatalogEntry<EntenteSkin>[] = [
@@ -53,13 +59,19 @@ const ENTENTE_SKINS: SkinCatalogEntry<EntenteSkin>[] = [
     description:
       'Khaki service dress, Mk I Brodie steel helmets, Red-White-Red tank recognition stripes, and British Union Jack flags.',
   },
+  {
+    id: 'italy',
+    name: 'Italy',
+    description:
+      'Light-blue Italian uniforms, feathered Adrian helmets, Green-White-Red tricolore stripes, and Italian roundels.',
+  },
 ];
 
 const PREVIEW_UNITS: Array<{ type: UnitType; label: string; scale: number }> = [
-  { type: 'soldier', label: 'Infantry', scale: 1.08 },
-  { type: 'artillery', label: 'Artillery', scale: 0.96 },
-  { type: 'tank', label: 'Tank', scale: 0.92 },
-  { type: 'biplane', label: 'Biplane', scale: 0.96 },
+  { type: 'soldier', label: 'Infantry', scale: 0.98 },
+  { type: 'artillery', label: 'Artillery', scale: 0.86 },
+  { type: 'tank', label: 'Tank', scale: 0.84 },
+  { type: 'biplane', label: 'Biplane', scale: 0.88 },
 ];
 
 function SkinCard<T extends UnitSkin>({
@@ -125,8 +137,8 @@ function SkinCard<T extends UnitSkin>({
               team={team}
               skin={entry.id}
               state="idle"
-              width={86}
-              height={58}
+              width={72}
+              height={54}
               scale={unit.scale}
             />
             <span className="mt-1 text-[11px] font-medium text-[#9A988F]">
@@ -162,7 +174,7 @@ export function ShopScene({
         </button>
       </header>
 
-      <main className="flex-1 mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:py-10">
+      <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
         <div className="border-b border-[#272B27] pb-5">
           <p className="text-xs font-medium tracking-wider text-[#C7B382]">
             Quartermaster Depot · Faction Skins
@@ -193,7 +205,7 @@ export function ShopScene({
             </span>
           </div>
 
-          <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {CENTRAL_SKINS.map((entry) => (
               <SkinCard
                 key={entry.id}
@@ -222,7 +234,7 @@ export function ShopScene({
             </span>
           </div>
 
-          <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {ENTENTE_SKINS.map((entry) => (
               <SkinCard
                 key={entry.id}

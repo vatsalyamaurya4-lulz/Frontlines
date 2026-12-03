@@ -43,6 +43,20 @@ const SKIN_PALETTES: Record<UnitSkin, TeamPalette> = {
     hullDark: '#2E2D24',
     skin: '#EBC2A0',
   },
+  // Central Powers: Austro-Hungarian Empire Hechtgrau (pike-grey) uniforms + Feldkappe + Red-White-Red
+  austria: {
+    coat: '#6E757B',
+    coatLight: '#8E969E',
+    coatDark: '#474D53',
+    helmet: '#5E656C',
+    helmetRim: '#B92B2B',
+    accent: '#E6C255',
+    stripe: '#C83232',
+    hull: '#63696F',
+    hullLight: '#828991',
+    hullDark: '#3D4247',
+    skin: '#EBC2A0',
+  },
   // Entente Default: French blue uniform + red képi cap
   france: {
     coat: '#2F68BD',
@@ -71,13 +85,29 @@ const SKIN_PALETTES: Record<UnitSkin, TeamPalette> = {
     hullDark: '#4A4430',
     skin: '#EBC2A0',
   },
+  // Entente: Kingdom of Italy light-blue uniforms + feathered Adrian helmet + Green-White-Red
+  italy: {
+    coat: '#6CA4D6',
+    coatLight: '#95C6F0',
+    coatDark: '#4373A1',
+    helmet: '#5D95C7',
+    helmetRim: '#3E6F9E',
+    accent: '#E8C65E',
+    stripe: '#1D8A4E',
+    hull: '#689BC9',
+    hullLight: '#8EBCE4',
+    hullDark: '#416B92',
+    skin: '#EBC2A0',
+  },
 };
 
 function resolveSkin(team: Team, skin?: UnitSkin): UnitSkin {
   if (team === 'red') {
-    return skin === 'bulgaria' ? 'bulgaria' : 'germany';
+    if (skin === 'bulgaria' || skin === 'austria') return skin;
+    return 'germany';
   }
-  return skin === 'britain' ? 'britain' : 'france';
+  if (skin === 'britain' || skin === 'italy') return skin;
+  return 'france';
 }
 
 const OUTLINE = '#151210';
@@ -195,6 +225,50 @@ function drawUnionJack(
 
   ctx.restore();
 
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 0.9;
+  ctx.strokeRect(0, 0, w, h);
+  ctx.restore();
+}
+
+function drawAustrianTriband(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number
+) {
+  ctx.save();
+  ctx.translate(x - w / 2, y - h / 2);
+  const sh = h / 3;
+  ctx.fillStyle = '#C83232';
+  ctx.fillRect(0, 0, w, sh);
+  ctx.fillStyle = '#F4F3EE';
+  ctx.fillRect(0, sh, w, sh);
+  ctx.fillStyle = '#C83232';
+  ctx.fillRect(0, sh * 2, w, sh);
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 0.9;
+  ctx.strokeRect(0, 0, w, h);
+  ctx.restore();
+}
+
+function drawItalianTricolore(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number
+) {
+  ctx.save();
+  ctx.translate(x - w / 2, y - h / 2);
+  const sw = w / 3;
+  ctx.fillStyle = '#1D8A4E';
+  ctx.fillRect(0, 0, sw, h);
+  ctx.fillStyle = '#F4F5F7';
+  ctx.fillRect(sw, 0, sw, h);
+  ctx.fillStyle = '#D62828';
+  ctx.fillRect(sw * 2, 0, sw, h);
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 0.9;
   ctx.strokeRect(0, 0, w, h);
@@ -445,6 +519,101 @@ function drawHelmet(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+  } else if (skin === 'austria') {
+    // Austro-Hungarian WWI grey Feldkappe (boxy field cap with upturned earflaps, visor & gold cockade)
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+
+    // Grey wool cap body
+    ctx.fillStyle = pal.helmet;
+    ctx.beginPath();
+    ctx.moveTo(-5.0, -1.4);
+    ctx.lineTo(-4.6, -6.2);
+    ctx.lineTo(5.1, -5.5);
+    ctx.lineTo(4.9, -1.3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Crown highlight
+    ctx.fillStyle = pal.coatLight;
+    ctx.beginPath();
+    ctx.ellipse(0.2, -5.8, 4.4, 1.0, 0.06, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Upturned grey cap turn-up band + thin crimson infantry piping
+    ctx.fillStyle = pal.coatDark;
+    ctx.fillRect(-4.9, -2.7, 9.8, 1.9);
+    ctx.strokeRect(-4.9, -2.7, 9.8, 1.9);
+    ctx.fillStyle = pal.helmetRim;
+    ctx.fillRect(-4.7, -3.1, 9.4, 0.7);
+
+    // Habsburg Imperial gold cockade rosette on front
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.arc(2.5, -4.1, 1.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#15171A';
+    ctx.beginPath();
+    ctx.arc(2.5, -4.1, 0.55, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Curved dark-grey Feldkappe visor
+    ctx.fillStyle = '#2B2F33';
+    ctx.beginPath();
+    ctx.moveTo(1.5, -1.1);
+    ctx.lineTo(7.3, -0.1);
+    ctx.lineTo(6.4, 1.0);
+    ctx.lineTo(0.9, 0.1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (skin === 'italy') {
+    // Kingdom of Italy light-blue M16 Adrian steel helmet with central comb & green feather plume
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+
+    // Dark-green Alpini/Bersaglieri feather plume sweeping back on left side
+    ctx.fillStyle = '#1C6E42';
+    ctx.beginPath();
+    ctx.moveTo(-2.6, -3.6);
+    ctx.quadraticCurveTo(-7.6, -7.8, -9.8, -5.2);
+    ctx.quadraticCurveTo(-6.8, -3.0, -3.2, -2.0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Light-blue Adrian helmet dome
+    ctx.fillStyle = pal.helmet;
+    ctx.beginPath();
+    ctx.arc(0, -1.2, 5.1, Math.PI, 0);
+    ctx.lineTo(6.3, 0.3);
+    ctx.lineTo(-5.9, 0.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Raised light-blue central comb ridge
+    ctx.fillStyle = pal.coatLight;
+    ctx.beginPath();
+    ctx.arc(0, -4.6, 2.8, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Curved front & rear Adrian visor brim
+    ctx.fillStyle = pal.helmetRim;
+    ctx.beginPath();
+    ctx.ellipse(0.2, -0.7, 6.2, 1.25, 0.04, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Savoy white/gold regimental crest on front
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.arc(2.6, -2.5, 1.1, 0, Math.PI * 2);
+    ctx.fill();
   } else {
     // Entente: French soldier red képi cap (képi rouge) with dark blue band & black visor peak
     ctx.strokeStyle = OUTLINE;
@@ -642,6 +811,25 @@ function drawSoldierSprite(
     ctx.fillRect(0.6, -5.8, 1.3, 1.3);
     ctx.fillRect(0.6, -3.4, 1.3, 1.3);
     drawUnionJack(ctx, -2.1, -4.4, 4.4, 2.8);
+  } else if (skin === 'austria') {
+    // Austro-Hungarian crimson Paroli collar patches + brass buttons + Austrian triband flash
+    ctx.fillStyle = '#C83232';
+    ctx.fillRect(-3.6, -8.3, 2.4, 1.7);
+    ctx.fillRect(1.5, -8.3, 2.4, 1.7);
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(0.6, -5.8, 1.3, 1.3);
+    ctx.fillRect(0.6, -3.4, 1.3, 1.3);
+    drawAustrianTriband(ctx, -2.1, -4.2, 4.0, 2.7);
+  } else if (skin === 'italy') {
+    // Italian green-white-red collar flames + silver buttons + tricolore shoulder flash
+    ctx.fillStyle = '#1D8A4E';
+    ctx.fillRect(-3.5, -8.3, 2.2, 1.6);
+    ctx.fillStyle = '#D62828';
+    ctx.fillRect(1.6, -8.3, 2.2, 1.6);
+    ctx.fillStyle = '#E6EEF8';
+    ctx.fillRect(0.6, -5.8, 1.3, 1.3);
+    ctx.fillRect(0.6, -3.4, 1.3, 1.3);
+    drawItalianTricolore(ctx, -2.1, -4.3, 4.2, 2.8);
   } else if (team === 'red') {
     // Subtle German brass uniform buttons & red collar piping on black coat
     ctx.fillStyle = '#C93636';
@@ -1023,8 +1211,17 @@ function drawMachineGunnerSprite(
       ctx.fillRect(6.7, -4.1, 2.4, 2.5);
       ctx.fillStyle = '#C93636';
       ctx.fillRect(6.7, -1.6, 2.4, 2.5);
+    } else if (skin === 'austria') {
+      ctx.fillStyle = '#C83232';
+      ctx.fillRect(6.7, -6.6, 2.4, 2.5);
+      ctx.fillStyle = '#F4F3EE';
+      ctx.fillRect(6.7, -4.1, 2.4, 2.5);
+      ctx.fillStyle = '#C83232';
+      ctx.fillRect(6.7, -1.6, 2.4, 2.5);
     } else if (skin === 'britain') {
       drawUnionJack(ctx, 7.9, -2.5, 4.6, 3.4);
+    } else if (skin === 'italy') {
+      drawItalianTricolore(ctx, 7.9, -2.5, 4.6, 3.4);
     }
     // Water-cooled corrugated jacket
     ctx.fillStyle = '#A88A48';
@@ -1245,10 +1442,18 @@ function drawArtillerySprite(
     ctx.fillStyle = pal.stripe;
     ctx.fillRect(4.0, -11.8, 5.4, 2.2);
     drawBulgarianCoatOfArms(ctx, 6.8, -2.6, 5.8);
+  } else if (skin === 'austria') {
+    ctx.fillStyle = pal.stripe;
+    ctx.fillRect(5.2, -9.5, 2.8, 12.5);
+    drawAustrianTriband(ctx, 6.8, -3.5, 6.4, 4.4);
   } else if (skin === 'britain') {
     ctx.fillStyle = pal.stripe;
     ctx.fillRect(5.2, -9.5, 2.8, 12.5);
     drawUnionJack(ctx, 6.8, -3.5, 6.8, 4.6);
+  } else if (skin === 'italy') {
+    ctx.fillStyle = pal.stripe;
+    ctx.fillRect(5.2, -9.5, 2.8, 12.5);
+    drawItalianTricolore(ctx, 6.8, -3.5, 6.6, 4.5);
   } else {
     ctx.fillStyle = pal.stripe;
     ctx.fillRect(5.2, -9.5, 2.8, 12.5);
@@ -1432,11 +1637,27 @@ function drawEarlyTankSprite(
     ctx.fillRect(12.5, -4.4, 2.6, 13);
     ctx.fillStyle = '#C93636';
     ctx.fillRect(15.1, -3.1, 2.6, 11.2);
+  } else if (skin === 'austria') {
+    // Austro-Hungarian Red - White - Red identification stripes
+    ctx.fillStyle = '#C83232';
+    ctx.fillRect(9.5, -5.8, 3.0, 14.5);
+    ctx.fillStyle = '#F4F3EE';
+    ctx.fillRect(12.5, -4.4, 2.6, 13);
+    ctx.fillStyle = '#C83232';
+    ctx.fillRect(15.1, -3.1, 2.6, 11.2);
   } else if (skin === 'britain') {
     // British WWI Mark IV tank Red - White - Red nose identification stripes
     ctx.fillStyle = '#D62828';
     ctx.fillRect(9.5, -5.8, 3.0, 14.5);
     ctx.fillStyle = '#EFECE4';
+    ctx.fillRect(12.5, -4.4, 2.6, 13);
+    ctx.fillStyle = '#D62828';
+    ctx.fillRect(15.1, -3.1, 2.6, 11.2);
+  } else if (skin === 'italy') {
+    // Italian Green - White - Red tricolore nose stripes
+    ctx.fillStyle = '#1D8A4E';
+    ctx.fillRect(9.5, -5.8, 3.0, 14.5);
+    ctx.fillStyle = '#F4F5F7';
     ctx.fillRect(12.5, -4.4, 2.6, 13);
     ctx.fillStyle = '#D62828';
     ctx.fillRect(15.1, -3.1, 2.6, 11.2);
@@ -1479,8 +1700,12 @@ function drawEarlyTankSprite(
   // National emblem on sponson
   if (skin === 'bulgaria') {
     drawBulgarianCoatOfArms(ctx, -0.5, 1.0, 6.4);
+  } else if (skin === 'austria') {
+    drawAustrianTriband(ctx, -0.5, 0.8, 7.6, 5.1);
   } else if (skin === 'britain') {
     drawUnionJack(ctx, -0.5, 0.8, 8.2, 5.4);
+  } else if (skin === 'italy') {
+    drawItalianTricolore(ctx, -0.5, 0.8, 8.0, 5.2);
   } else if (team === 'red') {
     ctx.fillStyle = '#EFECE4';
     ctx.fillRect(-3.6, -2.2, 6.2, 6.2);
@@ -1733,9 +1958,11 @@ function drawBicycleSprite(
   ctx.lineWidth = 1.9;
   ctx.stroke();
 
-  // Small British Union Jack pennant on handlebars when Britain skin is equipped
+  // Handlebar pennant for Britain & Italy skins
   if (skin === 'britain') {
     drawUnionJack(ctx, 8.8, -5.2, 5.4, 3.6);
+  } else if (skin === 'italy') {
+    drawItalianTricolore(ctx, 8.8, -5.2, 5.4, 3.6);
   }
 
   // Head + Cap/Helmet
@@ -1872,8 +2099,13 @@ function drawStahlhelm(
   ctx.fill();
   ctx.stroke();
 
-  // M1916 Steel Helmet (olive-feldgrau with Bulgarian shield decal on Bulgaria skin)
-  ctx.fillStyle = skin === 'bulgaria' ? '#464536' : '#25292E';
+  // M1916 / M1917 Steel Helmet (olive-feldgrau on Bulgaria, pike-grey on Austria, charcoal-black on Germany)
+  ctx.fillStyle =
+    skin === 'bulgaria'
+      ? '#464536'
+      : skin === 'austria'
+      ? '#626970'
+      : '#25292E';
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.3;
   ctx.beginPath();
@@ -1888,7 +2120,12 @@ function drawStahlhelm(
   ctx.stroke();
 
   // Metallic steel highlight along crown
-  ctx.fillStyle = skin === 'bulgaria' ? '#67644E' : '#4B525C';
+  ctx.fillStyle =
+    skin === 'bulgaria'
+      ? '#67644E'
+      : skin === 'austria'
+      ? '#889099'
+      : '#4B525C';
   ctx.beginPath();
   ctx.ellipse(-1.1, -3.7, 2.5, 1.1, -0.25, 0, Math.PI * 2);
   ctx.fill();
@@ -1900,6 +2137,14 @@ function drawStahlhelm(
     ctx.fillStyle = '#1E824C';
     ctx.fillRect(-2.6, -0.7, 2.2, 0.8);
     ctx.fillStyle = '#C93636';
+    ctx.fillRect(-2.6, 0.1, 2.2, 0.8);
+  } else if (skin === 'austria') {
+    // Austrian red-white-red helmet shield decal + brass lug
+    ctx.fillStyle = '#C83232';
+    ctx.fillRect(-2.6, -1.5, 2.2, 0.8);
+    ctx.fillStyle = '#F4F3EE';
+    ctx.fillRect(-2.6, -0.7, 2.2, 0.8);
+    ctx.fillStyle = '#C83232';
     ctx.fillRect(-2.6, 0.1, 2.2, 0.8);
   } else {
     // Chin strap / side vent lug
@@ -2071,6 +2316,8 @@ function drawStormtrooperSprite(
 
   if (skin === 'bulgaria') {
     drawBulgarianCoatOfArms(ctx, -1.6, -4.2, 3.6);
+  } else if (skin === 'austria') {
+    drawAustrianTriband(ctx, -1.6, -4.2, 3.8, 2.6);
   }
 
   // Leather belt + spare stick grenade tucked at waist
@@ -2316,8 +2563,12 @@ function drawCavalrySprite(
 
   if (skin === 'bulgaria') {
     drawBulgarianCoatOfArms(ctx, -1.8, -1.6, 4.4);
+  } else if (skin === 'austria') {
+    drawAustrianTriband(ctx, -1.8, -1.4, 5.4, 3.6);
   } else if (skin === 'britain') {
     drawUnionJack(ctx, -1.8, -1.4, 5.8, 3.8);
+  } else if (skin === 'italy') {
+    drawItalianTricolore(ctx, -1.8, -1.4, 5.8, 3.8);
   }
 
   ctx.fillStyle = '#3B2314';
@@ -2783,6 +3034,8 @@ function drawZeppelinSprite(
   // National hull insignia
   if (skin === 'bulgaria') {
     drawBulgarianCoatOfArms(ctx, 4.5, 0.2, 7.6);
+  } else if (skin === 'austria') {
+    drawAustrianTriband(ctx, 4.5, -0.3, 8.8, 5.8);
   } else {
     // Imperial German Iron Cross (Eisernes Kreuz) hull insignia
     ctx.save();
@@ -2859,7 +3112,11 @@ function drawBiplaneSprite(
   const fuselageColor =
     skin === 'bulgaria'
       ? '#544E39'
+      : skin === 'austria'
+      ? '#747C84'
       : skin === 'britain'
+      ? pal.coat
+      : skin === 'italy'
       ? pal.coat
       : team === 'red'
       ? '#B92E2E'
@@ -2867,7 +3124,11 @@ function drawBiplaneSprite(
   const fuselageDark =
     skin === 'bulgaria'
       ? '#363223'
+      : skin === 'austria'
+      ? '#4C5258'
       : skin === 'britain'
+      ? pal.coatDark
+      : skin === 'italy'
       ? pal.coatDark
       : team === 'red'
       ? '#7D1B1B'
@@ -2875,16 +3136,24 @@ function drawBiplaneSprite(
   const wingTopColor =
     skin === 'bulgaria'
       ? '#1E7A48'
+      : skin === 'austria'
+      ? '#9BA3AB'
       : skin === 'britain'
       ? '#8F8055'
+      : skin === 'italy'
+      ? '#9ACAF5'
       : team === 'red'
       ? '#D63B3B'
       : '#DFCFA4';
   const wingBottomColor =
     skin === 'bulgaria'
       ? '#145834'
+      : skin === 'austria'
+      ? '#727A82'
       : skin === 'britain'
       ? '#6D613F'
+      : skin === 'italy'
+      ? '#6FA5D6'
       : team === 'red'
       ? '#9C2525'
       : '#C4B182';
@@ -2893,8 +3162,12 @@ function drawBiplaneSprite(
   ctx.fillStyle =
     skin === 'bulgaria'
       ? '#F2EFE6'
+      : skin === 'austria'
+      ? '#C83232'
       : skin === 'britain'
       ? '#183B8A'
+      : skin === 'italy'
+      ? '#1D8A4E'
       : team === 'red'
       ? '#EFECE4'
       : '#2B66BD';
@@ -2915,9 +3188,19 @@ function drawBiplaneSprite(
     ctx.fillRect(-16.6, -7.6, 1.8, 5.6);
     ctx.fillStyle = '#C93636';
     ctx.fillRect(-14.8, -7.3, 1.8, 5.4);
+  } else if (skin === 'austria') {
+    // Austro-Hungarian red-white-red rudder stripe
+    ctx.fillStyle = '#F4F3EE';
+    ctx.fillRect(-18.6, -5.6, 5.2, 1.8);
   } else if (skin === 'britain') {
     // British Union Jack tail fin marking
     drawUnionJack(ctx, -16.0, -4.8, 6.2, 4.4);
+  } else if (skin === 'italy') {
+    // Italian green-white-red vertical rudder stripes
+    ctx.fillStyle = '#F4F5F7';
+    ctx.fillRect(-16.6, -7.6, 1.8, 5.6);
+    ctx.fillStyle = '#D62828';
+    ctx.fillRect(-14.8, -7.3, 1.8, 5.4);
   } else if (team === 'red') {
     // Black rudder cross bar
     ctx.fillStyle = '#181A1E';
@@ -2993,8 +3276,24 @@ function drawBiplaneSprite(
   // Fuselage side national insignia
   if (skin === 'bulgaria') {
     drawBulgarianCoatOfArms(ctx, -5.2, 0.2, 4.6);
+  } else if (skin === 'austria') {
+    drawAustrianTriband(ctx, -5.2, 0.0, 5.6, 3.8);
   } else if (skin === 'britain') {
     drawUnionJack(ctx, -5.2, 0.0, 5.8, 3.8);
+  } else if (skin === 'italy') {
+    // Italian green-white-red roundel
+    ctx.fillStyle = '#1D8A4E';
+    ctx.beginPath();
+    ctx.arc(-5.2, 0, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#F8FAFC';
+    ctx.beginPath();
+    ctx.arc(-5.2, 0, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#D62828';
+    ctx.beginPath();
+    ctx.arc(-5.2, 0, 0.65, 0, Math.PI * 2);
+    ctx.fill();
   } else if (team === 'red') {
     ctx.fillStyle = '#ECEAE3';
     ctx.fillRect(-7.5, -1.9, 4.6, 3.8);
@@ -3064,8 +3363,12 @@ function drawBiplaneSprite(
   ctx.fillStyle =
     skin === 'bulgaria'
       ? pal.accent
+      : skin === 'austria'
+      ? '#C83232'
       : skin === 'britain'
       ? '#D62828'
+      : skin === 'italy'
+      ? '#1D8A4E'
       : team === 'red'
       ? '#EFECE4'
       : '#3B82F6';

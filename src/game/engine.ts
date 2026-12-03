@@ -1,13 +1,23 @@
+import {
+  getSteeredDirection,
+  getTerrainSpeedMultiplier,
+  isInSommeRiver,
+  isOnIsonzoMountain,
+  isPointInLake,
+  pushOutOfLake,
+} from './maps';
 import { SoundKind } from './sound';
 import {
   BattlePreset,
   BattleSummary,
   CENTER_X,
   CraterDecal,
+  DEFAULT_MAP_ID,
   DEPLOY_MARGIN,
   FRONT_BUFFER,
   MAP_HEIGHT,
   MAP_WIDTH,
+  MapId,
   Particle,
   Projectile,
   Team,
@@ -36,6 +46,7 @@ export function canUnitAttack(attacker: UnitType, target: UnitType): boolean {
 }
 
 export interface SimulationWorld {
+  mapId: MapId;
   units: UnitEntity[];
   projectiles: Projectile[];
   particles: Particle[];
@@ -51,8 +62,9 @@ export interface SimulationWorld {
   blueBayonetTriggered: boolean;
 }
 
-export function createEmptyWorld(): SimulationWorld {
+export function createEmptyWorld(mapId: MapId = DEFAULT_MAP_ID): SimulationWorld {
   return {
+    mapId,
     units: [],
     projectiles: [],
     particles: [],
@@ -117,10 +129,37 @@ export function createUnit(
   };
 }
 
-export function loadPresetIntoWorld(preset: BattlePreset): SimulationWorld {
-  const world = createEmptyWorld();
+function sanitizeUnitPositionForMap(
+  mapId: MapId,
+  team: Team,
+  type: UnitType,
+  rawX: number,
+  rawY: number
+): { x: number; y: number } {
+  let { x, y } = clampPlacementToTeam(team, rawX, rawY);
+  const spec = UNIT_SPECS[type];
+  if (!spec.isFlying && mapId === 'dorian' && isPointInLake(x, y, spec.radius + 4)) {
+    const pushed = pushOutOfLake(x, y, spec.radius + 6);
+    const clamped = clampPlacementToTeam(team, pushed.x, pushed.y);
+    x = clamped.x;
+    y = clamped.y;
+    if (isPointInLake(x, y, spec.radius + 4)) {
+      const aboveY = Math.max(DEPLOY_MARGIN, 300 - 160 - spec.radius - 8);
+      const belowY = Math.min(MAP_HEIGHT - DEPLOY_MARGIN, 300 + 160 + spec.radius + 8);
+      y = y <= 300 ? aboveY : belowY;
+    }
+  }
+  return { x, y };
+}
+
+export function loadPresetIntoWorld(
+  preset: BattlePreset,
+  mapId: MapId = DEFAULT_MAP_ID
+): SimulationWorld {
+  const world = createEmptyWorld(mapId);
   for (const item of preset.units) {
-    world.units.push(createUnit(item.team, item.type, item.x, item.y));
+    const pos = sanitizeUnitPositionForMap(mapId, item.team, item.type, item.x, item.y);
+    world.units.push(createUnit(item.team, item.type, pos.x, pos.y));
   }
   return world;
 }
@@ -156,11 +195,13 @@ export function snapshotInitialCounts(world: SimulationWorld) {
 }
 
 export function restoreFormation(
-  savedUnits: Array<{ team: Team; type: UnitType; x: number; y: number }>
+  savedUnits: Array<{ team: Team; type: UnitType; x: number; y: number }>,
+  mapId: MapId = DEFAULT_MAP_ID
 ): SimulationWorld {
-  const world = createEmptyWorld();
+  const world = createEmptyWorld(mapId);
   for (const item of savedUnits) {
-    world.units.push(createUnit(item.team, item.type, item.x, item.y));
+    const pos = sanitizeUnitPositionForMap(mapId, item.team, item.type, item.x, item.y);
+    world.units.push(createUnit(item.team, item.type, pos.x, pos.y));
   }
   return world;
 }
@@ -552,16 +593,30 @@ export function stepSimulation(
         u.isRegenerating = false;
         u.facing = u.team === 'red' ? 1 : -1;
 
-        const dirToBackX = homeEdgeX > u.x ? 1 : -1;
-        const awayFromThreatY = u.y >= nearest.y ? 0.28 : -0.28;
-        const len = Math.hypot(dirToBackX, awayFromThreatY) || 1;
+        const steered = getSteeredDirection(
+          world.mapId,
+          u.x,
+          u.y,
+          homeEdgeX,
+          u.y + (u.y >= nearest.y ? 26 : -26),
+          spec.radius,
+          Boolean(spec.isFlying)
+        );
         const retreatSpeedMult =
           u.type === 'tank' || u.type === 'artillery' || u.type === 'zeppelin'
             ? 0.92
             : 1.18;
+        const terrainMult = getTerrainSpeedMultiplier(
+          world.mapId,
+          u.x,
+          u.y,
+          Boolean(spec.isFlying)
+        );
+        const effRetreatSpeed = spec.speed * retreatSpeedMult * terrainMult;
 
-        const stepX = (dirToBackX / len) * spec.speed * retreatSpeedMult * dt;
-        const nextX = u.x + stepX;
+        const nextX = u.x + steered.vx * effRetreatSpeed * dt;
+        const nextY = u.y + steered.vy * effRetreatSpeed * dt;
+        const dirToBackX = homeEdgeX > u.x ? 1 : -1;
         // Clamp cleanly onto homeEdgeX so we never overshoot back and forth
         if (
           (dirToBackX < 0 && nextX <= homeEdgeX) ||
@@ -571,15 +626,27 @@ export function stepSimulation(
         } else {
           u.x = nextX;
         }
-        u.y += (awayFromThreatY / len) * spec.speed * 0.45 * dt;
+        u.y = nextY;
+        if (!spec.isFlying && world.mapId === 'dorian' && isPointInLake(u.x, u.y, spec.radius + 2)) {
+          const out = pushOutOfLake(u.x, u.y, spec.radius + 2);
+          u.x = out.x;
+          u.y = out.y;
+        }
         u.x = Math.max(DEPLOY_MARGIN, Math.min(MAP_WIDTH - DEPLOY_MARGIN, u.x));
         u.y = Math.max(DEPLOY_MARGIN, Math.min(MAP_HEIGHT - DEPLOY_MARGIN, u.y));
 
-        // Dust kickup while retreating (ground units only)
+        // Dust / splash kickup while retreating (ground units only)
         if (!spec.isFlying && Math.random() < dt * 7) {
+          const inRiver = world.mapId === 'somme' && isInSommeRiver(u.x, u.y);
           spawnParticles(world, u.x, u.y + 11, 1, {
             kind: 'smoke',
-            color: u.type === 'tank' ? '#363432' : '#7D6E59',
+            color: inRiver
+              ? '#B8DCF2'
+              : u.type === 'tank'
+              ? '#363432'
+              : world.mapId === 'ypres'
+              ? '#5E4B3B'
+              : '#7D6E59',
             speedMin: 6,
             speedMax: 20,
             sizeMin: 2.5,
@@ -702,13 +769,21 @@ export function stepSimulation(
       }
       u.state = u.attackAnimTimer > 0 || u.burstRemaining > 0 ? 'attacking' : 'idle';
     } else {
-      // 3. MOVING TOWARD TARGET (2x sprint speed during Bayonet Charge)
+      // 3. MOVING TOWARD TARGET (2x sprint speed during Bayonet Charge, 0.25x in Somme river / Isonzo mountain, steered around Lake Dorian)
       u.state = 'moving';
       const dx = nearest.x - u.x;
       const dy = nearest.y - u.y;
-      const dist = Math.hypot(dx, dy) || 1;
-      let vx = dx / dist;
-      let vy = dy / dist;
+      const steered = getSteeredDirection(
+        world.mapId,
+        u.x,
+        u.y,
+        nearest.x,
+        nearest.y,
+        spec.radius,
+        Boolean(spec.isFlying)
+      );
+      let vx = steered.vx;
+      let vy = steered.vy;
 
       // Friendly separation force (ground units separate from ground units; flying units fly over ground troops)
       const friendlies = u.team === 'red' ? redUnits : blueUnits;
@@ -731,20 +806,37 @@ export function stepSimulation(
       vx += sepX;
       vy += sepY;
       const vLen = Math.hypot(vx, vy) || 1;
-      const moveSpeed = u.bayonetCharging ? spec.speed * 2 : spec.speed;
+      const terrainMult = getTerrainSpeedMultiplier(
+        world.mapId,
+        u.x,
+        u.y,
+        Boolean(spec.isFlying)
+      );
+      const baseMoveSpeed = u.bayonetCharging ? spec.speed * 2 : spec.speed;
+      const moveSpeed = baseMoveSpeed * terrainMult;
       u.x += (vx / vLen) * moveSpeed * dt;
       u.y += (vy / vLen) * moveSpeed * dt;
+
+      if (!spec.isFlying && world.mapId === 'dorian' && isPointInLake(u.x, u.y, spec.radius + 2)) {
+        const out = pushOutOfLake(u.x, u.y, spec.radius + 2);
+        u.x = out.x;
+        u.y = out.y;
+      }
+
       u.x = Math.max(DEPLOY_MARGIN, Math.min(MAP_WIDTH - DEPLOY_MARGIN, u.x));
       u.y = Math.max(DEPLOY_MARGIN, Math.min(MAP_HEIGHT - DEPLOY_MARGIN, u.y));
-      u.facing = dx >= 0 ? 1 : -1;
+      u.facing = Math.abs(vx) > 0.08 ? (vx >= 0 ? 1 : -1) : dx >= 0 ? 1 : -1;
 
-      // Energetic turf dust puffs while sprinting in a bayonet charge, Stormtrooper assault, bicycle, or cavalry gallop
+      // Energetic turf dust / water splash / rock scree puffs while advancing
+      const inRiver = !spec.isFlying && world.mapId === 'somme' && isInSommeRiver(u.x, u.y);
+      const onMountain = !spec.isFlying && world.mapId === 'isonzo' && isOnIsonzoMountain(u.x, u.y);
       if (
         (u.bayonetCharging ||
           u.type === 'bicycle' ||
           u.type === 'stormtrooper' ||
-          u.type === 'cavalry') &&
-        Math.random() < dt * (u.type === 'cavalry' ? 14 : 10)
+          u.type === 'cavalry' ||
+          inRiver) &&
+        Math.random() < dt * (inRiver ? 8 : u.type === 'cavalry' ? 14 : 10)
       ) {
         spawnParticles(
           world,
@@ -752,17 +844,24 @@ export function stepSimulation(
           u.y + 12,
           1,
           {
-          kind: 'smoke',
-          color: '#A9B896',
-          speedMin: 8,
-          speedMax: 24,
-          sizeMin: 2,
-          sizeMax: 4,
-          endSizeScale: 1.5,
-          lifeMin: 0.16,
-          lifeMax: 0.3,
-          alpha: 0.48,
-        });
+            kind: 'smoke',
+            color: inRiver
+              ? '#BCE0F7'
+              : onMountain
+              ? '#9E9A92'
+              : world.mapId === 'ypres'
+              ? '#6A5644'
+              : '#A9B896',
+            speedMin: 8,
+            speedMax: 24,
+            sizeMin: 2,
+            sizeMax: 4,
+            endSizeScale: 1.5,
+            lifeMin: 0.16,
+            lifeMax: 0.3,
+            alpha: 0.48,
+          }
+        );
       }
 
       // Tank leaves caterpillar tread decals
