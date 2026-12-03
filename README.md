@@ -71,7 +71,6 @@ This repository includes an automated GitHub Actions release workflow (`.github/
 4. GitHub Actions automatically builds and attaches the following downloadable files to a new **GitHub Release**:
    - **Windows**: Installer (`.exe`) and Portable standalone executable (`.exe`)
    - **macOS**: Apple Silicon & Intel disk image (`.dmg`) and archive (`.zip`)
-   - **Linux**: Portable `AppImage` and `.tar.gz`
    - **Browser Offline**: Single-file `frontline-1916-offline.html`
 
 ### Deploying as a Web App

@@ -47,14 +47,3 @@ mac:
       arch:
         - x64
         - arm64
-
-linux:
-  icon: electron/icon.png
-  category: Game
-  target:
-    - target: AppImage
-      arch:
-        - x64
-    - target: tar.gz
-      arch:
-        - x64
