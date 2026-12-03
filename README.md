@@ -45,7 +45,30 @@ npm run build
 
 # Run local preview server on port 3000
 npm run dev
+
+# Run locally as a desktop app (Electron)
+npm run desktop:dev
+
+# Package desktop installers for your current OS (outputs to release/)
+npm run desktop:dist
 ```
 
-### Deploying
+### Publishing a Downloadable App via GitHub Releases
+
+This repository includes an automated GitHub Actions release workflow (`.github/workflows/release.yml`) configured with Electron and `electron-builder`:
+
+1. Update `"version"` in `package.json` (e.g., `1.0.0`).
+2. Commit and push your changes to GitHub.
+3. Create and push a matching version tag:
+   ```bash
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+4. GitHub Actions automatically builds and attaches the following downloadable files to a new **GitHub Release**:
+   - **Windows**: Installer (`.exe`) and Portable standalone executable (`.exe`)
+   - **macOS**: Apple Silicon & Intel disk image (`.dmg`) and archive (`.zip`)
+   - **Linux**: Portable `AppImage` and `.tar.gz`
+   - **Browser Offline**: Single-file `frontline-1916-offline.html`
+
+### Deploying as a Web App
 Run `npm run build` and publish the generated `dist/` directory to any static host (GitHub Pages, Netlify, Cloudflare Pages, Vercel, or S3), or share `dist/frontline-1916-offline.html` directly as a standalone playable file.

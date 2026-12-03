@@ -1,0 +1,93 @@
+name: Build & Publish Desktop Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            script: desktop:dist:win
+          - os: macos-latest
+            script: desktop:dist:mac
+          - os: ubuntu-latest
+            script: desktop:dist:linux
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Type-check & lint
+        run: npm run lint
+
+      - name: Build desktop installers
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: npm run ${{ matrix.script }}
+
+      - name: Prepare release assets
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          cp release/*.exe artifacts/ 2>/dev/null || true
+          cp release/*.dmg artifacts/ 2>/dev/null || true
+          cp release/*.zip artifacts/ 2>/dev/null || true
+          cp release/*.AppImage artifacts/ 2>/dev/null || true
+          cp release/*.tar.gz artifacts/ 2>/dev/null || true
+          if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then
+            cp dist/frontline-1916-offline.html artifacts/frontline-1916-offline.html
+          fi
+
+      - name: Upload OS build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.os }}
+          path: artifacts/*
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create GitHub Release & attach files
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          files: |
+            release-assets/*.exe
+            release-assets/*.dmg
+            release-assets/*.zip
+            release-assets/*.AppImage
+            release-assets/*.tar.gz
+            release-assets/frontline-1916-offline.html
