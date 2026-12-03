@@ -1,0 +1,1539 @@
+import { Team, UnitState, UnitType } from './types';
+
+interface TeamPalette {
+  coat: string;
+  coatLight: string;
+  coatDark: string;
+  helmet: string;
+  helmetRim: string;
+  accent: string;
+  stripe: string;
+  hull: string;
+  hullLight: string;
+  hullDark: string;
+  skin: string;
+}
+
+const PALETTES: Record<Team, TeamPalette> = {
+  // Central Powers (Imperial German black uniform + Pickelhaube)
+  red: {
+    coat: '#1E2025',
+    coatLight: '#383D46',
+    coatDark: '#101215',
+    helmet: '#17191D',
+    helmetRim: '#D8B14A',
+    accent: '#E8C152',
+    stripe: '#C93636',
+    hull: '#34373C',
+    hullLight: '#4D5259',
+    hullDark: '#1E2024',
+    skin: '#EBC2A0',
+  },
+  // Entente (French blue uniform + red képi cap)
+  blue: {
+    coat: '#2F68BD',
+    coatLight: '#5890E4',
+    coatDark: '#1B407A',
+    helmet: '#DC2626',
+    helmetRim: '#1B2D52',
+    accent: '#E4C05A',
+    stripe: '#3272D4',
+    hull: '#435F7C',
+    hullLight: '#5E80A3',
+    hullDark: '#2A3E53',
+    skin: '#EBC2A0',
+  },
+};
+
+const OUTLINE = '#151210';
+
+function roundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
+function drawRetreatIndicator(
+  ctx: CanvasRenderingContext2D,
+  animTime: number,
+  yOffset: number
+) {
+  const pulse = 0.65 + 0.35 * Math.sin(animTime * 11);
+  const shift = ((animTime * 22) % 6) - 3;
+  ctx.save();
+  ctx.globalAlpha = pulse;
+  ctx.translate(shift, yOffset);
+  ctx.strokeStyle = '#F5B841';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Double chevron pointing backward (-x is away from frontline)
+  for (let i = 0; i < 2; i++) {
+    const ox = i * 5 - 3;
+    ctx.beginPath();
+    ctx.moveTo(ox + 3, -3.5);
+    ctx.lineTo(ox - 1.5, 0);
+    ctx.lineTo(ox + 3, 3.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawMuzzleFlash(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  animTime: number
+) {
+  const flicker = 0.78 + 0.35 * Math.abs(Math.sin(animTime * 48));
+  const r = size * flicker;
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Outer orange flame
+  ctx.fillStyle = '#FF7A1A';
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 0.45);
+  ctx.lineTo(r * 1.45, -r * 0.2);
+  ctx.lineTo(r * 1.85, 0);
+  ctx.lineTo(r * 1.45, r * 0.2);
+  ctx.lineTo(0, r * 0.45);
+  ctx.lineTo(r * 0.35, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // Inner bright yellow-white core
+  ctx.fillStyle = '#FFF3B0';
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 0.24);
+  ctx.lineTo(r * 1.05, 0);
+  ctx.lineTo(0, r * 0.24);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawHelmet(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  team: Team,
+  pal: TeamPalette,
+  tilt = 0
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(tilt);
+
+  // Head / face
+  ctx.fillStyle = pal.skin;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(0, 1, 4.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  if (team === 'red') {
+    // Central Powers: German black boiled-leather Pickelhaube with prominent brass spike
+    ctx.fillStyle = pal.helmet;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(0, -0.8, 5.2, Math.PI, 0);
+    ctx.lineTo(6.4, 0.9); // front leather peak
+    ctx.lineTo(-5.8, 0.7); // rear neck guard
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Gloss highlight on black helmet dome
+    ctx.fillStyle = '#3F444E';
+    ctx.beginPath();
+    ctx.ellipse(-1.4, -3.2, 2.2, 1.1, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Brass visor rim & front eagle badge
+    ctx.strokeStyle = pal.helmetRim;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-4.6, -0.3);
+    ctx.lineTo(5.2, 0.2);
+    ctx.stroke();
+
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.arc(2.5, -2.2, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Brass circular base plate for spike
+    ctx.fillStyle = pal.accent;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(0, -5.8, 2.3, 0.9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Prominent tall pointed brass Pickelhaube spike (Spitze)
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.moveTo(-1.4, -5.8);
+    ctx.lineTo(0, -11.4);
+    ctx.lineTo(1.4, -5.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    // Entente: French soldier red képi cap (képi rouge) with dark blue band & black visor peak
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+
+    // Bright red cylindrical cap crown (slightly tilted forward)
+    ctx.fillStyle = pal.helmet;
+    ctx.beginPath();
+    ctx.moveTo(-4.9, -1.6);
+    ctx.lineTo(-4.3, -6.2);
+    ctx.lineTo(4.9, -5.4);
+    ctx.lineTo(4.9, -1.3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Crisp lighter red top crown highlight
+    ctx.fillStyle = '#F24949';
+    ctx.beginPath();
+    ctx.ellipse(0.3, -5.8, 4.3, 1.1, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Dark navy French cap band above brow
+    ctx.fillStyle = pal.helmetRim;
+    ctx.fillRect(-4.8, -2.4, 9.6, 1.9);
+    ctx.strokeRect(-4.8, -2.4, 9.6, 1.9);
+
+    // Glossy black forward leather cap visor / peak
+    ctx.fillStyle = '#14161A';
+    ctx.beginPath();
+    ctx.moveTo(1.6, -1.1);
+    ctx.lineTo(7.5, -0.1);
+    ctx.lineTo(6.6, 1.0);
+    ctx.lineTo(1.0, 0.1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawSoldierSprite(
+  ctx: CanvasRenderingContext2D,
+  team: Team,
+  pal: TeamPalette,
+  state: UnitState,
+  animTime: number,
+  bayonetCharging = false
+) {
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.34)';
+  ctx.beginPath();
+  ctx.ellipse(0, 13, 10, 3.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const isRetreat = state === 'retreating';
+  const isMoving = state === 'moving';
+  const isAttack = state === 'attacking';
+
+  if (isRetreat) {
+    drawRetreatIndicator(ctx, animTime, -22);
+  }
+
+  // Subtle forward speed lines behind soldier during bayonet charge sprint
+  if (bayonetCharging && isMoving) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 245, 200, 0.55)';
+    ctx.lineWidth = 1.3;
+    ctx.lineCap = 'round';
+    const shimmer = (animTime * 18) % 6;
+    ctx.beginPath();
+    ctx.moveTo(-11 - shimmer, -8);
+    ctx.lineTo(-18 - shimmer, -8);
+    ctx.moveTo(-13 - ((shimmer + 3) % 6), -1);
+    ctx.lineTo(-21 - ((shimmer + 3) % 6), -1);
+    ctx.moveTo(-10 - shimmer, 5);
+    ctx.lineTo(-16 - shimmer, 5);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  // Retreating soldier turns around and sprints back toward friendly edge (-x)
+  if (isRetreat) {
+    ctx.scale(-1, 1);
+  }
+
+  const stridePhase = isRetreat
+    ? animTime * 15
+    : bayonetCharging
+    ? animTime * 17
+    : animTime * 10;
+  const legSwing = isMoving || isRetreat ? Math.sin(stridePhase) * (bayonetCharging ? 7.2 : 6) : 0;
+  const bob =
+    isMoving || isRetreat
+      ? Math.abs(Math.sin(stridePhase)) * (bayonetCharging ? -2.8 : -2.2)
+      : state === 'idle'
+      ? Math.sin(animTime * 2.8) * 0.6
+      : 0;
+  const crouch = isAttack ? 2.5 : isRetreat ? 1.5 : bayonetCharging ? 1.8 : 0;
+  const lean = isRetreat
+    ? 0.24
+    : bayonetCharging && isMoving
+    ? 0.26
+    : bayonetCharging && isAttack
+    ? 0.22
+    : isMoving
+    ? 0.1
+    : isAttack
+    ? 0.08
+    : 0;
+  const bayonetThrust =
+    bayonetCharging && isAttack
+      ? Math.abs(Math.sin(animTime * 18)) * 7.5
+      : 0;
+  const recoil =
+    !bayonetCharging && isAttack
+      ? -Math.abs(Math.sin(animTime * 22)) * 2.4
+      : bayonetThrust * 0.35;
+
+  // Back leg
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 4.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-1, 3 + bob + crouch);
+  ctx.lineTo(-2 - legSwing, 12);
+  ctx.stroke();
+  ctx.strokeStyle = pal.coatDark;
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+
+  // Front leg
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 4.6;
+  ctx.beginPath();
+  ctx.moveTo(1.5, 3 + bob + crouch);
+  ctx.lineTo(2 + legSwing, 12);
+  ctx.stroke();
+  ctx.strokeStyle = pal.coat;
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+
+  // Boots
+  ctx.fillStyle = '#251D17';
+  ctx.beginPath();
+  ctx.ellipse(-1.5 - legSwing, 12.5, 3, 1.7, 0, 0, Math.PI * 2);
+  ctx.ellipse(2.5 + legSwing, 12.5, 3, 1.7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Upper body group
+  ctx.save();
+  ctx.translate(recoil * 0.4, bob + crouch);
+  ctx.rotate(lean);
+
+  // Field pack / rucksack
+  ctx.fillStyle = '#5E4B37';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.4;
+  roundedRectPath(ctx, -8.5, -7.5, 5.5, 9, 1.5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Trench coat torso
+  ctx.fillStyle = pal.coat;
+  ctx.beginPath();
+  ctx.moveTo(-4.5, -8.5);
+  ctx.lineTo(4.5, -8.5);
+  ctx.lineTo(6.2, 5);
+  ctx.lineTo(-5.8, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Coat highlight, collar piping & leather belt
+  ctx.fillStyle = pal.coatLight;
+  ctx.fillRect(-1, -7.5, 3.2, 11);
+  if (team === 'red') {
+    // Subtle German brass uniform buttons & red collar piping on black coat
+    ctx.fillStyle = '#C93636';
+    ctx.fillRect(-3.6, -8.3, 7.2, 1.5);
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(0.6, -5.8, 1.3, 1.3);
+    ctx.fillRect(0.6, -3.4, 1.3, 1.3);
+  } else {
+    // Classic French red collar tabs & brass buttons on blue greatcoat
+    ctx.fillStyle = '#DC2626';
+    ctx.fillRect(-3.4, -8.3, 2.2, 1.5);
+    ctx.fillRect(1.6, -8.3, 2.2, 1.5);
+  }
+  ctx.fillStyle = '#3B2B1E';
+  ctx.fillRect(-5.2, -0.5, 10.6, 2.2);
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(0.8, -0.6, 2.2, 2.4);
+
+  // Head & Helmet
+  drawHelmet(ctx, 0.5, -12.5, team, pal, isRetreat ? -0.15 : 0);
+
+  // Rifle + Arms by state
+  ctx.save();
+  if (isAttack && bayonetCharging) {
+    // Bayonet melee thrust lunge (no muzzle flash — gleaming steel lunge + slash arc)
+    ctx.translate(bayonetThrust, -3.8);
+    ctx.rotate(-0.04);
+    ctx.fillStyle = '#6B4226';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-3, -1, 13, 2.8);
+    ctx.strokeRect(-3, -1, 13, 2.8);
+    ctx.fillStyle = '#2B2D30';
+    ctx.fillRect(9, -0.6, 10, 1.7);
+    // Elongated gleaming steel bayonet blade
+    ctx.fillStyle = '#EEF4FA';
+    ctx.beginPath();
+    ctx.moveTo(15, 0.2);
+    ctx.lineTo(27.5, -0.3);
+    ctx.lineTo(15, 2.3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Metallic bayonet melee slash arc at tip
+    ctx.strokeStyle = 'rgba(245, 250, 255, 0.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(22, 0.5, 8.5, -0.65, 0.65);
+    ctx.stroke();
+    // Hands gripping thrusting rifle
+    ctx.fillStyle = pal.coatDark;
+    ctx.beginPath();
+    ctx.arc(1.5, 0.6, 2.4, 0, Math.PI * 2);
+    ctx.arc(8.5, 0.8, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (isAttack) {
+    // Leveled rifle aiming straight ahead with bayonet & muzzle flash
+    ctx.translate(recoil, -5.2);
+    // Stock & receiver
+    ctx.fillStyle = '#6B4226';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-2, -1, 13, 2.8);
+    ctx.strokeRect(-2, -1, 13, 2.8);
+    // Barrel
+    ctx.fillStyle = '#2B2D30';
+    ctx.fillRect(10, -0.6, 10, 1.7);
+    // Bayonet
+    ctx.fillStyle = '#C9CFD6';
+    ctx.beginPath();
+    ctx.moveTo(16, 1.1);
+    ctx.lineTo(23.5, 0.5);
+    ctx.lineTo(16, 2.3);
+    ctx.closePath();
+    ctx.fill();
+    // Firing hands
+    ctx.fillStyle = pal.coatDark;
+    ctx.beginPath();
+    ctx.arc(1.5, 0.6, 2.4, 0, Math.PI * 2);
+    ctx.arc(8.5, 0.8, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawMuzzleFlash(ctx, 20.5, 0.2, 6.5, animTime);
+  } else if (isRetreat) {
+    // Rifle held low/downward while sprinting away
+    ctx.translate(1, -2);
+    ctx.rotate(0.55);
+    ctx.fillStyle = '#6B4226';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-6, -1, 14, 2.6);
+    ctx.strokeRect(-6, -1, 14, 2.6);
+    ctx.fillStyle = '#2B2D30';
+    ctx.fillRect(7, -0.6, 8, 1.6);
+    // Tucked arm
+    ctx.fillStyle = pal.coatDark;
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (isMoving && bayonetCharging) {
+    // Bayonet Charge sprint: leveled rifle thrusting forward with gleaming extended bayonet
+    ctx.translate(2.5, -3.2);
+    ctx.rotate(-0.04 + Math.sin(stridePhase) * 0.04);
+    ctx.fillStyle = '#6B4226';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-4, -1, 13, 2.6);
+    ctx.strokeRect(-4, -1, 13, 2.6);
+    ctx.fillStyle = '#2B2D30';
+    ctx.fillRect(8, -0.6, 9.5, 1.6);
+    // Prominent gleaming bayonet ready to impale
+    ctx.fillStyle = '#F2F7FC';
+    ctx.beginPath();
+    ctx.moveTo(14.5, 0.3);
+    ctx.lineTo(26.5, -0.3);
+    ctx.lineTo(14.5, 2.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.coatDark;
+    ctx.beginPath();
+    ctx.arc(1, 0.6, 2.4, 0, Math.PI * 2);
+    ctx.arc(7.5, 0.6, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (isMoving) {
+    // Advancing rifle carried ready at hip angle
+    ctx.translate(1, -3.5);
+    ctx.rotate(-0.18 + Math.sin(stridePhase) * 0.06);
+    ctx.fillStyle = '#6B4226';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-4, -1, 13, 2.6);
+    ctx.strokeRect(-4, -1, 13, 2.6);
+    ctx.fillStyle = '#2B2D30';
+    ctx.fillRect(8, -0.6, 9.5, 1.6);
+    // Gleaming bayonet
+    ctx.fillStyle = '#CFD6DD';
+    ctx.beginPath();
+    ctx.moveTo(14.5, 0.8);
+    ctx.lineTo(21.5, 0.2);
+    ctx.lineTo(14.5, 2.0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = pal.coatDark;
+    ctx.beginPath();
+    ctx.arc(1, 0.6, 2.4, 0, Math.PI * 2);
+    ctx.arc(7, 0.6, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Idle: rifle held diagonally across chest at ready
+    ctx.translate(2, -3);
+    ctx.rotate(-0.62);
+    ctx.fillStyle = '#6B4226';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-5, -1, 13, 2.6);
+    ctx.strokeRect(-5, -1, 13, 2.6);
+    ctx.fillStyle = '#2B2D30';
+    ctx.fillRect(7, -0.6, 9, 1.6);
+    ctx.fillStyle = '#C9CFD6';
+    ctx.fillRect(13, 0.8, 6, 1.1);
+    ctx.fillStyle = pal.coatDark;
+    ctx.beginPath();
+    ctx.arc(0, 0.6, 2.3, 0, Math.PI * 2);
+    ctx.arc(5.5, 0.5, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.restore(); // upper body
+  ctx.restore();
+}
+
+function drawMachineGunnerSprite(
+  ctx: CanvasRenderingContext2D,
+  team: Team,
+  pal: TeamPalette,
+  state: UnitState,
+  animTime: number
+) {
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.36)';
+  ctx.beginPath();
+  ctx.ellipse(2, 13.5, 14.5, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const isRetreat = state === 'retreating';
+  const isMoving = state === 'moving';
+  const isAttack = state === 'attacking';
+
+  if (isRetreat) {
+    drawRetreatIndicator(ctx, animTime, -21);
+  }
+
+  ctx.save();
+  if (isRetreat) {
+    ctx.scale(-1, 1);
+  }
+
+  if (isMoving || isRetreat) {
+    // Carrying heavy MG + folded tripod on the move / retreat
+    const phase = isRetreat ? animTime * 13 : animTime * 7.5;
+    const legSwing = Math.sin(phase) * 5;
+    const bob = Math.abs(Math.sin(phase)) * -2;
+
+    // Legs
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 4.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-2, 3 + bob);
+    ctx.lineTo(-3 - legSwing, 12.5);
+    ctx.moveTo(1.5, 3 + bob);
+    ctx.lineTo(2 + legSwing, 12.5);
+    ctx.stroke();
+
+    ctx.strokeStyle = pal.coatDark;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-2, 3 + bob);
+    ctx.lineTo(-3 - legSwing, 12.5);
+    ctx.stroke();
+    ctx.strokeStyle = pal.coat;
+    ctx.beginPath();
+    ctx.moveTo(1.5, 3 + bob);
+    ctx.lineTo(2 + legSwing, 12.5);
+    ctx.stroke();
+
+    // Hunched torso lugging heavy weapon
+    ctx.save();
+    ctx.translate(0, bob + 1);
+    ctx.rotate(isRetreat ? 0.25 : 0.16);
+
+    // Ammo box backpack
+    ctx.fillStyle = '#4B533B';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(-10, -7, 6, 8);
+    ctx.strokeRect(-10, -7, 6, 8);
+
+    // Coat
+    ctx.fillStyle = pal.coat;
+    ctx.beginPath();
+    ctx.moveTo(-5, -8);
+    ctx.lineTo(5, -8);
+    ctx.lineTo(6.5, 5);
+    ctx.lineTo(-6, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    drawHelmet(ctx, 1, -12, team, pal, 0.1);
+
+    // Lugging water-cooled Vickers/Maxim gun barrel + folded tripod legs
+    ctx.save();
+    ctx.translate(3, -3.5);
+    ctx.rotate(isRetreat ? 0.35 : -0.1);
+    // Folded tripod legs
+    ctx.strokeStyle = '#333638';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-4, 2);
+    ctx.lineTo(10, 4.5);
+    ctx.moveTo(-2, 2);
+    ctx.lineTo(11, 2.5);
+    ctx.stroke();
+
+    // Receiver box
+    ctx.fillStyle = '#373A3D';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.3;
+    ctx.fillRect(-5, -3, 9, 5.5);
+    ctx.strokeRect(-5, -3, 9, 5.5);
+    // Brass water-cooled barrel jacket
+    ctx.fillStyle = '#9F8347';
+    ctx.fillRect(4, -2.5, 11.5, 4.2);
+    ctx.strokeRect(4, -2.5, 11.5, 4.2);
+    // Muzzle tip
+    ctx.fillStyle = '#222';
+    ctx.fillRect(15.5, -1.5, 3, 2.2);
+
+    ctx.restore();
+    ctx.restore();
+  } else {
+    // IDLE or ATTACKING: Deployed on heavy steel tripod with ammo crate & gunner kneeling behind
+    const vibe = isAttack ? Math.sin(animTime * 68) * 1.1 : 0;
+    const breath = !isAttack ? Math.sin(animTime * 2.5) * 0.5 : 0;
+
+    // Ammo crate behind tripod
+    ctx.fillStyle = '#4B553A';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.3;
+    ctx.fillRect(-1, 5.5, 8.5, 6.5);
+    ctx.strokeRect(-1, 5.5, 8.5, 6.5);
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(1, 7.5, 4.5, 1.5);
+
+    // Kneeling Gunner behind the gun
+    ctx.save();
+    ctx.translate(-8.5 + vibe * 0.4, 2 + breath);
+    // Kneeling legs
+    ctx.fillStyle = pal.coatDark;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.4;
+    roundedRectPath(ctx, -5, 3, 10, 6.5, 2);
+    ctx.fill();
+    ctx.stroke();
+    // Torso leaned into spade grips
+    ctx.fillStyle = pal.coat;
+    ctx.beginPath();
+    ctx.moveTo(-4.5, -6.5);
+    ctx.lineTo(4.5, -5.5);
+    ctx.lineTo(5.5, 4.5);
+    ctx.lineTo(-5.5, 4.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Arms gripping MG handles
+    ctx.strokeStyle = pal.coatLight;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(2, -3.5);
+    ctx.lineTo(9.5, -2.5);
+    ctx.stroke();
+
+    drawHelmet(ctx, 0.5, -9.8, team, pal, 0.08);
+    ctx.restore();
+
+    // Heavy Tripod
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(6, 1.5);
+    ctx.lineTo(-1, 12.5);
+    ctx.moveTo(6, 1.5);
+    ctx.lineTo(14, 12.5);
+    ctx.moveTo(6, 1.5);
+    ctx.lineTo(6.5, 11.5);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#52575B';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(6, 1.5);
+    ctx.lineTo(-1, 12.5);
+    ctx.moveTo(6, 1.5);
+    ctx.lineTo(14, 12.5);
+    ctx.stroke();
+
+    // Brass ammo belt feeding into receiver
+    ctx.strokeStyle = '#D9B04A';
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([2, 1.5]);
+    ctx.beginPath();
+    ctx.moveTo(3, 5.5);
+    ctx.quadraticCurveTo(0, 1, 3.5, -0.5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Mounted Maxim/Vickers MG body
+    ctx.save();
+    ctx.translate(vibe, 0);
+    // Receiver
+    ctx.fillStyle = '#363A3E';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(-1, -4.5, 9.5, 6);
+    ctx.strokeRect(-1, -4.5, 9.5, 6);
+    // Armored miniature gun shield with team trim
+    ctx.fillStyle = pal.coat;
+    ctx.fillRect(6.5, -7.2, 2.8, 9.5);
+    ctx.strokeRect(6.5, -7.2, 2.8, 9.5);
+    // Water-cooled corrugated jacket
+    ctx.fillStyle = '#A88A48';
+    ctx.fillRect(9.2, -3.6, 11.5, 4.4);
+    ctx.strokeRect(9.2, -3.6, 11.5, 4.4);
+    // Barrel tip
+    ctx.fillStyle = '#222426';
+    ctx.fillRect(20.5, -2.4, 3.5, 2.2);
+
+    if (isAttack) {
+      drawMuzzleFlash(ctx, 24.5, -1.3, 8.2, animTime);
+      // Flying brass shell casing glint
+      const cPhase = (animTime * 18) % 1;
+      ctx.fillStyle = '#F3CD5C';
+      ctx.fillRect(
+        2 - cPhase * 7,
+        -5 - Math.sin(cPhase * Math.PI) * 6,
+        2.5,
+        1.2
+      );
+    }
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawArtillerySprite(
+  ctx: CanvasRenderingContext2D,
+  team: Team,
+  pal: TeamPalette,
+  state: UnitState,
+  animTime: number
+) {
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  ctx.beginPath();
+  ctx.ellipse(0, 15.5, 21, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const isRetreat = state === 'retreating';
+  const isMoving = state === 'moving';
+  const isAttack = state === 'attacking';
+
+  if (isRetreat) {
+    drawRetreatIndicator(ctx, animTime, -24);
+  }
+
+  const wheelAngle = isMoving
+    ? animTime * 3.8
+    : isRetreat
+    ? -animTime * 5.2
+    : 0;
+  const barrelRecoil = isAttack
+    ? -Math.sin(Math.min(1, (animTime * 3.2) % 1) * Math.PI) * 6.5
+    : 0;
+  const crewStride = isMoving
+    ? Math.sin(animTime * 7) * 4
+    : isRetreat
+    ? Math.sin(animTime * 12) * 5
+    : 0;
+
+  // Crewman behind carriage
+  ctx.save();
+  const crewX = isRetreat ? -18 : isMoving ? -16 : -14;
+  const crewY = isAttack ? 2 : 0;
+  ctx.translate(crewX, crewY);
+  if (isRetreat) {
+    ctx.scale(-1, 1);
+  }
+  // Crew legs
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 4.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-1, 4);
+  ctx.lineTo(-2 - crewStride, 13.5);
+  ctx.moveTo(1.5, 4);
+  ctx.lineTo(2 + crewStride, 13.5);
+  ctx.stroke();
+  ctx.strokeStyle = pal.coatDark;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // Crew torso
+  ctx.save();
+  ctx.rotate(isMoving ? 0.22 : isRetreat ? 0.28 : isAttack ? -0.14 : 0);
+  ctx.fillStyle = pal.coat;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.3;
+  roundedRectPath(ctx, -4.5, -7, 9, 11.5, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Arms pushing/pulling trail or pulling lanyard
+  ctx.strokeStyle = pal.coatLight;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(2, -3);
+  ctx.lineTo(isAttack ? 8 : 9, isAttack ? -6 : 1);
+  ctx.stroke();
+
+  drawHelmet(ctx, 0, -10.5, team, pal, 0);
+  ctx.restore();
+  ctx.restore();
+
+  // Trail carriage beam extending back into mud
+  ctx.save();
+  const carriageLift = isMoving || isRetreat ? -2.2 : 0;
+  ctx.translate(0, carriageLift);
+  ctx.fillStyle = pal.hullDark;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(2, 3);
+  ctx.lineTo(-16, 12.5 - carriageLift * 0.6);
+  ctx.lineTo(-18, 9.5 - carriageLift * 0.6);
+  ctx.lineTo(-1, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Cannon breech + long elevated barrel
+  ctx.save();
+  ctx.translate(2, -2);
+  ctx.rotate(isRetreat ? -0.34 : -0.2); // Field gun angled for arcing lob
+  ctx.translate(barrelRecoil, 0);
+
+  // Recoil recuperator cylinder under barrel
+  ctx.fillStyle = '#4B4F52';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.3;
+  ctx.fillRect(-5, 0.5, 16, 3.2);
+  ctx.strokeRect(-5, 0.5, 16, 3.2);
+
+  // Main iron gun barrel
+  ctx.fillStyle = '#32363A';
+  ctx.beginPath();
+  ctx.moveTo(-7, -3.8);
+  ctx.lineTo(23, -2.5);
+  ctx.lineTo(23, 1.5);
+  ctx.lineTo(-7, 2.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Highlight stripe along barrel
+  ctx.fillStyle = '#6A7178';
+  ctx.fillRect(-5, -2.5, 25, 1.2);
+
+  // Muzzle band
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(20.5, -2.9, 2.8, 4.8);
+  ctx.strokeRect(20.5, -2.9, 2.8, 4.8);
+
+  if (isAttack) {
+    drawMuzzleFlash(ctx, 24.5, -0.5, 12.5, animTime);
+    // Billowing white-grey cordite ring
+    ctx.fillStyle = 'rgba(225, 222, 212, 0.55)';
+    ctx.beginPath();
+    ctx.arc(28, -1, 5.5 + Math.abs(Math.sin(animTime * 16)) * 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Armored Gun Shield with Team Color Bar
+  ctx.fillStyle = pal.hull;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(4, -12.5);
+  ctx.lineTo(8.5, -12.5);
+  ctx.lineTo(10, 6);
+  ctx.lineTo(3.5, 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = pal.stripe;
+  ctx.fillRect(5.2, -9.5, 2.8, 12.5);
+
+  // Large Spoked Wooden Field Wheel
+  ctx.save();
+  ctx.translate(2, 6);
+  ctx.rotate(wheelAngle);
+
+  // Outer iron tire & wooden rim
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 4.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#6F4C2B';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 8 wooden spokes
+  ctx.strokeStyle = '#5C3C20';
+  ctx.lineWidth = 1.4;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a) * 8.6, Math.sin(a) * 8.6);
+    ctx.stroke();
+  }
+
+  // Brass axle hub
+  ctx.fillStyle = pal.accent;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawEarlyTankSprite(
+  ctx: CanvasRenderingContext2D,
+  team: Team,
+  pal: TeamPalette,
+  state: UnitState,
+  animTime: number
+) {
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.42)';
+  ctx.beginPath();
+  ctx.ellipse(0, 15.5, 27, 6.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const isRetreat = state === 'retreating';
+  const isMoving = state === 'moving';
+  const isAttack = state === 'attacking';
+
+  if (isRetreat) {
+    drawRetreatIndicator(ctx, animTime, -23);
+  }
+
+  const chug = Math.sin(animTime * (isMoving || isRetreat ? 22 : 9)) * 0.7;
+  const rock = isAttack
+    ? -Math.sin(Math.min(1, (animTime * 4) % 1) * Math.PI) * 0.07
+    : isMoving
+    ? Math.sin(animTime * 5) * 0.03
+    : isRetreat
+    ? -0.05 + Math.sin(animTime * 8) * 0.025
+    : 0;
+
+  ctx.save();
+  ctx.translate(0, chug);
+  ctx.rotate(rock);
+
+  // Exhaust pipe on roof
+  ctx.fillStyle = '#2B2B2B';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.3;
+  ctx.fillRect(-13, -15, 3.5, 6);
+  ctx.strokeRect(-13, -15, 3.5, 6);
+
+  // Exhaust smoke (subtle idle puff vs thick black engine smoke on retreat!)
+  if (isRetreat) {
+    for (let i = 0; i < 3; i++) {
+      const p = ((animTime * 2.2 + i * 0.33) % 1);
+      ctx.fillStyle = `rgba(38, 36, 34, ${(1 - p) * 0.72})`;
+      ctx.beginPath();
+      ctx.arc(-12 - p * 12, -16 - p * 14, 3.2 + p * 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Engine spark flicker
+    if (Math.sin(animTime * 36) > 0.3) {
+      ctx.fillStyle = '#FF922B';
+      ctx.beginPath();
+      ctx.arc(-11, -16, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    const p = (animTime * 1.3) % 1;
+    ctx.fillStyle = `rgba(175, 175, 170, ${(1 - p) * 0.35})`;
+    ctx.beginPath();
+    ctx.arc(-12 - p * 6, -16 - p * 8, 2.2 + p * 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Iconic WWI Mark I / Mark IV Rhomboid Hull + Continuous Wrap-Around Track Frame
+  ctx.fillStyle = '#2B2A28';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-22, 6);
+  ctx.lineTo(-16, -9);
+  ctx.lineTo(8, -11.5);
+  ctx.lineTo(24, -1.5);
+  ctx.lineTo(18, 13);
+  ctx.lineTo(-17, 13);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Animated caterpillar track cleats around top & bottom runs
+  const cleatSpeed = isMoving ? 24 : isRetreat ? -22 : 0;
+  const cleatOffset = ((animTime * cleatSpeed) % 7 + 7) % 7;
+  ctx.strokeStyle = '#6B6760';
+  ctx.lineWidth = 1.6;
+  // Bottom track cleats
+  for (let x = -16 + cleatOffset; x <= 17; x += 7) {
+    ctx.beginPath();
+    ctx.moveTo(x, 11.2);
+    ctx.lineTo(x, 13.8);
+    ctx.stroke();
+  }
+  // Top track cleats
+  for (let x = -14 + cleatOffset; x <= 8; x += 7) {
+    ctx.beginPath();
+    ctx.moveTo(x, -11.8);
+    ctx.lineTo(x, -9.2);
+    ctx.stroke();
+  }
+
+  // Inner Armored Steel Side Plate (Rhomboid Cutout)
+  ctx.fillStyle = pal.hull;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-17, 5);
+  ctx.lineTo(-12.5, -6);
+  ctx.lineTo(7, -8);
+  ctx.lineTo(19, -0.5);
+  ctx.lineTo(14.5, 9.5);
+  ctx.lineTo(-13.5, 9.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Upper highlight plate
+  ctx.fillStyle = pal.hullLight;
+  ctx.beginPath();
+  ctx.moveTo(-12, -5.5);
+  ctx.lineTo(6.5, -7.2);
+  ctx.lineTo(16.5, -0.8);
+  ctx.lineTo(-13.5, -0.8);
+  ctx.closePath();
+  ctx.fill();
+
+  // Authentic WWI painted national identification bands at nose
+  if (team === 'red') {
+    // Imperial German Black - White - Red stripes
+    ctx.fillStyle = '#15171B';
+    ctx.fillRect(9.5, -5.8, 3.0, 14.5);
+    ctx.fillStyle = '#EFECE4';
+    ctx.fillRect(12.5, -4.4, 2.6, 13);
+    ctx.fillStyle = '#C93636';
+    ctx.fillRect(15.1, -3.1, 2.6, 11.2);
+  } else {
+    // French Entente Blue - White - Red Tricolore stripes
+    ctx.fillStyle = '#255BB5';
+    ctx.fillRect(9.5, -5.8, 3.0, 14.5);
+    ctx.fillStyle = '#EFECE4';
+    ctx.fillRect(12.5, -4.4, 2.6, 13);
+    ctx.fillStyle = '#D92B2B';
+    ctx.fillRect(15.1, -3.1, 2.6, 11.2);
+  }
+
+  // Rivets along side armor
+  ctx.fillStyle = pal.hullDark;
+  for (let rx = -11; rx <= 7; rx += 4.5) {
+    ctx.fillRect(rx, 6.8, 1.4, 1.4);
+  }
+
+  // Side Sponson Turret with 6-Pounder Naval Gun
+  const gunRecoil = isAttack
+    ? -Math.sin(Math.min(1, (animTime * 4) % 1) * Math.PI) * 4.5
+    : 0;
+
+  ctx.fillStyle = pal.hullDark;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.4;
+  roundedRectPath(ctx, -5, -3.8, 12.5, 9, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // National emblem on sponson (German Iron Cross vs French Tricolore Roundel)
+  if (team === 'red') {
+    ctx.fillStyle = '#EFECE4';
+    ctx.fillRect(-3.6, -2.2, 6.2, 6.2);
+    ctx.fillStyle = '#14161A';
+    ctx.fillRect(-1.4, -2.0, 1.8, 5.8);
+    ctx.fillRect(-3.4, 0.0, 5.8, 1.8);
+  } else {
+    ctx.fillStyle = '#D92B2B';
+    ctx.beginPath();
+    ctx.arc(-0.5, 0.8, 3.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#EFECE4';
+    ctx.beginPath();
+    ctx.arc(-0.5, 0.8, 2.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#255BB5';
+    ctx.beginPath();
+    ctx.arc(-0.5, 0.8, 1.0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Sponson 6-pounder cannon barrel
+  ctx.save();
+  ctx.translate(7 + gunRecoil, 0.5);
+  ctx.fillStyle = '#25282B';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  ctx.fillRect(0, -1.8, 15, 3.6);
+  ctx.strokeRect(0, -1.8, 15, 3.6);
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(13, -2.1, 2.2, 4.2);
+
+  if (isAttack) {
+    drawMuzzleFlash(ctx, 16, 0, 10.5, animTime);
+  }
+  ctx.restore();
+
+  // Commander cupola visor slit on top
+  ctx.fillStyle = pal.hullDark;
+  ctx.fillRect(-5, -13.5, 10, 3.5);
+  ctx.strokeRect(-5, -13.5, 10, 3.5);
+  ctx.fillStyle = '#111';
+  ctx.fillRect(-1, -12.3, 4.5, 1.2);
+
+  ctx.restore();
+}
+
+function drawBicycleSprite(
+  ctx: CanvasRenderingContext2D,
+  team: Team,
+  pal: TeamPalette,
+  state: UnitState,
+  animTime: number
+) {
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.36)';
+  ctx.beginPath();
+  ctx.ellipse(0, 14, 17, 4.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const isRetreat = state === 'retreating';
+  const isMoving = state === 'moving';
+  const isAttack = state === 'attacking';
+
+  if (isRetreat) {
+    drawRetreatIndicator(ctx, animTime, -26);
+  }
+
+  // Subtle wind streaks behind speeding cyclist
+  if (isMoving) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(240, 248, 255, 0.5)';
+    ctx.lineWidth = 1.25;
+    ctx.lineCap = 'round';
+    const shift = (animTime * 28) % 8;
+    ctx.beginPath();
+    ctx.moveTo(-18 - shift, -8);
+    ctx.lineTo(-27 - shift, -8);
+    ctx.moveTo(-20 - ((shift + 4) % 8), 1);
+    ctx.lineTo(-30 - ((shift + 4) % 8), 1);
+    ctx.moveTo(-17 - shift, 8);
+    ctx.lineTo(-24 - shift, 8);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  if (isRetreat) {
+    ctx.scale(-1, 1);
+  }
+
+  const wheelSpeed = isMoving ? 14 : isRetreat ? 16 : 0;
+  const wheelAngle = animTime * wheelSpeed;
+  const pedalAngle = animTime * (isMoving ? 13 : isRetreat ? 15 : 0);
+  const bounce =
+    isMoving || isRetreat
+      ? Math.sin(animTime * 22) * 0.75
+      : state === 'idle'
+      ? Math.sin(animTime * 2.5) * 0.35
+      : 0;
+  const recoil = isAttack ? -Math.abs(Math.sin(animTime * 24)) * 2.0 : 0;
+
+  ctx.translate(0, bounce);
+
+  // Helper to draw a crisp spoked bicycle wheel
+  const drawWheel = (wx: number, wy: number) => {
+    ctx.save();
+    ctx.translate(wx, wy);
+    ctx.rotate(wheelAngle);
+
+    // Outer tire
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.arc(0, 0, 6.6, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner steel rim
+    ctx.strokeStyle = '#9BA5B0';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.4, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 6 spinning spokes
+    ctx.strokeStyle = 'rgba(220, 228, 236, 0.7)';
+    ctx.lineWidth = 0.85;
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * 5.2, Math.sin(a) * 5.2);
+      ctx.stroke();
+    }
+
+    // Hub
+    ctx.fillStyle = '#D2D8DF';
+    ctx.beginPath();
+    ctx.arc(0, 0, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  // Rear & Front Spoked Wheels
+  drawWheel(-11, 7.2);
+  drawWheel(11, 7.2);
+
+  // Back leg (pedaling behind frame)
+  const backFootX = -1.5 + Math.cos(pedalAngle + Math.PI) * 3.4;
+  const backFootY = 7.2 + Math.sin(pedalAngle + Math.PI) * 3.4;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 4.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-4.5, -2.5);
+  ctx.lineTo((backFootX - 1) * 0.65, 2.2);
+  ctx.lineTo(isMoving || isRetreat ? backFootX : -3.5, isMoving || isRetreat ? backFootY : 9.5);
+  ctx.stroke();
+  ctx.strokeStyle = pal.coatDark;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // WWI Military Folding-Bicycle Steel Frame
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  // Rear triangle + seat tube + top/down tubes + front fork
+  ctx.moveTo(-11, 7.2);
+  ctx.lineTo(-1.5, 7.2);
+  ctx.lineTo(-5.2, -3.2);
+  ctx.lineTo(-11, 7.2);
+  ctx.moveTo(-5.2, -2.2);
+  ctx.lineTo(6.8, -3.2);
+  ctx.lineTo(-1.5, 7.2);
+  ctx.moveTo(11, 7.2);
+  ctx.lineTo(6.2, -6.5);
+  ctx.stroke();
+
+  // Metallic frame highlight
+  ctx.strokeStyle = '#536270';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Handlebars curving toward rider
+  ctx.strokeStyle = '#B8C2CC';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(6.2, -6.5);
+  ctx.lineTo(3.2, -7.2);
+  ctx.stroke();
+
+  // Leather saddle
+  ctx.fillStyle = '#4A2F1B';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.ellipse(-5.5, -3.6, 3.6, 1.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Rider Torso (French blue uniform leaning forward over bike)
+  ctx.save();
+  ctx.translate(-3.8, -5.2);
+  ctx.rotate(isMoving ? 0.34 : isRetreat ? 0.42 : isAttack ? 0.14 : 0.18);
+
+  // Small cyclist haversack on back
+  ctx.fillStyle = '#5E4B37';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  roundedRectPath(ctx, -6.8, -8.5, 4.4, 7.2, 1.3);
+  ctx.fill();
+  ctx.stroke();
+
+  // Blue French cyclist jacket
+  ctx.fillStyle = pal.coat;
+  ctx.beginPath();
+  ctx.moveTo(-4, -9.5);
+  ctx.lineTo(4.2, -9.5);
+  ctx.lineTo(5, 2.5);
+  ctx.lineTo(-4.5, 2.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Coat highlight & red French collar tabs
+  ctx.fillStyle = pal.coatLight;
+  ctx.fillRect(-0.8, -8.5, 2.8, 9.5);
+  ctx.fillStyle = '#DC2626';
+  ctx.fillRect(-2.8, -9.2, 2, 1.4);
+  ctx.fillRect(1.2, -9.2, 2, 1.4);
+
+  // Leather waist belt
+  ctx.fillStyle = '#3B2B1E';
+  ctx.fillRect(-4.3, -1.5, 9, 1.8);
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(0.6, -1.6, 2, 2.0);
+
+  // Left arm gripping the handlebars
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 3.6;
+  ctx.beginPath();
+  ctx.moveTo(1.8, -6.8);
+  ctx.lineTo(8.5, -2.2);
+  ctx.stroke();
+  ctx.strokeStyle = pal.coatDark;
+  ctx.lineWidth = 1.9;
+  ctx.stroke();
+
+  // Head + French Red Képi Cap
+  drawHelmet(ctx, 0.8, -13.2, team, pal, isRetreat ? -0.18 : -0.1);
+
+  // Right arm + WWI Pistol
+  ctx.save();
+  if (isAttack) {
+    // Extended arm firing revolver straight ahead
+    ctx.translate(2 + recoil, -7.2);
+    ctx.rotate(-0.14);
+    // Sleeve
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.8;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(9.5, -0.5);
+    ctx.stroke();
+    ctx.strokeStyle = pal.coatLight;
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
+    // Revolver grip & barrel
+    ctx.fillStyle = '#5E3A20';
+    ctx.fillRect(9.2, -0.5, 2.4, 3.6);
+    ctx.fillStyle = '#2B3036';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.0;
+    ctx.fillRect(9.5, -2.2, 6.8, 2.1);
+    ctx.strokeRect(9.5, -2.2, 6.8, 2.1);
+    drawMuzzleFlash(ctx, 16.8, -1.1, 5.8, animTime);
+  } else if (isRetreat) {
+    // Both hands tight on handlebars sprinting away
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.8;
+    ctx.beginPath();
+    ctx.moveTo(1.5, -6.5);
+    ctx.lineTo(8.8, -2.4);
+    ctx.stroke();
+    ctx.strokeStyle = pal.coatLight;
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
+  } else if (isMoving) {
+    // Pistol held raised forward ready to open fire while speeding
+    ctx.translate(1.5, -6.8);
+    ctx.rotate(-0.32);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.8;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(8.2, -1);
+    ctx.stroke();
+    ctx.strokeStyle = pal.coatLight;
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
+    ctx.fillStyle = '#5E3A20';
+    ctx.fillRect(8.0, -1.0, 2.2, 3.2);
+    ctx.fillStyle = '#2B3036';
+    ctx.fillRect(8.2, -2.5, 5.8, 1.9);
+  } else {
+    // Idle: pistol held angled at ready
+    ctx.translate(1.2, -6.2);
+    ctx.rotate(-0.55);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(7.5, -0.5);
+    ctx.stroke();
+    ctx.strokeStyle = pal.coatLight;
+    ctx.lineWidth = 1.9;
+    ctx.stroke();
+    ctx.fillStyle = '#5E3A20';
+    ctx.fillRect(7.2, -0.6, 2.2, 3.0);
+    ctx.fillStyle = '#2B3036';
+    ctx.fillRect(7.4, -2.1, 5.5, 1.8);
+  }
+  ctx.restore();
+
+  ctx.restore(); // rider torso
+
+  // Front leg (pedaling in foreground)
+  const frontFootX = -1.5 + Math.cos(pedalAngle) * 3.4;
+  const frontFootY = 7.2 + Math.sin(pedalAngle) * 3.4;
+  const kneeX = isMoving || isRetreat ? -0.5 + Math.cos(pedalAngle - 0.8) * 2.5 : -0.5;
+  const kneeY = isMoving || isRetreat ? 1.8 + Math.sin(pedalAngle - 0.8) * 1.8 : 2.5;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 4.4;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-4.2, -2.2);
+  ctx.lineTo(kneeX, kneeY);
+  ctx.lineTo(isMoving || isRetreat ? frontFootX : -1.5, isMoving || isRetreat ? frontFootY : 12.2);
+  ctx.stroke();
+  ctx.strokeStyle = pal.coat;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // Boot
+  ctx.fillStyle = '#251D17';
+  ctx.beginPath();
+  ctx.ellipse(
+    isMoving || isRetreat ? frontFootX + 0.8 : -0.5,
+    isMoving || isRetreat ? frontFootY + 0.6 : 12.5,
+    2.7,
+    1.5,
+    0,
+    0,
+    Math.PI * 2
+  );
+  ctx.fill();
+
+  ctx.restore();
+}
+
+export function drawUnitSprite(
+  ctx: CanvasRenderingContext2D,
+  type: UnitType,
+  team: Team,
+  state: UnitState,
+  animTime: number,
+  facing: 1 | -1,
+  scale = 1,
+  bayonetCharging = false
+) {
+  const pal = PALETTES[team];
+  ctx.save();
+  ctx.scale(facing * scale, scale);
+
+  switch (type) {
+    case 'soldier':
+      drawSoldierSprite(ctx, team, pal, state, animTime, bayonetCharging);
+      break;
+    case 'machinegunner':
+      drawMachineGunnerSprite(ctx, team, pal, state, animTime);
+      break;
+    case 'artillery':
+      drawArtillerySprite(ctx, team, pal, state, animTime);
+      break;
+    case 'tank':
+      drawEarlyTankSprite(ctx, team, pal, state, animTime);
+      break;
+    case 'bicycle':
+      drawBicycleSprite(ctx, team, pal, state, animTime);
+      break;
+  }
+
+  ctx.restore();
+}

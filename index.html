@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Frontline 1916 — WWI 2D Battle Simulator</title>
+    <meta name="description" content="First World War 2D tactical battle simulator where you command both Central Powers and Entente forces with Soldiers, Machine Gunners, Artillery, and Early Tanks." />
+    <meta property="og:title" content="Frontline 1916 — WWI 2D Battle Simulator" />
+    <meta property="og:description" content="First World War 2D tactical battle simulator where you command both Central Powers and Entente forces with Soldiers, Machine Gunners, Artillery, and Early Tanks." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body style="background-color:#141614;color:#ECEAE3;margin:0;" class="bg-[#141614] text-[#ECEAE3] antialiased selection:bg-[#D99B26]/30 selection:text-white">
+    <div id="root"></div>
+
+    <div
+      id="boot-loader"
+      role="progressbar"
+      aria-label="Loading Frontline 1916"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="5"
+      style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#141614;color:#ECEAE3;padding:24px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;transition:opacity 220ms cubic-bezier(0.16,1,0.3,1);"
+    >
+      <div style="width:100%;max-width:380px;">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px;">
+          <div style="font-family:'Oswald',system-ui,sans-serif;font-size:24px;font-weight:700;letter-spacing:0.06em;color:#F4F1E8;">
+            Frontline 1916
+          </div>
+          <div id="boot-pct" style="font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:#D99B26;">
+            5%
+          </div>
+        </div>
+
+        <div style="width:100%;height:8px;border-radius:4px;background:#242824;overflow:hidden;border:1px solid #2F342F;">
+          <div
+            id="boot-bar"
+            style="width:100%;height:100%;background:#D99B26;transform-origin:left center;transform:scaleX(0.05);transition:transform 160ms cubic-bezier(0.16,1,0.3,1);"
+          ></div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:12px;color:#9C9A91;">
+          <span id="boot-status">Loading game engine...</span>
+          <span id="boot-eta" style="font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap;">Estimating...</span>
+        </div>
+
+        <div id="boot-actions" style="margin-top:16px;display:none;"></div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var startTime = performance.now();
+        var currentPct = 5;
+        var finished = false;
+        var appControlled = false;
+
+        var loaderEl = document.getElementById('boot-loader');
+        var barEl = document.getElementById('boot-bar');
+        var pctEl = document.getElementById('boot-pct');
+        var statusEl = document.getElementById('boot-status');
+        var etaEl = document.getElementById('boot-eta');
+        var actionsEl = document.getElementById('boot-actions');
+
+        function formatEta(pct) {
+          if (pct >= 98) return 'Ready';
+          var elapsedSec = (performance.now() - startTime) / 1000;
+          if (elapsedSec < 0.3 || pct <= 8) return 'Estimating...';
+          var rate = pct / elapsedSec;
+          if (rate <= 0.1) return 'Still loading...';
+          var remaining = Math.max(0.5, (100 - pct) / rate);
+          if (remaining < 1.2) return '~1s left';
+          return '~' + Math.ceil(remaining) + 's left';
+        }
+
+        function renderProgress(pct, label, customEta) {
+          if (finished) return;
+          var clamped = Math.max(currentPct, Math.min(100, pct));
+          currentPct = clamped;
+          var rounded = Math.round(clamped);
+          if (barEl) barEl.style.transform = 'scaleX(' + (clamped / 100).toFixed(4) + ')';
+          if (pctEl) pctEl.textContent = rounded + '%';
+          if (loaderEl) loaderEl.setAttribute('aria-valuenow', String(rounded));
+          if (label && statusEl) statusEl.textContent = label;
+          if (etaEl) etaEl.textContent = customEta !== undefined ? customEta : formatEta(clamped);
+        }
+
+        function showBootError(msg) {
+          if (finished) return;
+          window.clearInterval(timer);
+          if (statusEl) {
+            statusEl.style.color = '#F5B841';
+            statusEl.textContent = msg;
+          }
+          if (etaEl) etaEl.textContent = 'Retry needed';
+          if (actionsEl && !document.getElementById('boot-reload-btn')) {
+            actionsEl.style.display = 'block';
+            var btn = document.createElement('button');
+            btn.id = 'boot-reload-btn';
+            btn.textContent = 'Reload';
+            btn.style.cssText = 'padding:8px 16px;border:none;border-radius:6px;background:#D99B26;color:#141410;font-size:13px;font-weight:600;cursor:pointer;';
+            btn.onclick = function () { window.location.reload(); };
+            actionsEl.appendChild(btn);
+          }
+        }
+
+        var timer = window.setInterval(function () {
+          if (finished || appControlled) {
+            window.clearInterval(timer);
+            return;
+          }
+          var elapsed = (performance.now() - startTime) / 1000;
+          var timeRatio = 1 - Math.exp(-elapsed / 2.2);
+          var blended = 5 + timeRatio * 55;
+          var label =
+            blended < 30
+              ? 'Loading game engine...'
+              : 'Initializing battlefield...';
+          renderProgress(blended, label);
+
+          if (elapsed > 14 && !appControlled) {
+            showBootError('Script took too long to load');
+          }
+        }, 100);
+
+        function finish(immediate) {
+          if (finished) return;
+          finished = true;
+          window.clearInterval(timer);
+          if (!loaderEl) return;
+          if (immediate) {
+            loaderEl.remove();
+            return;
+          }
+          if (barEl) barEl.style.transform = 'scaleX(1)';
+          if (pctEl) pctEl.textContent = '100%';
+          if (statusEl) statusEl.textContent = 'Battlefield ready';
+          if (etaEl) etaEl.textContent = 'Ready';
+          loaderEl.setAttribute('aria-valuenow', '100');
+          window.setTimeout(function () {
+            if (!loaderEl) return;
+            loaderEl.style.opacity = '0';
+            loaderEl.style.pointerEvents = 'none';
+            window.setTimeout(function () {
+              if (loaderEl && loaderEl.parentNode) loaderEl.parentNode.removeChild(loaderEl);
+            }, 240);
+          }, 140);
+        }
+
+        window.__frontlineBoot = {
+          takeOver: function () {
+            appControlled = true;
+            window.clearInterval(timer);
+          },
+          setProgress: function (pct, label, customEta) {
+            appControlled = true;
+            window.clearInterval(timer);
+            renderProgress(pct, label, customEta);
+          },
+          finish: finish,
+        };
+
+        // Capture-phase listener catches <script> / <link> resource failures too
+        window.addEventListener(
+          'error',
+          function (e) {
+            if (finished) return;
+            var target = e.target;
+            if (target && target.tagName === 'SCRIPT') {
+              showBootError('Failed to load script: ' + (target.getAttribute('src') || 'app bundle'));
+              return;
+            }
+            if (e.message) {
+              showBootError('Startup error: ' + e.message);
+            }
+          },
+          true
+        );
+
+        window.addEventListener('unhandledrejection', function (e) {
+          if (finished) return;
+          var msg =
+            e.reason && e.reason.message
+              ? e.reason.message
+              : String(e.reason || 'module load failed');
+          if (/websocket/i.test(msg)) return;
+          showBootError('Startup error: ' + msg);
+        });
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
