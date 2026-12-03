@@ -159,6 +159,8 @@ export function SpriteGuideModal({ open, onClose }: SpriteGuideModalProps) {
                         scale={
                           unitType === 'zeppelin'
                             ? 0.92
+                            : unitType === 'biplane'
+                            ? 1.02
                             : unitType === 'tank'
                             ? 1.05
                             : unitType === 'cavalry'

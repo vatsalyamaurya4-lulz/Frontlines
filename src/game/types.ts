@@ -8,7 +8,8 @@ export type UnitType =
   | 'bicycle'
   | 'stormtrooper'
   | 'cavalry'
-  | 'zeppelin';
+  | 'zeppelin'
+  | 'biplane';
 
 export type UnitState = 'idle' | 'moving' | 'attacking' | 'retreating';
 
@@ -56,6 +57,7 @@ export const UNIT_ORDER: UnitType[] = [
   'stormtrooper',
   'cavalry',
   'zeppelin',
+  'biplane',
 ];
 
 export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
@@ -215,12 +217,12 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     type: 'zeppelin',
     name: 'Zeppelin',
     shortName: 'Airship',
-    role: 'Central Powers exclusive · Very slow flying bomber · Bombs nearby enemies (60 dmg / 3s) · 450 HP',
+    role: 'Central Powers exclusive · Tank-speed flying bomber · Bombs nearby enemies (60 dmg / 3s) · 450 HP',
     exclusiveTeam: 'red',
     attack: 60,
     range: 92,
     health: 450,
-    speed: 16,
+    speed: 25,
     fireInterval: 3.0,
     burstCount: 1,
     burstDelay: 0,
@@ -231,6 +233,28 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     radius: 26,
     projectileKind: 'bomb',
     projectileSpeed: 175,
+    spriteScale: 1,
+    isFlying: true,
+  },
+  biplane: {
+    type: 'biplane',
+    name: 'Biplane',
+    shortName: 'Scout Plane',
+    role: 'Fast as Cavalry · 3-round MG strafe · 80 HP · Only shot by Machine Gunners & Artillery',
+    attack: 9,
+    range: 250,
+    health: 80,
+    speed: 244,
+    fireInterval: 0.98,
+    burstCount: 3,
+    burstDelay: 0.11,
+    attackAnimDuration: 0.48,
+    splashRadius: 0,
+    retreatHpRatio: 0.28,
+    minSafeRange: 0,
+    radius: 18,
+    projectileKind: 'tracer',
+    projectileSpeed: 620,
     spriteScale: 1,
     isFlying: true,
   },
@@ -266,6 +290,7 @@ export interface UnitEntity {
 export interface Projectile {
   id: string;
   team: Team;
+  attackerType: UnitType;
   kind: 'bullet' | 'tracer' | 'shell' | 'artillery' | 'grenade' | 'bomb';
   x: number;
   y: number;

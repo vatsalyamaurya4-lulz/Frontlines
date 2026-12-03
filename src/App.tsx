@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeftIcon as ArrowLeft,
   BookOpenIcon as BookOpen,
   CheckIcon as Check,
   DownloadIcon as Download,
@@ -13,7 +14,9 @@ import {
   Volume2Icon as Volume2,
   VolumeXIcon as VolumeX,
 } from './components/Icons';
+import { ShopScene } from './components/ShopScene';
 import { SpriteGuideModal } from './components/SpriteGuideModal';
+import { TitleMenu } from './components/TitleMenu';
 import { UnitSpriteCanvas } from './components/UnitSpriteCanvas';
 import {
   SimulationWorld,
@@ -77,6 +80,8 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
+type AppScene = 'menu' | 'game' | 'shop';
+
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const worldRef = useRef<SimulationWorld>(
@@ -86,6 +91,7 @@ export default function App() {
     BATTLE_PRESETS[0].units.map((u) => ({ ...u }))
   );
 
+  const [scene, setScene] = useState<AppScene>('menu');
   const [phase, setPhase] = useState<GamePhase>('SETUP');
   const [selectedTool, setSelectedTool] = useState<UnitType | 'erase'>('soldier');
   const [placementTeamMode, setPlacementTeamMode] = useState<'auto' | Team>('auto');
@@ -342,8 +348,20 @@ export default function App() {
     });
   }, []);
 
+  const handleBackToMenu = useCallback(() => {
+    isDraggingRef.current = false;
+    lastDragPlaceRef.current = null;
+    hoverPosRef.current = null;
+    hoveredUnitIdRef.current = null;
+    setHoveredUnit(null);
+    setSpriteGuideOpen(false);
+    setPhase((prev) => (prev === 'BATTLE' ? 'PAUSED' : prev));
+    setScene('menu');
+  }, []);
+
   // Keyboard shortcuts
   useEffect(() => {
+    if (scene !== 'game') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (spriteGuideOpen) {
         if (e.key === 'Escape') setSpriteGuideOpen(false);
@@ -367,6 +385,8 @@ export default function App() {
         setSelectedTool('zeppelin');
         setPreviewDockTeam('red');
         setPlacementTeamMode((prev) => (prev === 'blue' ? 'red' : prev));
+      } else if (e.key === '9') {
+        setSelectedTool('biplane');
       } else if (e.key === 'e' || e.key === 'E' || e.key === 'x' || e.key === 'X') {
         setSelectedTool((prev) => (prev === 'erase' ? 'soldier' : 'erase'));
       } else if (e.key === ' ') {
@@ -386,6 +406,7 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    scene,
     spriteGuideOpen,
     handleStartBattle,
     handleTogglePause,
@@ -395,6 +416,7 @@ export default function App() {
 
   // Main 60fps simulation & render loop
   useEffect(() => {
+    if (scene !== 'game') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -476,7 +498,7 @@ export default function App() {
 
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, [syncCounts]);
+  }, [syncCounts, scene]);
 
   // Coordinate helper: client pointer -> logical 1200x600 battlefield coords
   const getMapPoint = (e: React.PointerEvent | React.MouseEvent) => {
@@ -654,6 +676,21 @@ export default function App() {
     placementTeamMode === 'auto' ? previewDockTeam : placementTeamMode;
   const canStartBattle = counts.red > 0 && counts.blue > 0;
 
+  if (scene === 'menu') {
+    return (
+      <TitleMenu
+        onPlay={() => setScene('game')}
+        onShop={() => setScene('shop')}
+        soundEnabled={soundEnabled}
+        onToggleSound={handleToggleSound}
+      />
+    );
+  }
+
+  if (scene === 'shop') {
+    return <ShopScene onBackToMenu={() => setScene('menu')} />;
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[#141614] text-[#ECEAE3]">
       {/* Top Bar Contract: 3 zones — Wordmark | Live Force Balance | Primary CTA */}
@@ -738,8 +775,19 @@ export default function App() {
 
       {/* Secondary Workspace Controls Bar */}
       <div className="border-b border-[#242824] bg-[#161916] px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-3">
-        {/* Left: Presets during Setup OR Speed/Reset during Battle */}
+        {/* Left: Back to Menu + Presets during Setup OR Speed/Reset during Battle */}
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleBackToMenu}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#2C302C] bg-[#1D201D] px-2.5 py-1.5 text-xs font-medium text-[#ECEAE3] hover:bg-[#272B27] hover:text-white whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Menu
+          </button>
+
+          <span className="h-4 w-px bg-[#2A2E2A] mx-0.5 hidden sm:inline-block" aria-hidden="true" />
+
           {phase === 'SETUP' ? (
             <>
               <span className="text-xs text-[#8C8A82] mr-1">Formations</span>
@@ -1142,7 +1190,7 @@ export default function App() {
         aria-label="Unit Deployment Bar"
         className="shrink-0 border-t border-[#272B27] bg-[#191C19] px-3 py-2.5 lg:px-5"
       >
-        <div className="mx-auto max-w-[1520px] grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 min-[1400px]:grid-cols-[repeat(8,minmax(0,1fr))_68px]">
+        <div className="mx-auto max-w-[1580px] grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 min-[1500px]:grid-cols-[repeat(9,minmax(0,1fr))_68px]">
           {UNIT_ORDER.map((unitType, idx) => {
             const spec = UNIT_SPECS[unitType];
             const isSelected = selectedTool === unitType;
@@ -1179,6 +1227,8 @@ export default function App() {
                     scale={
                       unitType === 'zeppelin'
                         ? 0.66
+                        : unitType === 'biplane'
+                        ? 0.78
                         : unitType === 'tank'
                         ? 0.74
                         : unitType === 'cavalry'
@@ -1248,7 +1298,7 @@ export default function App() {
             onClick={() =>
               setSelectedTool((prev) => (prev === 'erase' ? 'soldier' : 'erase'))
             }
-            className={`col-span-2 sm:col-span-1 md:col-span-4 lg:col-span-2 min-[1400px]:col-span-1 flex flex-row min-[1400px]:flex-col items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
+            className={`col-span-2 sm:col-span-3 md:col-span-1 flex flex-row min-[1500px]:flex-col items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
               selectedTool === 'erase' && phase === 'SETUP'
                 ? 'border-[#DC4C4C] bg-[#311A1A] text-[#F8B4B4]'
                 : 'border-[#2B2F2B] bg-[#141714] text-[#B2AFA5] hover:border-[#424742] hover:text-white'

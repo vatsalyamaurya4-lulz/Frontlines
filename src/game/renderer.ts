@@ -167,10 +167,18 @@ function drawHealthBar(
       ? 42
       : unit.type === 'artillery'
       ? 36
+      : unit.type === 'biplane'
+      ? 32
       : 28;
   const height = 4.5;
   const x = unit.x - width / 2;
-  const y = unit.y - (unit.type === 'zeppelin' ? 32 : spec.radius + 13);
+  const y =
+    unit.y -
+    (unit.type === 'zeppelin'
+      ? 32
+      : unit.type === 'biplane'
+      ? 31
+      : spec.radius + 13);
   const ratio = Math.max(0, Math.min(1, unit.hp / unit.maxHp));
 
   ctx.save();
@@ -473,7 +481,13 @@ export function renderBattlefield(
     ctx.beginPath();
     ctx.ellipse(
       u.x,
-      u.y + (u.type === 'tank' || u.type === 'artillery' || u.type === 'zeppelin' ? 14 : 12),
+      u.y +
+        (u.type === 'tank' ||
+        u.type === 'artillery' ||
+        u.type === 'zeppelin' ||
+        u.type === 'biplane'
+          ? 14
+          : 12),
       spec.radius * 0.88,
       spec.radius * 0.34,
       0,

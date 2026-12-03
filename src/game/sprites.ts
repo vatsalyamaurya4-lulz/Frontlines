@@ -2421,6 +2421,256 @@ function drawZeppelinSprite(
   ctx.restore();
 }
 
+function drawBiplaneSprite(
+  ctx: CanvasRenderingContext2D,
+  team: Team,
+  pal: TeamPalette,
+  state: UnitState,
+  animTime: number
+) {
+  const isRetreat = state === 'retreating';
+  const isMoving = state === 'moving';
+  const isAttack = state === 'attacking';
+
+  const hoverWave = Math.sin(animTime * 3.4);
+  const hoverY = -12 + hoverWave * 1.5;
+  const shadowScale = 1 - hoverWave * 0.05;
+
+  // Ground shadow below flying scout plane
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+  ctx.beginPath();
+  ctx.ellipse(0, 15.5, 15.5 * shadowScale, 3.6 * shadowScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (isRetreat) {
+    drawRetreatIndicator(ctx, animTime, -27);
+  }
+
+  // High-speed slipstream streaks when flying or retreating
+  if (isMoving || isRetreat) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 250, 232, 0.48)';
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = 'round';
+    const shift = (animTime * 30) % 9;
+    const dir = isRetreat ? 1 : -1;
+    ctx.beginPath();
+    ctx.moveTo(dir * (19 + shift), hoverY - 6);
+    ctx.lineTo(dir * (29 + shift), hoverY - 6);
+    ctx.moveTo(dir * (21 + ((shift + 4) % 9)), hoverY + 2);
+    ctx.lineTo(dir * (31 + ((shift + 4) % 9)), hoverY + 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  if (isRetreat) {
+    ctx.scale(-1, 1);
+  }
+
+  const pitch = isAttack
+    ? 0.14
+    : isMoving
+    ? 0.07
+    : isRetreat
+    ? -0.05
+    : Math.sin(animTime * 2.1) * 0.035;
+  ctx.translate(0, hoverY);
+  ctx.rotate(pitch);
+
+  const fuselageColor = team === 'red' ? '#B92E2E' : pal.coat;
+  const fuselageDark = team === 'red' ? '#7D1B1B' : pal.coatDark;
+  const wingTopColor = team === 'red' ? '#D63B3B' : '#DFCFA4';
+  const wingBottomColor = team === 'red' ? '#9C2525' : '#C4B182';
+
+  // Tail fin & rudder
+  ctx.fillStyle = team === 'red' ? '#EFECE4' : '#2B66BD';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-18.5, -1.5);
+  ctx.lineTo(-19.5, -8.5);
+  ctx.lineTo(-13.5, -7.2);
+  ctx.lineTo(-11.5, -1.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  if (team === 'red') {
+    // Black rudder cross bar
+    ctx.fillStyle = '#181A1E';
+    ctx.fillRect(-17.4, -7.4, 1.8, 5.0);
+    ctx.fillRect(-18.8, -5.6, 4.4, 1.6);
+  } else {
+    // Entente blue-white-red vertical rudder stripes
+    ctx.fillStyle = '#F3F4F6';
+    ctx.fillRect(-16.6, -7.6, 1.8, 5.6);
+    ctx.fillStyle = '#DC2626';
+    ctx.fillRect(-14.8, -7.3, 1.8, 5.4);
+  }
+
+  // Horizontal tailplane
+  ctx.fillStyle = wingBottomColor;
+  ctx.beginPath();
+  ctx.ellipse(-15, -0.5, 4.8, 1.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Fixed landing gear struts & spoked wheels
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(4.5, 3);
+  ctx.lineTo(6.5, 8.2);
+  ctx.moveTo(9.5, 3);
+  ctx.lineTo(7.2, 8.2);
+  ctx.stroke();
+  ctx.fillStyle = '#242628';
+  ctx.beginPath();
+  ctx.arc(6.8, 8.6, 2.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Lower wing (mounted beneath fuselage)
+  ctx.fillStyle = wingBottomColor;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-2.5, 2.0);
+  ctx.lineTo(10.0, 2.0);
+  ctx.lineTo(7.5, 5.4);
+  ctx.lineTo(-4.5, 5.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Main fuselage body
+  ctx.fillStyle = fuselageColor;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-18.5, -1.4);
+  ctx.lineTo(14.5, -3.5);
+  ctx.lineTo(16.2, -0.2);
+  ctx.lineTo(14.5, 3.4);
+  ctx.lineTo(-18.0, 1.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Lower fuselage belly shadow
+  ctx.fillStyle = fuselageDark;
+  ctx.beginPath();
+  ctx.moveTo(-17, 0.3);
+  ctx.lineTo(14.2, 1.1);
+  ctx.lineTo(14.0, 3.0);
+  ctx.lineTo(-17.2, 0.9);
+  ctx.closePath();
+  ctx.fill();
+
+  // Fuselage side roundel / Iron Cross insignia
+  if (team === 'red') {
+    ctx.fillStyle = '#ECEAE3';
+    ctx.fillRect(-7.5, -1.9, 4.6, 3.8);
+    ctx.fillStyle = '#15171A';
+    ctx.fillRect(-5.9, -1.6, 1.4, 3.2);
+    ctx.fillRect(-7.1, -0.6, 3.8, 1.2);
+  } else {
+    ctx.fillStyle = '#1D4ED8';
+    ctx.beginPath();
+    ctx.arc(-5.2, 0, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#F8FAFC';
+    ctx.beginPath();
+    ctx.arc(-5.2, 0, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#DC2626';
+    ctx.beginPath();
+    ctx.arc(-5.2, 0, 0.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Open cockpit & scarfed WWI pilot
+  const scarfWave = Math.sin(animTime * 22) * 1.4;
+  ctx.strokeStyle = '#F3EFE4';
+  ctx.lineWidth = 1.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-0.5, -4.4);
+  ctx.quadraticCurveTo(-5.5, -5.8 + scarfWave, -9.5, -4.2 - scarfWave * 0.5);
+  ctx.stroke();
+
+  // Pilot leather cap & goggles
+  ctx.fillStyle = '#4A3121';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.arc(0.5, -4.4, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#A7D8F5';
+  ctx.fillRect(1.5, -5.2, 1.6, 1.1);
+
+  // Wooden interplane struts connecting lower & upper wings
+  ctx.strokeStyle = '#6E4726';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-1.0, 2.8);
+  ctx.lineTo(0.2, -7.2);
+  ctx.moveTo(6.8, 2.8);
+  ctx.lineTo(8.0, -7.2);
+  ctx.stroke();
+
+  // Upper biplane wing
+  ctx.fillStyle = wingTopColor;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(-3.8, -9.8);
+  ctx.lineTo(11.6, -9.8);
+  ctx.lineTo(9.4, -6.2);
+  ctx.lineTo(-5.5, -6.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Upper wing trim stripe
+  ctx.fillStyle = team === 'red' ? '#EFECE4' : '#3B82F6';
+  ctx.fillRect(1.5, -9.4, 3.0, 2.8);
+
+  // Nose cowling
+  ctx.fillStyle = team === 'red' ? '#2A2D34' : '#D6D9DF';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(15.2, -0.1, 2.4, 3.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Fast-spinning front propeller disc & blades
+  const propSpin = Math.sin(animTime * (isMoving || isRetreat ? 54 : 36));
+  const bladeH = 6.8 * Math.abs(propSpin) + 1.8;
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.52)';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  ctx.moveTo(17.8, -bladeH);
+  ctx.lineTo(17.8, bladeH);
+  ctx.stroke();
+  ctx.strokeStyle = '#4A3121';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(17.8, -bladeH * 0.72);
+  ctx.lineTo(17.8, bladeH * 0.72);
+  ctx.stroke();
+
+  // Synchronized twin forward machine gun muzzle flash
+  if (isAttack) {
+    drawMuzzleFlash(ctx, 18.2, -2.1, 7.2, animTime);
+  }
+
+  ctx.restore();
+}
+
 export function drawUnitSprite(
   ctx: CanvasRenderingContext2D,
   type: UnitType,
@@ -2459,6 +2709,9 @@ export function drawUnitSprite(
       break;
     case 'zeppelin':
       drawZeppelinSprite(ctx, pal, state, animTime);
+      break;
+    case 'biplane':
+      drawBiplaneSprite(ctx, team, pal, state, animTime);
       break;
   }
 

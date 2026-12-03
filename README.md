@@ -4,7 +4,7 @@ A 2D First World War tactical battle simulator built with React, TypeScript, HTM
 
 ## Features
 
-- **8 Distinct WWI Unit Classes**:
+- **9 Distinct WWI Unit Classes**:
   - **Soldier (Rifleman)** — Frontline infantry that initiates a **2× speed & 2× damage Bayonet Charge** when the opposing side has only Machine Gunners or Artillery left.
   - **Machine Gunner (Heavy MG)** — Rapid 3-round burst suppression team.
   - **Artillery (Field Gun)** — Full-battlefield arcing explosive barrage with splash damage and shell craters.
@@ -12,7 +12,8 @@ A 2D First World War tactical battle simulator built with React, TypeScript, HTM
   - **Bicycle (Cyclist, Entente Exclusive)** — Super-fast pistol cyclist for rapid flanking.
   - **Stormtroopers (Stoßtruppen, Central Powers Exclusive)** — High-speed assault troops (bayonet-charge sprint speed) that throw a stick grenade and fire a 3-round burst for 60 total damage every 2 seconds.
   - **Cavalry (Saber Charger)** — Ultra-fast mounted shock troops charging 2× faster than Bicycle troops (`244` speed), dealing `50` melee sword damage every `1.5s` with `40` HP.
-  - **Zeppelin (Airship, Central Powers Exclusive)** — Very slow flying bomber (`450` HP) that can be attacked by all enemy units, retreats to repair when low, and drops `60`-damage splash bombs at short range every `3s`.
+  - **Zeppelin (Airship, Central Powers Exclusive)** — Tank-speed flying bomber (`25` speed, `450` HP) that can be attacked by all enemy units, retreats to repair when low, and drops `60`-damage splash bombs at short range every `3s`.
+  - **Biplane (Scout Plane)** — Fast flying scout (`244` speed, `80` HP) with Machine Gunner strafing fire (`9×3` tracer bursts, `250` range) that can only be shot by Machine Gunners and Artillery.
 - **3 Historical Formation Presets**: *Somme Line*, *Tank Push*, and *Barrage Duel*, plus full custom click-and-drag deployment.
 - **Tactical Simulation Mechanics**:
   - Animated unit states (*Idle*, *Moving*, *Attacking*, *Retreating*).
@@ -24,7 +25,7 @@ A 2D First World War tactical battle simulator built with React, TypeScript, HTM
 
 - **Left-Click / Drag**: Deploy selected unit on the battlefield (or erase when Remove tool is active).
 - **Right-Click**: Remove unit under cursor during setup.
-- **`1`–`8`**: Select unit class (`1` Soldier, `2` Machine Gunner, `3` Artillery, `4` Early Tank, `5` Bicycle, `6` Stormtroopers, `7` Cavalry, `8` Zeppelin).
+- **`1`–`9`**: Select unit class (`1` Soldier, `2` Machine Gunner, `3` Artillery, `4` Early Tank, `5` Bicycle, `6` Stormtroopers, `7` Cavalry, `8` Zeppelin, `9` Biplane).
 - **`E` / `X`**: Toggle Remove tool.
 - **`Space`**: Start battle / Pause & Resume / Replay after victory.
 - **`R`**: Reset back to the saved formation.

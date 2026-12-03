@@ -23,6 +23,13 @@ function nextId(prefix: string): string {
   return `${prefix}_${idCounter}`;
 }
 
+export function canUnitAttack(attacker: UnitType, target: UnitType): boolean {
+  if (target === 'biplane') {
+    return attacker === 'machinegunner' || attacker === 'artillery';
+  }
+  return true;
+}
+
 export interface SimulationWorld {
   units: UnitEntity[];
   projectiles: Projectile[];
@@ -300,6 +307,8 @@ function fireProjectile(
       ? 24
       : shooter.type === 'machinegunner'
       ? 22
+      : shooter.type === 'biplane'
+      ? 20
       : shooter.type === 'bicycle'
       ? 18
       : 19;
@@ -314,6 +323,8 @@ function fireProjectile(
       ? 0
       : shooter.type === 'machinegunner'
       ? -2
+      : shooter.type === 'biplane'
+      ? -11
       : shooter.type === 'bicycle'
       ? -7
       : -4;
@@ -329,7 +340,7 @@ function fireProjectile(
       ? 10
       : isGrenade
       ? 10
-      : shooter.type === 'machinegunner'
+      : shooter.type === 'machinegunner' || shooter.type === 'biplane'
       ? 16
       : shooter.type === 'tank'
       ? 12
@@ -348,6 +359,7 @@ function fireProjectile(
   world.projectiles.push({
     id: nextId('p'),
     team: shooter.team,
+    attackerType: shooter.type,
     kind,
     x: startX,
     y: startY,
@@ -394,7 +406,7 @@ function fireProjectile(
   else if (isGrenade) onSound('grenade_throw');
   else if (shooter.type === 'soldier' || shooter.type === 'stormtrooper') onSound('rifle');
   else if (shooter.type === 'bicycle') onSound('pistol');
-  else if (shooter.type === 'machinegunner') onSound('mg');
+  else if (shooter.type === 'machinegunner' || shooter.type === 'biplane') onSound('mg');
   else if (shooter.type === 'artillery') onSound('artillery_fire');
   else if (shooter.type === 'tank') onSound('tank_fire');
 }
@@ -485,10 +497,11 @@ export function stepSimulation(
       (u.team === 'red' ? redCanBayonetCharge : blueCanBayonetCharge);
     u.bayonetCharging = shouldBayonetCharge;
 
-    // Acquire nearest enemy
+    // Acquire nearest attackable enemy (Biplanes can only be targeted by Machine Gunners & Artillery)
     let nearest: UnitEntity | null = null;
     let nearestDist = Infinity;
     for (const e of enemies) {
+      if (!canUnitAttack(u.type, e.type)) continue;
       const d = Math.hypot(e.x - u.x, e.y - u.y);
       if (d < nearestDist) {
         nearestDist = d;
@@ -498,6 +511,9 @@ export function stepSimulation(
 
     if (!nearest) {
       u.state = 'idle';
+      u.targetId = null;
+      u.bayonetCharging = false;
+      u.burstRemaining = 0;
       continue;
     }
     u.targetId = nearest.id;
@@ -799,6 +815,7 @@ export function stepSimulation(
         onSound('explosion');
         for (const u of world.units) {
           if (u.hp <= 0 || u.team === p.team) continue;
+          if (!canUnitAttack(p.attackerType, u.type)) continue;
           const d = Math.hypot(u.x - p.targetX, u.y - p.targetY);
           if (d <= p.splashRadius + UNIT_SPECS[u.type].radius) {
             const falloff = Math.max(0.45, 1 - d / (p.splashRadius + 30));
@@ -819,6 +836,7 @@ export function stepSimulation(
         onSound('grenade_explode');
         for (const u of world.units) {
           if (u.hp <= 0 || u.team === p.team) continue;
+          if (!canUnitAttack(p.attackerType, u.type)) continue;
           const d = Math.hypot(u.x - p.targetX, u.y - p.targetY);
           if (d <= p.splashRadius + UNIT_SPECS[u.type].radius) {
             const falloff =
@@ -841,6 +859,7 @@ export function stepSimulation(
         onSound('explosion');
         for (const u of world.units) {
           if (u.hp <= 0 || u.team === p.team) continue;
+          if (!canUnitAttack(p.attackerType, u.type)) continue;
           const d = Math.hypot(u.x - p.targetX, u.y - p.targetY);
           if (d <= p.splashRadius + UNIT_SPECS[u.type].radius) {
             const falloff =
@@ -861,6 +880,7 @@ export function stepSimulation(
       let impacted = false;
       for (const u of world.units) {
         if (u.hp <= 0 || u.team === p.team) continue;
+        if (!canUnitAttack(p.attackerType, u.type)) continue;
         const hitRadius = UNIT_SPECS[u.type].radius + (p.kind === 'shell' ? 6 : 3);
         const d = Math.hypot(u.x - p.x, u.y - p.y);
         if (d <= hitRadius) {
@@ -870,6 +890,7 @@ export function stepSimulation(
             onSound('explosion');
             for (const other of world.units) {
               if (other.hp <= 0 || other.team === p.team) continue;
+              if (!canUnitAttack(p.attackerType, other.type)) continue;
               const sd = Math.hypot(other.x - p.x, other.y - p.y);
               if (sd <= p.splashRadius + UNIT_SPECS[other.type].radius) {
                 const mult = other.id === u.id ? 1 : 0.6;
@@ -912,7 +933,10 @@ export function stepSimulation(
       else world.redKills += 1;
 
       const isVehicle =
-        u.type === 'tank' || u.type === 'artillery' || u.type === 'zeppelin';
+        u.type === 'tank' ||
+        u.type === 'artillery' ||
+        u.type === 'zeppelin' ||
+        u.type === 'biplane';
       if (isVehicle) {
         spawnExplosion(
           world,
@@ -958,13 +982,25 @@ export function stepSimulation(
   }
   world.particles = aliveParticles;
 
-  // Check victory
+  // Check victory (or stalemate if only mutually untargetable units remain, e.g. Biplane vs Biplane)
   const redRemaining = world.units.filter((u) => u.team === 'red').length;
   const blueRemaining = world.units.filter((u) => u.team === 'blue').length;
 
-  if (redRemaining === 0 || blueRemaining === 0) {
+  const anyCombatPossible =
+    redRemaining > 0 &&
+    blueRemaining > 0 &&
+    world.units.some((a) =>
+      world.units.some((b) => b.team !== a.team && canUnitAttack(a.type, b.type))
+    );
+
+  if (
+    redRemaining === 0 ||
+    blueRemaining === 0 ||
+    (!anyCombatPossible && world.projectiles.length === 0)
+  ) {
     const winner: Team | 'draw' =
-      redRemaining === 0 && blueRemaining === 0
+      (redRemaining === 0 && blueRemaining === 0) ||
+      (redRemaining > 0 && blueRemaining > 0)
         ? 'draw'
         : redRemaining > 0
         ? 'red'
