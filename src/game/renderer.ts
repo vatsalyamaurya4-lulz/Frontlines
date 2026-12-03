@@ -18,7 +18,7 @@ export interface RenderOptions {
   hoverPos: { x: number; y: number } | null;
   selectedTool: UnitType | 'erase';
   placementTeamMode: 'auto' | Team;
-  terrainImage: HTMLImageElement | null;
+  terrainImage?: HTMLImageElement | null;
   globalTime: number;
 }
 
@@ -396,7 +396,8 @@ export function renderBattlefield(
       ctx.setLineDash([]);
 
       // Ghost unit sprite
-      ctx.globalAlpha = validSide ? 0.72 : 0.3;
+      ctx.globalAlpha = validSide ? 0.72 : 0.34;
+      ctx.save();
       ctx.translate(x, y);
       drawUnitSprite(
         ctx,
@@ -407,6 +408,33 @@ export function renderBattlefield(
         previewTeam === 'red' ? 1 : -1,
         spec.spriteScale
       );
+      ctx.restore();
+
+      if (!validSide) {
+        const reason =
+          spec.exclusiveTeam === 'blue'
+            ? 'Entente sector only'
+            : opts.placementTeamMode === 'red'
+            ? 'Central Powers sector only'
+            : 'Entente sector only';
+        ctx.globalAlpha = 0.95;
+        ctx.font = '600 11px "Plus Jakarta Sans", system-ui, sans-serif';
+        const textW = ctx.measureText(reason).width;
+        const padX = 8;
+        const boxW = textW + padX * 2;
+        const boxH = 20;
+        const boxX = Math.max(8, Math.min(MAP_WIDTH - boxW - 8, x - boxW / 2));
+        const boxY = Math.min(MAP_HEIGHT - boxH - 8, y + 24);
+        ctx.fillStyle = 'rgba(20, 22, 20, 0.9)';
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.75)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(boxX, boxY, boxW, boxH);
+        ctx.strokeRect(boxX, boxY, boxW, boxH);
+        ctx.fillStyle = '#FCD34D';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(reason, boxX + boxW / 2, boxY + boxH / 2 + 0.5);
+      }
       ctx.restore();
     }
   }

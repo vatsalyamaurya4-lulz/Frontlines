@@ -2,7 +2,6 @@ export type SoundKind =
   | 'whistle'
   | 'bayonet_charge'
   | 'bayonet'
-  | 'pistol'
   | 'place'
   | 'remove'
   | 'rifle'
@@ -22,27 +21,31 @@ class BattleSoundEngine {
   private ensureContext(): AudioContext | null {
     if (!this.enabled) return null;
     if (typeof window === 'undefined') return null;
-    if (!this.ctx) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext })
-          .webkitAudioContext;
-      if (!AudioCtx) return null;
-      this.ctx = new AudioCtx();
-    }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
-    if (!this.noiseBuffer && this.ctx) {
-      const len = this.ctx.sampleRate * 1.2;
-      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) {
-        data[i] = Math.random() * 2 - 1;
+    try {
+      if (!this.ctx) {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext })
+            .webkitAudioContext;
+        if (!AudioCtx) return null;
+        this.ctx = new AudioCtx();
       }
-      this.noiseBuffer = buf;
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      if (!this.noiseBuffer && this.ctx) {
+        const len = Math.floor(this.ctx.sampleRate * 1.2);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        this.noiseBuffer = buf;
+      }
+      return this.ctx;
+    } catch {
+      return null;
     }
-    return this.ctx;
   }
 
   private canPlay(key: string, minGapMs: number): boolean {
@@ -205,23 +208,6 @@ class BattleSoundEngine {
         src.connect(filter).connect(gain).connect(ctx.destination);
         src.start(now);
         src.stop(now + 0.1);
-        break;
-      }
-
-      case 'pistol': {
-        if (!this.canPlay('pistol', 65)) return;
-        const src = ctx.createBufferSource();
-        src.buffer = this.noiseBuffer;
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(2200 + Math.random() * 450, now);
-        filter.Q.setValueAtTime(1.8, now);
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.085, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.068);
-        src.connect(filter).connect(gain).connect(ctx.destination);
-        src.start(now);
-        src.stop(now + 0.075);
         break;
       }
 

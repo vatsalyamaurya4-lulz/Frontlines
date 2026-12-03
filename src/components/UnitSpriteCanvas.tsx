@@ -37,14 +37,16 @@ export function UnitSpriteCanvas({
     const start = performance.now();
 
     const frame = (now: number) => {
-      const animTime = (now - start) / 1000;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, width, height);
+      if (!document.hidden) {
+        const animTime = (now - start) / 1000;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
 
-      ctx.save();
-      ctx.translate(width / 2, height / 2 + 4);
-      drawUnitSprite(ctx, type, team, state, animTime, 1, scale);
-      ctx.restore();
+        ctx.save();
+        ctx.translate(width / 2, height / 2 + 4);
+        drawUnitSprite(ctx, type, team, state, animTime, 1, scale);
+        ctx.restore();
+      }
 
       rafId = requestAnimationFrame(frame);
     };

@@ -825,7 +825,7 @@ export function stepSimulation(
   }
   world.units = aliveUnits;
 
-  // Update particles
+  // Update particles (capped for consistent 60fps performance)
   const aliveParticles: Particle[] = [];
   for (const pt of world.particles) {
     pt.life += dt;
@@ -835,6 +835,9 @@ export function stepSimulation(
     pt.vx *= 0.94;
     pt.vy *= 0.94;
     aliveParticles.push(pt);
+  }
+  if (aliveParticles.length > 450) {
+    aliveParticles.splice(0, aliveParticles.length - 450);
   }
   world.particles = aliveParticles;
 

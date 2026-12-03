@@ -1,1 +1,51 @@
-This is a google ai studio experiment of a WWI based battle simulator
+# Frontline 1916
+
+A 2D First World War tactical battle simulator built with React, TypeScript, HTML5 Canvas, and Web Audio. Deploy formations for the **Central Powers** and **Entente**, start the engagement, and watch units advance, take cover, retreat to regenerate, and launch bayonet charges.
+
+## Features
+
+- **5 Distinct WWI Unit Classes**:
+  - **Soldier (Rifleman)** — Frontline infantry that initiates a **2× speed & 2× damage Bayonet Charge** when the opposing side has only Machine Gunners or Artillery left.
+  - **Machine Gunner (Heavy MG)** — Rapid 3-round burst suppression team.
+  - **Artillery (Field Gun)** — Full-battlefield arcing explosive barrage with splash damage and shell craters.
+  - **Early Tank (Mark I Landship)** — Heavy armored breakthrough vehicle leaving caterpillar tread decals.
+  - **Bicycle (Cyclist, Entente Exclusive)** — Super-fast pistol cyclist for rapid flanking.
+- **3 Historical Formation Presets**: *Somme Line*, *Tank Push*, and *Barrage Duel*, plus full custom click-and-drag deployment.
+- **Tactical Simulation Mechanics**:
+  - Animated unit states (*Idle*, *Moving*, *Attacking*, *Retreating*).
+  - Low-HP units retreat to their rear trench line and regenerate **+5 HP/s** before rallying back to the front.
+  - Synthesized Web Audio sound effects (whistles, gunfire, artillery, explosions) with persistent mute toggle.
+- **Single-File Offline Export**: Click **Save Offline** in the toolbar to download a self-contained `frontline-1916.html` build that runs directly via `file://` with zero network requests.
+
+## Controls & Shortcuts
+
+- **Left-Click / Drag**: Deploy selected unit on the battlefield (or erase when Remove tool is active).
+- **Right-Click**: Remove unit under cursor during setup.
+- **`1`–`5`**: Select unit class (`1` Soldier, `2` Machine Gunner, `3` Artillery, `4` Early Tank, `5` Bicycle).
+- **`E` / `X`**: Toggle Remove tool.
+- **`Space`**: Start battle / Pause & Resume / Replay after victory.
+- **`R`**: Reset back to the saved formation.
+
+## Development & Publishing
+
+### Prerequisites
+- Node.js 20+ and npm
+
+### Commands
+
+```bash
+# Install dependencies
+npm install
+
+# Type-check
+npm run lint
+
+# Build production bundle (also emits dist/frontline-1916-offline.html)
+npm run build
+
+# Run local preview server on port 3000
+npm run dev
+```
+
+### Deploying
+Run `npm run build` and publish the generated `dist/` directory to any static host (GitHub Pages, Netlify, Cloudflare Pages, Vercel, or S3), or share `dist/frontline-1916-offline.html` directly as a standalone playable file.

@@ -79,7 +79,6 @@ function formatTime(seconds: number): string {
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const terrainImageRef = useRef<HTMLImageElement | null>(null);
   const worldRef = useRef<SimulationWorld>(
     loadPresetIntoWorld(BATTLE_PRESETS[0])
   );
@@ -93,7 +92,16 @@ export default function App() {
   const [activePresetId, setActivePresetId] = useState<string>('somme');
   const [speed, setSpeed] = useState<1 | 2>(1);
   const [showAllRanges, setShowAllRanges] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem('frontline1916_sound');
+      const enabled = saved !== 'false';
+      soundEngine.enabled = enabled;
+      return enabled;
+    } catch {
+      return true;
+    }
+  });
   const [spriteGuideOpen, setSpriteGuideOpen] = useState(false);
   const [summary, setSummary] = useState<BattleSummary | null>(null);
   const [offlineSaveState, setOfflineSaveState] = useState<
@@ -177,6 +185,11 @@ export default function App() {
     setSoundEnabled((prev) => {
       const next = !prev;
       soundEngine.enabled = next;
+      try {
+        window.localStorage.setItem('frontline1916_sound', String(next));
+      } catch {
+        // Ignore storage errors in restricted environments
+      }
       return next;
     });
   }, []);
@@ -302,6 +315,25 @@ export default function App() {
     syncCounts();
   }, [syncCounts]);
 
+  const handleReplayBattle = useCallback(() => {
+    const w = restoreFormation(savedFormationRef.current);
+    const redCount = w.units.filter((u) => u.team === 'red').length;
+    const blueCount = w.units.filter((u) => u.team === 'blue').length;
+    if (redCount === 0 || blueCount === 0) {
+      worldRef.current = w;
+      setPhase('SETUP');
+      setSummary(null);
+      syncCounts();
+      return;
+    }
+    snapshotInitialCounts(w);
+    worldRef.current = w;
+    setSummary(null);
+    setPhase('BATTLE');
+    soundEngine.play('whistle');
+    syncCounts();
+  }, [syncCounts]);
+
   const handleTogglePause = useCallback(() => {
     setPhase((prev) => {
       if (prev === 'BATTLE') return 'PAUSED';
@@ -332,6 +364,8 @@ export default function App() {
         if (phaseRef.current === 'SETUP') handleStartBattle();
         else if (phaseRef.current === 'BATTLE' || phaseRef.current === 'PAUSED') {
           handleTogglePause();
+        } else if (phaseRef.current === 'VICTORY') {
+          handleReplayBattle();
         }
       } else if (e.key === 'r' || e.key === 'R') {
         if (phaseRef.current !== 'SETUP') {
@@ -345,6 +379,7 @@ export default function App() {
     spriteGuideOpen,
     handleStartBattle,
     handleTogglePause,
+    handleReplayBattle,
     handleResetFormation,
   ]);
 
@@ -423,7 +458,6 @@ export default function App() {
         hoverPos: hoverPosRef.current,
         selectedTool: selectedToolRef.current,
         placementTeamMode: placementTeamModeRef.current,
-        terrainImage: terrainImageRef.current,
         globalTime: now / 1000,
       });
 
@@ -535,6 +569,11 @@ export default function App() {
     if (e.button === 0) {
       isDraggingRef.current = true;
       lastDragPlaceRef.current = pt;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture is unavailable
+      }
       placeUnitAt(pt.x, pt.y);
     }
   };
@@ -578,9 +617,16 @@ export default function App() {
     }
   };
 
-  const handlePointerUp = () => {
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
     isDraggingRef.current = false;
     lastDragPlaceRef.current = null;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore if pointer capture is unavailable
+    }
   };
 
   const handlePointerLeave = () => {
@@ -598,12 +644,12 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#141614] text-[#ECEAE3]">
       {/* Top Bar Contract: 3 zones — Wordmark | Live Force Balance | Primary CTA */}
-      <header className="h-14 shrink-0 border-b border-[#272B27] bg-[#191C19] px-4 lg:px-6 flex items-center justify-between gap-6">
-        <div className="font-display text-xl font-bold tracking-wider text-[#F4F1E8] whitespace-nowrap shrink-0">
+      <header className="min-h-14 shrink-0 border-b border-[#272B27] bg-[#191C19] px-3 py-2 sm:py-0 sm:px-4 lg:px-6 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="font-display text-lg sm:text-xl font-bold tracking-wider text-[#F4F1E8] whitespace-nowrap shrink-0">
           Frontline 1916
         </div>
 
-        <div className="flex items-center gap-3 sm:gap-5 text-sm whitespace-nowrap shrink-0">
+        <div className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-center gap-3 sm:gap-5 text-xs sm:text-sm whitespace-nowrap shrink-0">
           <div className="flex items-center gap-2">
             <span className="font-medium text-[#EF6A6A]">Central Powers</span>
             <span className="font-mono-tabular font-semibold text-[#F4F1E8]">
@@ -631,7 +677,7 @@ export default function App() {
           </div>
         </div>
 
-        <div className="flex items-center shrink-0">
+        <div className="order-2 sm:order-3 flex items-center shrink-0">
           {phase === 'SETUP' ? (
             <button
               type="button"
@@ -865,9 +911,12 @@ export default function App() {
           <div className="relative overflow-hidden rounded-lg border border-[#2D312D] bg-[#1E1C18] shadow-xl">
             <canvas
               ref={canvasRef}
+              role="img"
+              aria-label="Frontline 1916 tactical battlefield"
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
               onPointerLeave={handlePointerLeave}
               onContextMenu={(e) => e.preventDefault()}
               className={`block w-full aspect-[2/1] select-none touch-none ${
@@ -878,6 +927,38 @@ export default function App() {
                   : 'cursor-default'
               }`}
             />
+
+            {/* Paused Overlay */}
+            {phase === 'PAUSED' && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]">
+                <div className="w-full max-w-xs rounded-lg border border-[#383C38] bg-[#1A1D1A]/95 p-5 text-center shadow-2xl">
+                  <div className="font-display text-2xl font-bold tracking-wider text-[#F4F1E8]">
+                    Battle Paused
+                  </div>
+                  <p className="mt-1 text-xs text-[#9C9A91]">
+                    Press Space to resume or R to return to deployment
+                  </p>
+                  <div className="mt-4 flex items-center justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleTogglePause}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#D99B26] px-4 py-2 text-xs font-semibold text-[#141410] hover:bg-[#E7AA33] whitespace-nowrap transition-colors"
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                      Resume
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResetFormation}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#343834] px-3.5 py-2 text-xs font-medium text-[#D6D3C9] hover:bg-[#252925] whitespace-nowrap transition-colors"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Reset
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Victory / End of Battle Overlay */}
             {phase === 'VICTORY' && summary && (
@@ -923,21 +1004,29 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-center gap-3">
+                  <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleReplayBattle}
+                      className="inline-flex items-center gap-2 rounded-md bg-[#D99B26] px-4 py-2 text-sm font-semibold text-[#141410] hover:bg-[#E7AA33] whitespace-nowrap shrink-0 transition-colors"
+                    >
+                      <Swords className="h-4 w-4" />
+                      Replay Battle
+                    </button>
                     <button
                       type="button"
                       onClick={handleResetFormation}
-                      className="inline-flex items-center gap-2 rounded-md bg-[#D99B26] px-4 py-2 text-sm font-semibold text-[#141410] hover:bg-[#E7AA33] whitespace-nowrap shrink-0 transition-colors"
+                      className="inline-flex items-center gap-2 rounded-md border border-[#343834] px-4 py-2 text-sm font-medium text-[#D6D3C9] hover:bg-[#252925] whitespace-nowrap shrink-0 transition-colors"
                     >
                       <RotateCcw className="h-4 w-4" />
-                      Reset Formation
+                      Edit Formation
                     </button>
                     <button
                       type="button"
                       onClick={handleClearMap}
-                      className="inline-flex items-center gap-2 rounded-md border border-[#343834] px-4 py-2 text-sm font-medium text-[#D6D3C9] hover:bg-[#252925] whitespace-nowrap shrink-0 transition-colors"
+                      className="inline-flex items-center gap-2 rounded-md border border-[#343834] px-3.5 py-2 text-sm font-medium text-[#A4A198] hover:bg-[#252925] hover:text-white whitespace-nowrap shrink-0 transition-colors"
                     >
-                      Clear Map
+                      Clear
                     </button>
                   </div>
                 </div>
