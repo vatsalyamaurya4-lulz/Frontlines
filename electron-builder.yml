@@ -30,6 +30,10 @@ win:
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
+  artifactName: "${name}-${version}-${os}-${arch}-setup.${ext}"
+
+portable:
+  artifactName: "${name}-${version}-${os}-${arch}-portable.${ext}"
 
 mac:
   icon: electron/icon.png
