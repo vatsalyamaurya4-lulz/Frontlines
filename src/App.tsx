@@ -34,10 +34,14 @@ import {
   BATTLE_PRESETS,
   BattleSummary,
   CENTER_X,
+  CentralSkin,
+  DEFAULT_SKINS,
+  EntenteSkin,
   GamePhase,
   MAP_HEIGHT,
   MAP_WIDTH,
   Team,
+  TeamSkins,
   UNIT_ORDER,
   UNIT_SPECS,
   UnitState,
@@ -127,8 +131,25 @@ export default function App() {
 
   const [hoveredUnit, setHoveredUnit] = useState<HoveredUnitInfo | null>(null);
   const [previewDockTeam, setPreviewDockTeam] = useState<Team>('red');
+  const [skins, setSkins] = useState<TeamSkins>(() => {
+    try {
+      const raw = window.localStorage.getItem('frontline1916_skins');
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<TeamSkins>;
+        return {
+          red: parsed.red === 'bulgaria' ? 'bulgaria' : 'germany',
+          blue: parsed.blue === 'britain' ? 'britain' : 'france',
+        };
+      }
+    } catch {
+      // Ignore invalid or restricted storage
+    }
+    return DEFAULT_SKINS;
+  });
 
   // Mutable refs for 60fps loop without re-binding RAF
+  const skinsRef = useRef(skins);
+  skinsRef.current = skins;
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   const speedRef = useRef(speed);
@@ -199,6 +220,32 @@ export default function App() {
       return next;
     });
   }, []);
+
+  const updateSkins = useCallback((updater: (prev: TeamSkins) => TeamSkins) => {
+    setSkins((prev) => {
+      const next = updater(prev);
+      try {
+        window.localStorage.setItem('frontline1916_skins', JSON.stringify(next));
+      } catch {
+        // Ignore storage errors in restricted environments
+      }
+      return next;
+    });
+  }, []);
+
+  const handleSelectCentralSkin = useCallback(
+    (skin: CentralSkin) => {
+      updateSkins((prev) => ({ ...prev, red: skin }));
+    },
+    [updateSkins]
+  );
+
+  const handleSelectEntenteSkin = useCallback(
+    (skin: EntenteSkin) => {
+      updateSkins((prev) => ({ ...prev, blue: skin }));
+    },
+    [updateSkins]
+  );
 
   useEffect(() => {
     return () => {
@@ -491,6 +538,7 @@ export default function App() {
         selectedTool: selectedToolRef.current,
         placementTeamMode: placementTeamModeRef.current,
         globalTime: now / 1000,
+        skins: skinsRef.current,
       });
 
       rafId = requestAnimationFrame(loop);
@@ -683,12 +731,20 @@ export default function App() {
         onShop={() => setScene('shop')}
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
+        skins={skins}
       />
     );
   }
 
   if (scene === 'shop') {
-    return <ShopScene onBackToMenu={() => setScene('menu')} />;
+    return (
+      <ShopScene
+        skins={skins}
+        onSelectCentralSkin={handleSelectCentralSkin}
+        onSelectEntenteSkin={handleSelectEntenteSkin}
+        onBackToMenu={() => setScene('menu')}
+      />
+    );
   }
 
   return (
@@ -1221,6 +1277,7 @@ export default function App() {
                   <UnitSpriteCanvas
                     type={unitType}
                     team={cardTeam}
+                    skin={skins[cardTeam]}
                     state={isSelected && !disabled ? 'attacking' : 'idle'}
                     width={52}
                     height={44}
@@ -1313,6 +1370,7 @@ export default function App() {
       <SpriteGuideModal
         open={spriteGuideOpen}
         onClose={() => setSpriteGuideOpen(false)}
+        skins={skins}
       />
     </div>
   );

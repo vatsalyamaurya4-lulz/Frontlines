@@ -1,4 +1,4 @@
-import { Team, UnitState, UnitType } from './types';
+import { Team, UnitSkin, UnitState, UnitType } from './types';
 
 interface TeamPalette {
   coat: string;
@@ -14,9 +14,9 @@ interface TeamPalette {
   skin: string;
 }
 
-const PALETTES: Record<Team, TeamPalette> = {
-  // Central Powers (Imperial German black uniform + Pickelhaube)
-  red: {
+const SKIN_PALETTES: Record<UnitSkin, TeamPalette> = {
+  // Central Powers Default: Imperial German black uniform + Pickelhaube
+  germany: {
     coat: '#1E2025',
     coatLight: '#383D46',
     coatDark: '#101215',
@@ -29,8 +29,22 @@ const PALETTES: Record<Team, TeamPalette> = {
     hullDark: '#1E2024',
     skin: '#EBC2A0',
   },
-  // Entente (French blue uniform + red képi cap)
-  blue: {
+  // Central Powers: Kingdom of Bulgaria olive-brown wool, emerald trim, gold coat of arms
+  bulgaria: {
+    coat: '#4F4938',
+    coatLight: '#6B634C',
+    coatDark: '#353024',
+    helmet: '#4A4534',
+    helmetRim: '#1E6F43',
+    accent: '#E3B947',
+    stripe: '#1E824C',
+    hull: '#4B4A3E',
+    hullLight: '#676555',
+    hullDark: '#2E2D24',
+    skin: '#EBC2A0',
+  },
+  // Entente Default: French blue uniform + red képi cap
+  france: {
     coat: '#2F68BD',
     coatLight: '#5890E4',
     coatDark: '#1B407A',
@@ -43,9 +57,149 @@ const PALETTES: Record<Team, TeamPalette> = {
     hullDark: '#2A3E53',
     skin: '#EBC2A0',
   },
+  // Entente: British Expeditionary Force khaki theme + Brodie helmet + Union Jack
+  britain: {
+    coat: '#7E704A',
+    coatLight: '#9C8B5E',
+    coatDark: '#594E32',
+    helmet: '#645E43',
+    helmetRim: '#3D3927',
+    accent: '#E2B852',
+    stripe: '#C93232',
+    hull: '#6E6548',
+    hullLight: '#8B805D',
+    hullDark: '#4A4430',
+    skin: '#EBC2A0',
+  },
 };
 
+function resolveSkin(team: Team, skin?: UnitSkin): UnitSkin {
+  if (team === 'red') {
+    return skin === 'bulgaria' ? 'bulgaria' : 'germany';
+  }
+  return skin === 'britain' ? 'britain' : 'france';
+}
+
 const OUTLINE = '#151210';
+
+function drawBulgarianCoatOfArms(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number
+) {
+  const s = size / 10;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+
+  // Royal golden crown above shield
+  ctx.fillStyle = '#E8C152';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 0.9 / Math.max(0.55, s);
+  ctx.beginPath();
+  ctx.moveTo(-3.2, -4.6);
+  ctx.lineTo(-3.6, -7.2);
+  ctx.lineTo(-1.4, -5.8);
+  ctx.lineTo(0, -7.6);
+  ctx.lineTo(1.4, -5.8);
+  ctx.lineTo(3.6, -7.2);
+  ctx.lineTo(3.2, -4.6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Crimson heraldic shield
+  ctx.fillStyle = '#B92228';
+  ctx.beginPath();
+  ctx.moveTo(-4.2, -4.5);
+  ctx.lineTo(4.2, -4.5);
+  ctx.lineTo(4.2, 0.5);
+  ctx.quadraticCurveTo(4.0, 4.4, 0, 5.8);
+  ctx.quadraticCurveTo(-4.0, 4.4, -4.2, 0.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Golden border & rampant lion emblem silhouette
+  ctx.strokeStyle = '#E8C152';
+  ctx.lineWidth = 0.85;
+  ctx.stroke();
+
+  ctx.fillStyle = '#F5CF5A';
+  ctx.beginPath();
+  ctx.arc(0.4, -2.1, 1.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-1.2, -1.0);
+  ctx.lineTo(1.8, -1.2);
+  ctx.lineTo(1.5, 2.8);
+  ctx.lineTo(0.2, 1.4);
+  ctx.lineTo(-1.6, 3.0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawUnionJack(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number
+) {
+  ctx.save();
+  ctx.translate(x - w / 2, y - h / 2);
+
+  // Deep navy blue field
+  ctx.fillStyle = '#183B8A';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, w, h);
+  ctx.clip();
+
+  // White diagonal saltire
+  ctx.strokeStyle = '#F4F5F7';
+  ctx.lineWidth = Math.max(1.5, h * 0.24);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(w, h);
+  ctx.moveTo(w, 0);
+  ctx.lineTo(0, h);
+  ctx.stroke();
+
+  // Red St Patrick diagonal saltire
+  ctx.strokeStyle = '#D62828';
+  ctx.lineWidth = Math.max(0.8, h * 0.11);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(w, h);
+  ctx.moveTo(w, 0);
+  ctx.lineTo(0, h);
+  ctx.stroke();
+
+  // White St George fimbriation
+  ctx.fillStyle = '#F4F5F7';
+  const cw = Math.max(1.8, h * 0.34);
+  ctx.fillRect(0, h / 2 - cw / 2, w, cw);
+  ctx.fillRect(w / 2 - cw / 2, 0, cw, h);
+
+  // Red St George cross
+  ctx.fillStyle = '#D62828';
+  const rw = Math.max(1.1, h * 0.2);
+  ctx.fillRect(0, h / 2 - rw / 2, w, rw);
+  ctx.fillRect(w / 2 - rw / 2, 0, rw, h);
+
+  ctx.restore();
+
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 0.9;
+  ctx.strokeRect(0, 0, w, h);
+  ctx.restore();
+}
 
 function roundedRectPath(
   ctx: CanvasRenderingContext2D,
@@ -135,9 +289,10 @@ function drawHelmet(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  team: Team,
+  _team: Team,
   pal: TeamPalette,
-  tilt = 0
+  tilt = 0,
+  skin: UnitSkin = 'germany'
 ) {
   ctx.save();
   ctx.translate(x, y);
@@ -152,7 +307,95 @@ function drawHelmet(
   ctx.fill();
   ctx.stroke();
 
-  if (team === 'red') {
+  if (skin === 'bulgaria') {
+    // Royal Bulgarian Army peaked military cap (Furashka) with emerald band & tricolore cockade
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+
+    // Flared olive-brown wool crown
+    ctx.fillStyle = pal.coatLight;
+    ctx.beginPath();
+    ctx.moveTo(-4.8, -1.5);
+    ctx.lineTo(-5.8, -5.8);
+    ctx.quadraticCurveTo(0, -7.2, 6.2, -5.2);
+    ctx.lineTo(4.9, -1.3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Crimson crown piping
+    ctx.strokeStyle = '#C93636';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(-5.5, -5.6);
+    ctx.quadraticCurveTo(0, -7.0, 5.9, -5.1);
+    ctx.stroke();
+
+    // Emerald-green Bulgarian service cap band
+    ctx.fillStyle = pal.helmetRim;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.1;
+    ctx.fillRect(-4.8, -2.5, 9.7, 2.0);
+    ctx.strokeRect(-4.8, -2.5, 9.7, 2.0);
+
+    // Bulgarian white-green-red cockade badge on front of cap
+    ctx.fillStyle = '#F2EFE6';
+    ctx.beginPath();
+    ctx.arc(2.6, -3.7, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1E824C';
+    ctx.beginPath();
+    ctx.arc(2.6, -3.7, 1.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#C93636';
+    ctx.beginPath();
+    ctx.arc(2.6, -3.7, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glossy black curved military visor peak
+    ctx.fillStyle = '#15171A';
+    ctx.beginPath();
+    ctx.moveTo(1.5, -1.0);
+    ctx.lineTo(7.4, 0.1);
+    ctx.lineTo(6.3, 1.2);
+    ctx.lineTo(0.8, 0.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (skin === 'britain') {
+    // British WWI Mk I Brodie Steel Helmet (wide shallow saucer brim)
+    ctx.fillStyle = pal.helmet;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.3;
+
+    // Shallow dome
+    ctx.beginPath();
+    ctx.ellipse(0, -1.6, 5.0, 3.6, 0, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Metallic highlight on dome
+    ctx.fillStyle = '#877F5D';
+    ctx.beginPath();
+    ctx.ellipse(-1.2, -3.2, 2.1, 0.9, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Iconic wide flared Brodie rim
+    ctx.fillStyle = pal.helmetRim;
+    ctx.beginPath();
+    ctx.ellipse(0.3, -1.1, 7.6, 1.55, 0.04, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Leather chinstrap
+    ctx.strokeStyle = '#3B2B1E';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(-2.2, 0.2);
+    ctx.lineTo(-1.1, 4.2);
+    ctx.stroke();
+  } else if (skin === 'germany') {
     // Central Powers: German black boiled-leather Pickelhaube with prominent brass spike
     ctx.fillStyle = pal.helmet;
     ctx.strokeStyle = OUTLINE;
@@ -251,7 +494,8 @@ function drawSoldierSprite(
   pal: TeamPalette,
   state: UnitState,
   animTime: number,
-  bayonetCharging = false
+  bayonetCharging = false,
+  skin: UnitSkin = 'germany'
 ) {
   // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.34)';
@@ -381,7 +625,24 @@ function drawSoldierSprite(
   // Coat highlight, collar piping & leather belt
   ctx.fillStyle = pal.coatLight;
   ctx.fillRect(-1, -7.5, 3.2, 11);
-  if (team === 'red') {
+  if (skin === 'bulgaria') {
+    // Bulgarian emerald-green collar tabs + gold buttons + mini Coat of Arms patch
+    ctx.fillStyle = pal.stripe;
+    ctx.fillRect(-3.6, -8.3, 7.2, 1.6);
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(0.6, -5.8, 1.3, 1.3);
+    ctx.fillRect(0.6, -3.4, 1.3, 1.3);
+    drawBulgarianCoatOfArms(ctx, -2.2, -3.8, 3.4);
+  } else if (skin === 'britain') {
+    // British khaki lapels + brass buttons + mini Union Jack shoulder flash
+    ctx.fillStyle = '#5B5035';
+    ctx.fillRect(-3.4, -8.3, 2.2, 1.5);
+    ctx.fillRect(1.6, -8.3, 2.2, 1.5);
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(0.6, -5.8, 1.3, 1.3);
+    ctx.fillRect(0.6, -3.4, 1.3, 1.3);
+    drawUnionJack(ctx, -2.1, -4.4, 4.4, 2.8);
+  } else if (team === 'red') {
     // Subtle German brass uniform buttons & red collar piping on black coat
     ctx.fillStyle = '#C93636';
     ctx.fillRect(-3.6, -8.3, 7.2, 1.5);
@@ -400,7 +661,7 @@ function drawSoldierSprite(
   ctx.fillRect(0.8, -0.6, 2.2, 2.4);
 
   // Head & Helmet
-  drawHelmet(ctx, 0.5, -12.5, team, pal, isRetreat ? -0.15 : 0);
+  drawHelmet(ctx, 0.5, -12.5, team, pal, isRetreat ? -0.15 : 0, skin);
 
   // Rifle + Arms by state
   ctx.save();
@@ -559,7 +820,8 @@ function drawMachineGunnerSprite(
   team: Team,
   pal: TeamPalette,
   state: UnitState,
-  animTime: number
+  animTime: number,
+  skin: UnitSkin = 'germany'
 ) {
   // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.36)';
@@ -632,7 +894,7 @@ function drawMachineGunnerSprite(
     ctx.fill();
     ctx.stroke();
 
-    drawHelmet(ctx, 1, -12, team, pal, 0.1);
+    drawHelmet(ctx, 1, -12, team, pal, 0.1, skin);
 
     // Lugging water-cooled Vickers/Maxim gun barrel + folded tripod legs
     ctx.save();
@@ -706,7 +968,7 @@ function drawMachineGunnerSprite(
     ctx.lineTo(9.5, -2.5);
     ctx.stroke();
 
-    drawHelmet(ctx, 0.5, -9.8, team, pal, 0.08);
+    drawHelmet(ctx, 0.5, -9.8, team, pal, 0.08, skin);
     ctx.restore();
 
     // Heavy Tripod
@@ -750,10 +1012,20 @@ function drawMachineGunnerSprite(
     ctx.lineWidth = 1.4;
     ctx.fillRect(-1, -4.5, 9.5, 6);
     ctx.strokeRect(-1, -4.5, 9.5, 6);
-    // Armored miniature gun shield with team trim
+    // Armored miniature gun shield with team trim / emblem
     ctx.fillStyle = pal.coat;
     ctx.fillRect(6.5, -7.2, 2.8, 9.5);
     ctx.strokeRect(6.5, -7.2, 2.8, 9.5);
+    if (skin === 'bulgaria') {
+      ctx.fillStyle = '#F2EFE6';
+      ctx.fillRect(6.7, -6.6, 2.4, 2.5);
+      ctx.fillStyle = '#1E824C';
+      ctx.fillRect(6.7, -4.1, 2.4, 2.5);
+      ctx.fillStyle = '#C93636';
+      ctx.fillRect(6.7, -1.6, 2.4, 2.5);
+    } else if (skin === 'britain') {
+      drawUnionJack(ctx, 7.9, -2.5, 4.6, 3.4);
+    }
     // Water-cooled corrugated jacket
     ctx.fillStyle = '#A88A48';
     ctx.fillRect(9.2, -3.6, 11.5, 4.4);
@@ -785,12 +1057,15 @@ function drawArtillerySprite(
   team: Team,
   pal: TeamPalette,
   state: UnitState,
-  animTime: number
+  animTime: number,
+  skin: UnitSkin = 'germany'
 ) {
+  const isHeavyBulgaria = skin === 'bulgaria';
+
   // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.38)';
   ctx.beginPath();
-  ctx.ellipse(0, 15.5, 21, 5.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 15.5, isHeavyBulgaria ? 23 : 21, 5.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
   const isRetreat = state === 'retreating';
@@ -855,7 +1130,7 @@ function drawArtillerySprite(
   ctx.lineTo(isAttack ? 8 : 9, isAttack ? -6 : 1);
   ctx.stroke();
 
-  drawHelmet(ctx, 0, -10.5, team, pal, 0);
+  drawHelmet(ctx, 0, -10.5, team, pal, 0, skin);
   ctx.restore();
   ctx.restore();
 
@@ -869,97 +1144,143 @@ function drawArtillerySprite(
   ctx.beginPath();
   ctx.moveTo(2, 3);
   ctx.lineTo(-16, 12.5 - carriageLift * 0.6);
-  ctx.lineTo(-18, 9.5 - carriageLift * 0.6);
+  ctx.lineTo(-18, isHeavyBulgaria ? 8.2 - carriageLift * 0.6 : 9.5 - carriageLift * 0.6);
   ctx.lineTo(-1, 0);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
+  if (isHeavyBulgaria) {
+    // Heavy rear spade anchor block on Bulgarian siege carriage
+    ctx.fillStyle = '#2B2C27';
+    ctx.fillRect(-19.5, 9.5 - carriageLift * 0.6, 5.2, 4.2);
+    ctx.strokeRect(-19.5, 9.5 - carriageLift * 0.6, 5.2, 4.2);
+  }
+
   // Cannon breech + long elevated barrel
   ctx.save();
   ctx.translate(2, -2);
-  ctx.rotate(isRetreat ? -0.34 : -0.2); // Field gun angled for arcing lob
+  ctx.rotate(isRetreat ? -0.34 : isHeavyBulgaria ? -0.24 : -0.2);
   ctx.translate(barrelRecoil, 0);
 
   // Recoil recuperator cylinder under barrel
-  ctx.fillStyle = '#4B4F52';
+  ctx.fillStyle = isHeavyBulgaria ? '#3B3D36' : '#4B4F52';
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.3;
-  ctx.fillRect(-5, 0.5, 16, 3.2);
-  ctx.strokeRect(-5, 0.5, 16, 3.2);
+  if (isHeavyBulgaria) {
+    // Beefier heavy siege hydraulic recoil cradle
+    ctx.fillRect(-7.5, 0.8, 19.5, 4.6);
+    ctx.strokeRect(-7.5, 0.8, 19.5, 4.6);
+  } else {
+    ctx.fillRect(-5, 0.5, 16, 3.2);
+    ctx.strokeRect(-5, 0.5, 16, 3.2);
+  }
 
   // Main iron gun barrel
-  ctx.fillStyle = '#32363A';
+  ctx.fillStyle = isHeavyBulgaria ? '#2A2D28' : '#32363A';
   ctx.beginPath();
-  ctx.moveTo(-7, -3.8);
-  ctx.lineTo(23, -2.5);
-  ctx.lineTo(23, 1.5);
-  ctx.lineTo(-7, 2.2);
+  if (isHeavyBulgaria) {
+    // Heavier large-bore siege howitzer barrel & reinforced breech block
+    ctx.moveTo(-9, -5.2);
+    ctx.lineTo(4, -4.6);
+    ctx.lineTo(24.5, -3.4);
+    ctx.lineTo(24.5, 2.2);
+    ctx.lineTo(4, 3.0);
+    ctx.lineTo(-9, 3.6);
+  } else {
+    ctx.moveTo(-7, -3.8);
+    ctx.lineTo(23, -2.5);
+    ctx.lineTo(23, 1.5);
+    ctx.lineTo(-7, 2.2);
+  }
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
   // Highlight stripe along barrel
   ctx.fillStyle = '#6A7178';
-  ctx.fillRect(-5, -2.5, 25, 1.2);
+  ctx.fillRect(isHeavyBulgaria ? -7 : -5, isHeavyBulgaria ? -3.6 : -2.5, isHeavyBulgaria ? 28 : 25, 1.3);
 
-  // Muzzle band
+  // Muzzle band (flanged heavy muzzle ring on Bulgaria)
   ctx.fillStyle = pal.accent;
-  ctx.fillRect(20.5, -2.9, 2.8, 4.8);
-  ctx.strokeRect(20.5, -2.9, 2.8, 4.8);
+  if (isHeavyBulgaria) {
+    ctx.fillRect(21.5, -4.1, 3.6, 7.0);
+    ctx.strokeRect(21.5, -4.1, 3.6, 7.0);
+  } else {
+    ctx.fillRect(20.5, -2.9, 2.8, 4.8);
+    ctx.strokeRect(20.5, -2.9, 2.8, 4.8);
+  }
 
   if (isAttack) {
-    drawMuzzleFlash(ctx, 24.5, -0.5, 12.5, animTime);
-    // Billowing white-grey cordite ring
+    drawMuzzleFlash(ctx, isHeavyBulgaria ? 26.2 : 24.5, -0.5, isHeavyBulgaria ? 14.5 : 12.5, animTime);
     ctx.fillStyle = 'rgba(225, 222, 212, 0.55)';
     ctx.beginPath();
-    ctx.arc(28, -1, 5.5 + Math.abs(Math.sin(animTime * 16)) * 3, 0, Math.PI * 2);
+    ctx.arc(isHeavyBulgaria ? 30 : 28, -1, 5.5 + Math.abs(Math.sin(animTime * 16)) * 3, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
 
-  // Armored Gun Shield with Team Color Bar
+  // Armored Gun Shield with Team Color Bar / Heavy Shield & Coat of Arms
   ctx.fillStyle = pal.hull;
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(4, -12.5);
-  ctx.lineTo(8.5, -12.5);
-  ctx.lineTo(10, 6);
-  ctx.lineTo(3.5, 6);
+  if (isHeavyBulgaria) {
+    // Heavier twin-angled fortress/siege gun shield
+    ctx.moveTo(2.5, -14.2);
+    ctx.lineTo(9.8, -13.2);
+    ctx.lineTo(11.6, 6.8);
+    ctx.lineTo(2.5, 6.8);
+  } else {
+    ctx.moveTo(4, -12.5);
+    ctx.lineTo(8.5, -12.5);
+    ctx.lineTo(10, 6);
+    ctx.lineTo(3.5, 6);
+  }
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = pal.stripe;
-  ctx.fillRect(5.2, -9.5, 2.8, 12.5);
+  if (isHeavyBulgaria) {
+    ctx.fillStyle = pal.stripe;
+    ctx.fillRect(4.0, -11.8, 5.4, 2.2);
+    drawBulgarianCoatOfArms(ctx, 6.8, -2.6, 5.8);
+  } else if (skin === 'britain') {
+    ctx.fillStyle = pal.stripe;
+    ctx.fillRect(5.2, -9.5, 2.8, 12.5);
+    drawUnionJack(ctx, 6.8, -3.5, 6.8, 4.6);
+  } else {
+    ctx.fillStyle = pal.stripe;
+    ctx.fillRect(5.2, -9.5, 2.8, 12.5);
+  }
 
-  // Large Spoked Wooden Field Wheel
+  // Large Spoked Field Wheel (reinforced heavy steel wheel for Bulgaria)
   ctx.save();
   ctx.translate(2, 6);
   ctx.rotate(wheelAngle);
+  const wheelRadius = isHeavyBulgaria ? 10.6 : 9.5;
 
   // Outer iron tire & wooden rim
   ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 4.2;
+  ctx.lineWidth = isHeavyBulgaria ? 5.0 : 4.2;
   ctx.beginPath();
-  ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+  ctx.arc(0, 0, wheelRadius, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.strokeStyle = '#6F4C2B';
-  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = isHeavyBulgaria ? '#49473E' : '#6F4C2B';
+  ctx.lineWidth = isHeavyBulgaria ? 2.8 : 2.2;
   ctx.beginPath();
-  ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+  ctx.arc(0, 0, wheelRadius, 0, Math.PI * 2);
   ctx.stroke();
 
-  // 8 wooden spokes
-  ctx.strokeStyle = '#5C3C20';
-  ctx.lineWidth = 1.4;
+  // 8 spokes
+  ctx.strokeStyle = isHeavyBulgaria ? '#3B3A32' : '#5C3C20';
+  ctx.lineWidth = isHeavyBulgaria ? 1.8 : 1.4;
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4;
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.lineTo(Math.cos(a) * 8.6, Math.sin(a) * 8.6);
+    ctx.lineTo(Math.cos(a) * (wheelRadius - 1), Math.sin(a) * (wheelRadius - 1));
     ctx.stroke();
   }
 
@@ -968,7 +1289,7 @@ function drawArtillerySprite(
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
+  ctx.arc(0, 0, isHeavyBulgaria ? 3.4 : 2.8, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
@@ -981,7 +1302,8 @@ function drawEarlyTankSprite(
   team: Team,
   pal: TeamPalette,
   state: UnitState,
-  animTime: number
+  animTime: number,
+  skin: UnitSkin = 'germany'
 ) {
   // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.42)';
@@ -1102,7 +1424,23 @@ function drawEarlyTankSprite(
   ctx.fill();
 
   // Authentic WWI painted national identification bands at nose
-  if (team === 'red') {
+  if (skin === 'bulgaria') {
+    // Bulgarian White - Green - Red tricolore stripes
+    ctx.fillStyle = '#EFECE4';
+    ctx.fillRect(9.5, -5.8, 3.0, 14.5);
+    ctx.fillStyle = '#1E824C';
+    ctx.fillRect(12.5, -4.4, 2.6, 13);
+    ctx.fillStyle = '#C93636';
+    ctx.fillRect(15.1, -3.1, 2.6, 11.2);
+  } else if (skin === 'britain') {
+    // British WWI Mark IV tank Red - White - Red nose identification stripes
+    ctx.fillStyle = '#D62828';
+    ctx.fillRect(9.5, -5.8, 3.0, 14.5);
+    ctx.fillStyle = '#EFECE4';
+    ctx.fillRect(12.5, -4.4, 2.6, 13);
+    ctx.fillStyle = '#D62828';
+    ctx.fillRect(15.1, -3.1, 2.6, 11.2);
+  } else if (team === 'red') {
     // Imperial German Black - White - Red stripes
     ctx.fillStyle = '#15171B';
     ctx.fillRect(9.5, -5.8, 3.0, 14.5);
@@ -1138,8 +1476,12 @@ function drawEarlyTankSprite(
   ctx.fill();
   ctx.stroke();
 
-  // National emblem on sponson (German Iron Cross vs French Tricolore Roundel)
-  if (team === 'red') {
+  // National emblem on sponson
+  if (skin === 'bulgaria') {
+    drawBulgarianCoatOfArms(ctx, -0.5, 1.0, 6.4);
+  } else if (skin === 'britain') {
+    drawUnionJack(ctx, -0.5, 0.8, 8.2, 5.4);
+  } else if (team === 'red') {
     ctx.fillStyle = '#EFECE4';
     ctx.fillRect(-3.6, -2.2, 6.2, 6.2);
     ctx.fillStyle = '#14161A';
@@ -1191,7 +1533,8 @@ function drawBicycleSprite(
   team: Team,
   pal: TeamPalette,
   state: UnitState,
-  animTime: number
+  animTime: number,
+  skin: UnitSkin = 'france'
 ) {
   // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.36)';
@@ -1390,8 +1733,13 @@ function drawBicycleSprite(
   ctx.lineWidth = 1.9;
   ctx.stroke();
 
-  // Head + French Red Képi Cap
-  drawHelmet(ctx, 0.8, -13.2, team, pal, isRetreat ? -0.18 : -0.1);
+  // Small British Union Jack pennant on handlebars when Britain skin is equipped
+  if (skin === 'britain') {
+    drawUnionJack(ctx, 8.8, -5.2, 5.4, 3.6);
+  }
+
+  // Head + Cap/Helmet
+  drawHelmet(ctx, 0.8, -13.2, team, pal, isRetreat ? -0.18 : -0.1, skin);
 
   // Right arm + WWI Pistol
   ctx.save();
@@ -1508,7 +1856,8 @@ function drawStahlhelm(
   x: number,
   y: number,
   pal: TeamPalette,
-  tilt = 0
+  tilt = 0,
+  skin: UnitSkin = 'germany'
 ) {
   ctx.save();
   ctx.translate(x, y);
@@ -1523,8 +1872,8 @@ function drawStahlhelm(
   ctx.fill();
   ctx.stroke();
 
-  // M1916 German Stahlhelm (distinctive flared steel neck guard & visor)
-  ctx.fillStyle = '#25292E';
+  // M1916 Steel Helmet (olive-feldgrau with Bulgarian shield decal on Bulgaria skin)
+  ctx.fillStyle = skin === 'bulgaria' ? '#464536' : '#25292E';
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.3;
   ctx.beginPath();
@@ -1539,16 +1888,26 @@ function drawStahlhelm(
   ctx.stroke();
 
   // Metallic steel highlight along crown
-  ctx.fillStyle = '#4B525C';
+  ctx.fillStyle = skin === 'bulgaria' ? '#67644E' : '#4B525C';
   ctx.beginPath();
   ctx.ellipse(-1.1, -3.7, 2.5, 1.1, -0.25, 0, Math.PI * 2);
   ctx.fill();
 
-  // Chin strap / side vent lug
-  ctx.fillStyle = '#D9B04A';
-  ctx.beginPath();
-  ctx.arc(-1.8, -0.7, 0.85, 0, Math.PI * 2);
-  ctx.fill();
+  if (skin === 'bulgaria') {
+    // Bulgarian white-green-red helmet shield decal
+    ctx.fillStyle = '#F2EFE6';
+    ctx.fillRect(-2.6, -1.5, 2.2, 0.8);
+    ctx.fillStyle = '#1E824C';
+    ctx.fillRect(-2.6, -0.7, 2.2, 0.8);
+    ctx.fillStyle = '#C93636';
+    ctx.fillRect(-2.6, 0.1, 2.2, 0.8);
+  } else {
+    // Chin strap / side vent lug
+    ctx.fillStyle = '#D9B04A';
+    ctx.beginPath();
+    ctx.arc(-1.8, -0.7, 0.85, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   ctx.restore();
 }
@@ -1582,7 +1941,8 @@ function drawStormtrooperSprite(
   ctx: CanvasRenderingContext2D,
   pal: TeamPalette,
   state: UnitState,
-  animTime: number
+  animTime: number,
+  skin: UnitSkin = 'germany'
 ) {
   // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.36)';
@@ -1705,9 +2065,13 @@ function drawStormtrooperSprite(
   ctx.lineWidth = 1;
   ctx.strokeRect(-3.8, -6.8, 7.6, 5.2);
 
-  // Red stormtrooper assault insignia stripe on collar & shoulder
-  ctx.fillStyle = '#DC2626';
+  // Assault insignia stripe on collar & shoulder
+  ctx.fillStyle = skin === 'bulgaria' ? pal.stripe : '#DC2626';
   ctx.fillRect(-3.8, -8.3, 7.6, 1.6);
+
+  if (skin === 'bulgaria') {
+    drawBulgarianCoatOfArms(ctx, -1.6, -4.2, 3.6);
+  }
 
   // Leather belt + spare stick grenade tucked at waist
   ctx.fillStyle = '#3B2B1E';
@@ -1717,7 +2081,7 @@ function drawStormtrooperSprite(
   drawStickGrenade(ctx, -3.4, 0.2, 1.15);
 
   // Head & M1916 Stahlhelm
-  drawStahlhelm(ctx, 0.5, -12.5, pal, isRetreat ? -0.15 : 0);
+  drawStahlhelm(ctx, 0.5, -12.5, pal, isRetreat ? -0.15 : 0, skin);
 
   // Weapon & Grenade Throwing Arms
   ctx.save();
@@ -1835,7 +2199,8 @@ function drawCavalrySprite(
   team: Team,
   pal: TeamPalette,
   state: UnitState,
-  animTime: number
+  animTime: number,
+  skin: UnitSkin = 'germany'
 ) {
   // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.38)';
@@ -1948,6 +2313,12 @@ function drawCavalrySprite(
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+
+  if (skin === 'bulgaria') {
+    drawBulgarianCoatOfArms(ctx, -1.8, -1.6, 4.4);
+  } else if (skin === 'britain') {
+    drawUnionJack(ctx, -1.8, -1.4, 5.8, 3.8);
+  }
 
   ctx.fillStyle = '#3B2314';
   ctx.beginPath();
@@ -2084,8 +2455,8 @@ function drawCavalrySprite(
   ctx.fillStyle = pal.accent;
   ctx.fillRect(0.6, -1.7, 1.8, 2);
 
-  // Head & Helmet (German Pickelhaube or French Képi)
-  drawHelmet(ctx, 0.5, -13.2, team, pal, isRetreat ? -0.15 : 0);
+  // Head & Helmet / Military Cap
+  drawHelmet(ctx, 0.5, -13.2, team, pal, isRetreat ? -0.15 : 0, skin);
 
   // Rider Sword Arm & Gleaming Cavalry Saber
   const slashPhase = isAttack ? Math.sin(animTime * 19) : 0;
@@ -2201,7 +2572,8 @@ function drawZeppelinSprite(
   ctx: CanvasRenderingContext2D,
   pal: TeamPalette,
   state: UnitState,
-  animTime: number
+  animTime: number,
+  skin: UnitSkin = 'germany'
 ) {
   const isRetreat = state === 'retreating';
   const isMoving = state === 'moving';
@@ -2408,15 +2780,20 @@ function drawZeppelinSprite(
   ctx.fill();
   ctx.stroke();
 
-  // Imperial German Iron Cross (Eisernes Kreuz) hull insignia
-  ctx.save();
-  ctx.translate(4.5, -0.5);
-  ctx.fillStyle = '#ECEAE3';
-  ctx.fillRect(-3.8, -3.8, 7.6, 7.6);
-  ctx.fillStyle = '#141619';
-  ctx.fillRect(-1.2, -3.3, 2.4, 6.6);
-  ctx.fillRect(-3.3, -1.2, 6.6, 2.4);
-  ctx.restore();
+  // National hull insignia
+  if (skin === 'bulgaria') {
+    drawBulgarianCoatOfArms(ctx, 4.5, 0.2, 7.6);
+  } else {
+    // Imperial German Iron Cross (Eisernes Kreuz) hull insignia
+    ctx.save();
+    ctx.translate(4.5, -0.5);
+    ctx.fillStyle = '#ECEAE3';
+    ctx.fillRect(-3.8, -3.8, 7.6, 7.6);
+    ctx.fillStyle = '#141619';
+    ctx.fillRect(-1.2, -3.3, 2.4, 6.6);
+    ctx.fillRect(-3.3, -1.2, 6.6, 2.4);
+    ctx.restore();
+  }
 
   ctx.restore();
 }
@@ -2426,7 +2803,8 @@ function drawBiplaneSprite(
   team: Team,
   pal: TeamPalette,
   state: UnitState,
-  animTime: number
+  animTime: number,
+  skin: UnitSkin = 'germany'
 ) {
   const isRetreat = state === 'retreating';
   const isMoving = state === 'moving';
@@ -2478,13 +2856,48 @@ function drawBiplaneSprite(
   ctx.translate(0, hoverY);
   ctx.rotate(pitch);
 
-  const fuselageColor = team === 'red' ? '#B92E2E' : pal.coat;
-  const fuselageDark = team === 'red' ? '#7D1B1B' : pal.coatDark;
-  const wingTopColor = team === 'red' ? '#D63B3B' : '#DFCFA4';
-  const wingBottomColor = team === 'red' ? '#9C2525' : '#C4B182';
+  const fuselageColor =
+    skin === 'bulgaria'
+      ? '#544E39'
+      : skin === 'britain'
+      ? pal.coat
+      : team === 'red'
+      ? '#B92E2E'
+      : pal.coat;
+  const fuselageDark =
+    skin === 'bulgaria'
+      ? '#363223'
+      : skin === 'britain'
+      ? pal.coatDark
+      : team === 'red'
+      ? '#7D1B1B'
+      : pal.coatDark;
+  const wingTopColor =
+    skin === 'bulgaria'
+      ? '#1E7A48'
+      : skin === 'britain'
+      ? '#8F8055'
+      : team === 'red'
+      ? '#D63B3B'
+      : '#DFCFA4';
+  const wingBottomColor =
+    skin === 'bulgaria'
+      ? '#145834'
+      : skin === 'britain'
+      ? '#6D613F'
+      : team === 'red'
+      ? '#9C2525'
+      : '#C4B182';
 
   // Tail fin & rudder
-  ctx.fillStyle = team === 'red' ? '#EFECE4' : '#2B66BD';
+  ctx.fillStyle =
+    skin === 'bulgaria'
+      ? '#F2EFE6'
+      : skin === 'britain'
+      ? '#183B8A'
+      : team === 'red'
+      ? '#EFECE4'
+      : '#2B66BD';
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.2;
   ctx.beginPath();
@@ -2496,7 +2909,16 @@ function drawBiplaneSprite(
   ctx.fill();
   ctx.stroke();
 
-  if (team === 'red') {
+  if (skin === 'bulgaria') {
+    // Bulgarian white-green-red rudder stripes
+    ctx.fillStyle = '#1E824C';
+    ctx.fillRect(-16.6, -7.6, 1.8, 5.6);
+    ctx.fillStyle = '#C93636';
+    ctx.fillRect(-14.8, -7.3, 1.8, 5.4);
+  } else if (skin === 'britain') {
+    // British Union Jack tail fin marking
+    drawUnionJack(ctx, -16.0, -4.8, 6.2, 4.4);
+  } else if (team === 'red') {
     // Black rudder cross bar
     ctx.fillStyle = '#181A1E';
     ctx.fillRect(-17.4, -7.4, 1.8, 5.0);
@@ -2568,8 +2990,12 @@ function drawBiplaneSprite(
   ctx.closePath();
   ctx.fill();
 
-  // Fuselage side roundel / Iron Cross insignia
-  if (team === 'red') {
+  // Fuselage side national insignia
+  if (skin === 'bulgaria') {
+    drawBulgarianCoatOfArms(ctx, -5.2, 0.2, 4.6);
+  } else if (skin === 'britain') {
+    drawUnionJack(ctx, -5.2, 0.0, 5.8, 3.8);
+  } else if (team === 'red') {
     ctx.fillStyle = '#ECEAE3';
     ctx.fillRect(-7.5, -1.9, 4.6, 3.8);
     ctx.fillStyle = '#15171A';
@@ -2635,7 +3061,14 @@ function drawBiplaneSprite(
   ctx.stroke();
 
   // Upper wing trim stripe
-  ctx.fillStyle = team === 'red' ? '#EFECE4' : '#3B82F6';
+  ctx.fillStyle =
+    skin === 'bulgaria'
+      ? pal.accent
+      : skin === 'britain'
+      ? '#D62828'
+      : team === 'red'
+      ? '#EFECE4'
+      : '#3B82F6';
   ctx.fillRect(1.5, -9.4, 3.0, 2.8);
 
   // Nose cowling
@@ -2679,39 +3112,41 @@ export function drawUnitSprite(
   animTime: number,
   facing: 1 | -1,
   scale = 1,
-  bayonetCharging = false
+  bayonetCharging = false,
+  skin?: UnitSkin
 ) {
-  const pal = PALETTES[team];
+  const resolvedSkin = resolveSkin(team, skin);
+  const pal = SKIN_PALETTES[resolvedSkin];
   ctx.save();
   ctx.scale(facing * scale, scale);
 
   switch (type) {
     case 'soldier':
-      drawSoldierSprite(ctx, team, pal, state, animTime, bayonetCharging);
+      drawSoldierSprite(ctx, team, pal, state, animTime, bayonetCharging, resolvedSkin);
       break;
     case 'machinegunner':
-      drawMachineGunnerSprite(ctx, team, pal, state, animTime);
+      drawMachineGunnerSprite(ctx, team, pal, state, animTime, resolvedSkin);
       break;
     case 'artillery':
-      drawArtillerySprite(ctx, team, pal, state, animTime);
+      drawArtillerySprite(ctx, team, pal, state, animTime, resolvedSkin);
       break;
     case 'tank':
-      drawEarlyTankSprite(ctx, team, pal, state, animTime);
+      drawEarlyTankSprite(ctx, team, pal, state, animTime, resolvedSkin);
       break;
     case 'bicycle':
-      drawBicycleSprite(ctx, team, pal, state, animTime);
+      drawBicycleSprite(ctx, team, pal, state, animTime, resolvedSkin);
       break;
     case 'stormtrooper':
-      drawStormtrooperSprite(ctx, pal, state, animTime);
+      drawStormtrooperSprite(ctx, pal, state, animTime, resolvedSkin);
       break;
     case 'cavalry':
-      drawCavalrySprite(ctx, team, pal, state, animTime);
+      drawCavalrySprite(ctx, team, pal, state, animTime, resolvedSkin);
       break;
     case 'zeppelin':
-      drawZeppelinSprite(ctx, pal, state, animTime);
+      drawZeppelinSprite(ctx, pal, state, animTime, resolvedSkin);
       break;
     case 'biplane':
-      drawBiplaneSprite(ctx, team, pal, state, animTime);
+      drawBiplaneSprite(ctx, team, pal, state, animTime, resolvedSkin);
       break;
   }
 

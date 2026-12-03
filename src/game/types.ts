@@ -1,5 +1,19 @@
 export type Team = 'red' | 'blue';
 
+export type CentralSkin = 'germany' | 'bulgaria';
+export type EntenteSkin = 'france' | 'britain';
+export type UnitSkin = CentralSkin | EntenteSkin;
+
+export interface TeamSkins {
+  red: CentralSkin;
+  blue: EntenteSkin;
+}
+
+export const DEFAULT_SKINS: TeamSkins = {
+  red: 'germany',
+  blue: 'france',
+};
+
 export type UnitType =
   | 'soldier'
   | 'machinegunner'

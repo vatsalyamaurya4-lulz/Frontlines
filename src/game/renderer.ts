@@ -6,6 +6,7 @@ import {
   MAP_HEIGHT,
   MAP_WIDTH,
   Team,
+  TeamSkins,
   UNIT_SPECS,
   UnitEntity,
   UnitType,
@@ -20,6 +21,7 @@ export interface RenderOptions {
   placementTeamMode: 'auto' | Team;
   terrainImage?: HTMLImageElement | null;
   globalTime: number;
+  skins?: TeamSkins;
 }
 
 // Deterministic grass blades cached once so plain grass stays crisp at 60fps
@@ -421,7 +423,9 @@ export function renderBattlefield(
         'idle',
         opts.globalTime,
         previewTeam === 'red' ? 1 : -1,
-        spec.spriteScale
+        spec.spriteScale,
+        false,
+        opts.skins?.[previewTeam]
       );
       ctx.restore();
 
@@ -508,7 +512,8 @@ export function renderBattlefield(
       u.animTime,
       u.facing,
       spec.spriteScale,
-      u.bayonetCharging
+      u.bayonetCharging,
+      opts.skins?.[u.team]
     );
 
     // Crisp hit flash feedback

@@ -3,6 +3,7 @@ import { CloseIcon } from './Icons';
 import {
   MAP_WIDTH,
   Team,
+  TeamSkins,
   UNIT_ORDER,
   UNIT_SPECS,
   UnitState,
@@ -12,6 +13,7 @@ import { UnitSpriteCanvas } from './UnitSpriteCanvas';
 interface SpriteGuideModalProps {
   open: boolean;
   onClose: () => void;
+  skins?: TeamSkins;
 }
 
 const STATES: Array<{ key: UnitState; label: string; desc: string }> = [
@@ -21,7 +23,7 @@ const STATES: Array<{ key: UnitState; label: string; desc: string }> = [
   { key: 'retreating', label: 'Retreating', desc: 'Falls back to rear & heals 5 HP/s' },
 ];
 
-export function SpriteGuideModal({ open, onClose }: SpriteGuideModalProps) {
+export function SpriteGuideModal({ open, onClose, skins }: SpriteGuideModalProps) {
   const [team, setTeam] = useState<Team>('red');
 
   if (!open) return null;
@@ -153,6 +155,7 @@ export function SpriteGuideModal({ open, onClose }: SpriteGuideModalProps) {
                       <UnitSpriteCanvas
                         type={unitType}
                         team={spriteTeam}
+                        skin={skins?.[spriteTeam]}
                         state={st.key}
                         width={96}
                         height={62}

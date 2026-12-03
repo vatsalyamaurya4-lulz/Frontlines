@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { drawUnitSprite } from '../game/sprites';
-import { Team, UnitState, UnitType } from '../game/types';
+import { Team, UnitSkin, UnitState, UnitType } from '../game/types';
 
 interface UnitSpriteCanvasProps {
   type: UnitType;
   team: Team;
   state: UnitState;
+  skin?: UnitSkin;
   width?: number;
   height?: number;
   scale?: number;
@@ -16,6 +17,7 @@ export function UnitSpriteCanvas({
   type,
   team,
   state,
+  skin,
   width = 84,
   height = 64,
   scale = 1.2,
@@ -44,7 +46,7 @@ export function UnitSpriteCanvas({
 
         ctx.save();
         ctx.translate(width / 2, height / 2 + 4);
-        drawUnitSprite(ctx, type, team, state, animTime, 1, scale);
+        drawUnitSprite(ctx, type, team, state, animTime, 1, scale, false, skin);
         ctx.restore();
       }
 
@@ -53,7 +55,7 @@ export function UnitSpriteCanvas({
 
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, [type, team, state, width, height, scale]);
+  }, [type, team, state, skin, width, height, scale]);
 
   return (
     <canvas

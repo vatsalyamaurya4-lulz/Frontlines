@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { drawUnitSprite } from '../game/sprites';
-import { Team, UnitState, UnitType } from '../game/types';
+import { Team, TeamSkins, UnitState, UnitType } from '../game/types';
 import {
   ShoppingBagIcon,
   SwordsIcon,
@@ -13,6 +13,7 @@ interface TitleMenuProps {
   onShop: () => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
+  skins?: TeamSkins;
 }
 
 interface BackdropUnit {
@@ -46,8 +47,11 @@ export function TitleMenu({
   onShop,
   soundEnabled,
   onToggleSound,
+  skins,
 }: TitleMenuProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const skinsRef = useRef(skins);
+  skinsRef.current = skins;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -134,7 +138,9 @@ export function TitleMenu({
           unit.state,
           elapsed,
           unit.facing,
-          unit.scale
+          unit.scale,
+          false,
+          skinsRef.current?.[unit.team]
         );
         ctx.restore();
       }
