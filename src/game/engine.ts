@@ -25,7 +25,12 @@ function nextId(prefix: string): string {
 
 export function canUnitAttack(attacker: UnitType, target: UnitType): boolean {
   if (target === 'biplane') {
-    return attacker === 'machinegunner' || attacker === 'artillery';
+    return (
+      attacker === 'machinegunner' ||
+      attacker === 'artillery' ||
+      attacker === 'biplane' ||
+      attacker === 'zeppelin'
+    );
   }
   return true;
 }

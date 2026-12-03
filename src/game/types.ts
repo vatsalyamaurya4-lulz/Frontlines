@@ -240,7 +240,7 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     type: 'biplane',
     name: 'Biplane',
     shortName: 'Scout Plane',
-    role: 'Fast as Cavalry · 3-round MG strafe · 80 HP · Only shot by Machine Gunners & Artillery',
+    role: 'Fast as Cavalry · 3-round MG strafe · 80 HP · Hit by MGs, Artillery, Biplanes & Zeppelins',
     attack: 9,
     range: 250,
     health: 80,

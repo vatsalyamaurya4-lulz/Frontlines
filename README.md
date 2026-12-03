@@ -13,7 +13,7 @@ A 2D First World War tactical battle simulator built with React, TypeScript, HTM
   - **Stormtroopers (Stoßtruppen, Central Powers Exclusive)** — High-speed assault troops (bayonet-charge sprint speed) that throw a stick grenade and fire a 3-round burst for 60 total damage every 2 seconds.
   - **Cavalry (Saber Charger)** — Ultra-fast mounted shock troops charging 2× faster than Bicycle troops (`244` speed), dealing `50` melee sword damage every `1.5s` with `40` HP.
   - **Zeppelin (Airship, Central Powers Exclusive)** — Tank-speed flying bomber (`25` speed, `450` HP) that can be attacked by all enemy units, retreats to repair when low, and drops `60`-damage splash bombs at short range every `3s`.
-  - **Biplane (Scout Plane)** — Fast flying scout (`244` speed, `80` HP) with Machine Gunner strafing fire (`9×3` tracer bursts, `250` range) that can only be shot by Machine Gunners and Artillery.
+  - **Biplane (Scout Plane)** — Fast flying scout (`244` speed, `80` HP) with Machine Gunner strafing fire (`9×3` tracer bursts, `250` range) that can only be hit by Machine Gunners, Artillery, Biplanes, and Zeppelins.
 - **3 Historical Formation Presets**: *Somme Line*, *Tank Push*, and *Barrage Duel*, plus full custom click-and-drag deployment.
 - **Tactical Simulation Mechanics**:
   - Animated unit states (*Idle*, *Moving*, *Attacking*, *Retreating*).
