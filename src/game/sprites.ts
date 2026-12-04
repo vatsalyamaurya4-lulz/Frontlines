@@ -664,7 +664,8 @@ function drawSoldierSprite(
   state: UnitState,
   animTime: number,
   bayonetCharging = false,
-  skin: UnitSkin = 'germany'
+  skin: UnitSkin = 'germany',
+  reloadProgress = 0
 ) {
   // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.34)';
@@ -675,6 +676,7 @@ function drawSoldierSprite(
   const isRetreat = state === 'retreating';
   const isMoving = state === 'moving';
   const isAttack = state === 'attacking';
+  const isReload = state === 'reloading';
 
   if (isRetreat) {
     drawRetreatIndicator(ctx, animTime, -22);
@@ -716,7 +718,7 @@ function drawSoldierSprite(
       : state === 'idle'
       ? Math.sin(animTime * 2.8) * 0.6
       : 0;
-  const crouch = isAttack ? 2.5 : isRetreat ? 1.5 : bayonetCharging ? 1.8 : 0;
+  const crouch = isAttack ? 2.5 : isReload ? 1.4 : isRetreat ? 1.5 : bayonetCharging ? 1.8 : 0;
   const lean = isRetreat
     ? 0.24
     : bayonetCharging && isMoving
@@ -727,6 +729,8 @@ function drawSoldierSprite(
     ? 0.1
     : isAttack
     ? 0.08
+    : isReload
+    ? 0.07
     : 0;
   const bayonetThrust =
     bayonetCharging && isAttack
@@ -978,6 +982,46 @@ function drawSoldierSprite(
     ctx.arc(1, 0.6, 2.4, 0, Math.PI * 2);
     ctx.arc(7, 0.6, 2.1, 0, Math.PI * 2);
     ctx.fill();
+  } else if (isReload) {
+    // Bolt-action reload: tilt rifle slightly up, eject spent brass, rack bolt & press fresh brass clip
+    const p = reloadProgress;
+    const boltPull = Math.sin(Math.min(1, p * 1.15) * Math.PI);
+    ctx.translate(1.2, -3.6);
+    ctx.rotate(-0.42 + boltPull * 0.14);
+    ctx.fillStyle = '#6B4226';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-4.5, -1, 13, 2.7);
+    ctx.strokeRect(-4.5, -1, 13, 2.7);
+    ctx.fillStyle = '#2B2D30';
+    ctx.fillRect(8, -0.6, 9.5, 1.6);
+    ctx.fillStyle = '#C9CFD6';
+    ctx.fillRect(14, 0.8, 6.5, 1.1);
+
+    // Open bolt knob cycling backward then forward
+    const boltX = 3.2 - boltPull * 3.8;
+    ctx.fillStyle = '#B8C0C8';
+    ctx.fillRect(boltX, -2.0, 2.2, 1.3);
+
+    // Gleaming brass stripper clip / shell feeding when bolt is open
+    if (p > 0.18 && p < 0.78) {
+      const clipDrop = Math.max(0, 1 - Math.abs(p - 0.48) / 0.3) * 3.2;
+      ctx.fillStyle = '#EAB308';
+      ctx.fillRect(2.4, -4.4 + clipDrop, 1.8, 2.5);
+    }
+    // Ejected brass casing glint during initial bolt pull
+    if (p < 0.42) {
+      const c = p / 0.42;
+      ctx.fillStyle = `rgba(243, 205, 92, ${1 - c})`;
+      ctx.fillRect(3.2 - c * 4.5, -2.5 - Math.sin(c * Math.PI) * 6.5, 2.2, 1.1);
+    }
+
+    // Left hand holds forend steady; right hand works bolt
+    ctx.fillStyle = pal.coatDark;
+    ctx.beginPath();
+    ctx.arc(8.2, 0.7, 2.1, 0, Math.PI * 2);
+    ctx.arc(boltX + 0.8, -1.3, 2.2, 0, Math.PI * 2);
+    ctx.fill();
   } else {
     // Idle: rifle held diagonally across chest at ready
     ctx.translate(2, -3);
@@ -1007,7 +1051,8 @@ function drawMusketSoldierSprite(
   ctx: CanvasRenderingContext2D,
   team: Team,
   state: UnitState,
-  animTime: number
+  animTime: number,
+  reloadProgress = 0
 ) {
   // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.36)';
@@ -1018,6 +1063,7 @@ function drawMusketSoldierSprite(
   const isRetreat = state === 'retreating';
   const isMoving = state === 'moving';
   const isAttack = state === 'attacking';
+  const isReload = state === 'reloading';
 
   if (isRetreat) {
     drawRetreatIndicator(ctx, animTime, -26);
@@ -1042,9 +1088,11 @@ function drawMusketSoldierSprite(
       ? Math.abs(Math.sin(stridePhase)) * -2.0
       : state === 'idle'
       ? Math.sin(animTime * 2.4) * 0.5
+      : isReload
+      ? Math.sin(reloadProgress * Math.PI * 4) * 0.6
       : 0;
-  const crouch = isAttack ? 1.8 : isRetreat ? 1.5 : 0;
-  const lean = isRetreat ? 0.22 : isMoving ? 0.08 : isAttack ? 0.05 : 0;
+  const crouch = isAttack ? 1.8 : isReload ? 1.0 : isRetreat ? 1.5 : 0;
+  const lean = isRetreat ? 0.22 : isMoving ? 0.08 : isAttack ? 0.05 : isReload ? 0.06 : 0;
   const recoil = isAttack ? -Math.abs(Math.sin(animTime * 20)) * 2.2 : 0;
 
   // White breeches & black knee-high gaiters
@@ -1288,6 +1336,83 @@ function drawMusketSoldierSprite(
     ctx.arc(1, 0.6, 2.4, 0, Math.PI * 2);
     ctx.arc(8, 0.6, 2.1, 0, Math.PI * 2);
     ctx.fill();
+  } else if (isReload) {
+    // 1812 Muzzle-loading drill:
+    // 0.00-0.28: Set musket butt down near upright & pour paper powder cartridge
+    // 0.28-0.78: Pump gleaming steel ramrod down the upright barrel twice
+    // 0.78-1.00: Prime flintlock pan & raise musket back toward shoulder
+    const p = reloadProgress;
+    const tilt =
+      p < 0.14
+        ? -0.78 - (p / 0.14) * 0.66
+        : p > 0.84
+        ? -1.44 + ((p - 0.84) / 0.16) * 0.68
+        : -1.44;
+    ctx.translate(4.8, 3.2);
+    ctx.rotate(tilt);
+
+    // Long wooden stock & upright iron barrel
+    ctx.fillStyle = '#744424';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-3, -1.1, 16, 2.6);
+    ctx.strokeRect(-3, -1.1, 16, 2.6);
+    ctx.fillStyle = '#3B4048';
+    ctx.fillRect(10, -1.0, 12.5, 1.6);
+    ctx.fillStyle = '#E6B948';
+    ctx.fillRect(13.5, -1.1, 1.3, 2.2);
+    ctx.fillStyle = '#D7DEE6';
+    ctx.fillRect(19.5, 0.5, 6.2, 1.1);
+
+    // Stage 1: White paper powder cartridge pouring into muzzle
+    if (p >= 0.08 && p < 0.3) {
+      const pour = Math.sin(((p - 0.08) / 0.22) * Math.PI);
+      ctx.fillStyle = '#F5F2E8';
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 0.8;
+      ctx.fillRect(22.5, -3.5 - pour * 2, 3.8, 2.2);
+      ctx.strokeRect(22.5, -3.5 - pour * 2, 3.8, 2.2);
+      // Trickle of black powder grains into barrel
+      ctx.fillStyle = '#2B2B2D';
+      ctx.fillRect(22.2, -1.6, 1.2, 1.8);
+    }
+
+    // Stage 2: Steel ramrod plunging down into the barrel
+    let rightArmX = 11;
+    let rightArmY = -1.8;
+    if (p >= 0.28 && p <= 0.78) {
+      const ramCycle = (p - 0.28) / 0.5;
+      const plunge = Math.abs(Math.sin(ramCycle * Math.PI * 2));
+      const rodTip = 19.5 + plunge * 7.5;
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(rodTip - 8.5, -0.3);
+      ctx.lineTo(rodTip, -0.3);
+      ctx.stroke();
+      rightArmX = rodTip - 1.5;
+      rightArmY = -1.2;
+    } else if (p > 0.78) {
+      // Priming the flintlock pan
+      rightArmX = 5.5;
+      rightArmY = -2.2;
+      if (p < 0.92) {
+        ctx.fillStyle = '#FDE047';
+        ctx.beginPath();
+        ctx.arc(4.2, -1.8, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      rightArmX = 21.5;
+      rightArmY = -2.8;
+    }
+
+    // Hands: left supports upper stock, right pours/rams/primes
+    ctx.fillStyle = coatDark;
+    ctx.beginPath();
+    ctx.arc(10.5, 0.7, 2.2, 0, Math.PI * 2);
+    ctx.arc(rightArmX, rightArmY, 2.2, 0, Math.PI * 2);
+    ctx.fill();
   } else {
     // Idle: tall musket shouldered upright / ready across chest
     ctx.translate(2.5, -3.2);
@@ -1321,7 +1446,8 @@ function drawMachineGunnerSprite(
   pal: TeamPalette,
   state: UnitState,
   animTime: number,
-  skin: UnitSkin = 'germany'
+  skin: UnitSkin = 'germany',
+  reloadProgress = 0
 ) {
   // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.36)';
@@ -1332,6 +1458,7 @@ function drawMachineGunnerSprite(
   const isRetreat = state === 'retreating';
   const isMoving = state === 'moving';
   const isAttack = state === 'attacking';
+  const isReload = state === 'reloading';
 
   if (isRetreat) {
     drawRetreatIndicator(ctx, animTime, -21);
@@ -1427,11 +1554,12 @@ function drawMachineGunnerSprite(
     ctx.restore();
     ctx.restore();
   } else {
-    // IDLE or ATTACKING: Deployed on heavy steel tripod with ammo crate & gunner kneeling behind
+    // IDLE, ATTACKING, or RELOADING: Deployed on heavy steel tripod with ammo crate & gunner kneeling behind
     const vibe = isAttack ? Math.sin(animTime * 68) * 1.1 : 0;
-    const breath = !isAttack ? Math.sin(animTime * 2.5) * 0.5 : 0;
+    const breath = !isAttack && !isReload ? Math.sin(animTime * 2.5) * 0.5 : 0;
+    const reloadShift = isReload ? Math.sin(reloadProgress * Math.PI) : 0;
 
-    // Ammo crate behind tripod
+    // Ammo crate behind tripod (lid popped slightly during belt reload)
     ctx.fillStyle = '#4B553A';
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 1.3;
@@ -1442,7 +1570,7 @@ function drawMachineGunnerSprite(
 
     // Kneeling Gunner behind the gun
     ctx.save();
-    ctx.translate(-8.5 + vibe * 0.4, 2 + breath);
+    ctx.translate(-8.5 + vibe * 0.4 + reloadShift * 1.4, 2 + breath);
     // Kneeling legs
     ctx.fillStyle = pal.coatDark;
     ctx.strokeStyle = OUTLINE;
@@ -1450,25 +1578,25 @@ function drawMachineGunnerSprite(
     roundedRectPath(ctx, -5, 3, 10, 6.5, 2);
     ctx.fill();
     ctx.stroke();
-    // Torso leaned into spade grips
+    // Torso leaned forward over feed tray when reloading
     ctx.fillStyle = pal.coat;
     ctx.beginPath();
     ctx.moveTo(-4.5, -6.5);
-    ctx.lineTo(4.5, -5.5);
+    ctx.lineTo(4.5 + reloadShift * 1.1, -5.5);
     ctx.lineTo(5.5, 4.5);
     ctx.lineTo(-5.5, 4.5);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    // Arms gripping MG handles
+    // Arms gripping MG handles or feeding fresh belt & cranking handle
     ctx.strokeStyle = pal.coatLight;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(2, -3.5);
-    ctx.lineTo(9.5, -2.5);
+    ctx.lineTo(isReload ? 11.5 : 9.5, isReload ? -5.2 - reloadShift * 1.8 : -2.5);
     ctx.stroke();
 
-    drawHelmet(ctx, 0.5, -9.8, team, pal, 0.08, skin);
+    drawHelmet(ctx, 0.5 + reloadShift * 0.8, -9.8, team, pal, isReload ? 0.18 : 0.08, skin);
     ctx.restore();
 
     // Heavy Tripod
@@ -1493,13 +1621,14 @@ function drawMachineGunnerSprite(
     ctx.lineTo(14, 12.5);
     ctx.stroke();
 
-    // Brass ammo belt feeding into receiver
-    ctx.strokeStyle = '#D9B04A';
+    // Brass ammo belt feeding into receiver (lifts smoothly into tray during reload)
+    const beltLift = isReload ? Math.sin(reloadProgress * Math.PI) * 3.5 : 0;
+    ctx.strokeStyle = isReload ? '#F5CF5A' : '#D9B04A';
     ctx.lineWidth = 2.2;
     ctx.setLineDash([2, 1.5]);
     ctx.beginPath();
     ctx.moveTo(3, 5.5);
-    ctx.quadraticCurveTo(0, 1, 3.5, -0.5);
+    ctx.quadraticCurveTo(-0.5, 1 - beltLift, 3.5, -0.5 - beltLift * 0.5);
     ctx.stroke();
     ctx.setLineDash([]);
 
@@ -1512,6 +1641,21 @@ function drawMachineGunnerSprite(
     ctx.lineWidth = 1.4;
     ctx.fillRect(-1, -4.5, 9.5, 6);
     ctx.strokeRect(-1, -4.5, 9.5, 6);
+
+    // Pop-open top feed tray cover during reload!
+    if (isReload) {
+      const openAngle = -reloadShift * 0.95;
+      ctx.save();
+      ctx.translate(6.2, -4.5);
+      ctx.rotate(openAngle);
+      ctx.fillStyle = '#4B5056';
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.1;
+      ctx.fillRect(-6.5, -1.6, 6.8, 1.6);
+      ctx.strokeRect(-6.5, -1.6, 6.8, 1.6);
+      ctx.restore();
+    }
+
     // Armored miniature gun shield with team trim / emblem
     ctx.fillStyle = pal.coat;
     ctx.fillRect(6.5, -7.2, 2.8, 9.5);
@@ -1543,6 +1687,15 @@ function drawMachineGunnerSprite(
     ctx.fillStyle = '#222426';
     ctx.fillRect(20.5, -2.4, 3.5, 2.2);
 
+    // Rising water-jacket steam wisps while cooling & reloading
+    if (isReload) {
+      const sPhase = (reloadProgress * 2) % 1;
+      ctx.fillStyle = `rgba(226, 232, 240, ${(1 - sPhase) * 0.45})`;
+      ctx.beginPath();
+      ctx.arc(14.5, -5.5 - sPhase * 8, 2.0 + sPhase * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     if (isAttack) {
       drawMuzzleFlash(ctx, 24.5, -1.3, 8.2, animTime);
       // Flying brass shell casing glint
@@ -1567,7 +1720,8 @@ function drawArtillerySprite(
   pal: TeamPalette,
   state: UnitState,
   animTime: number,
-  skin: UnitSkin = 'germany'
+  skin: UnitSkin = 'germany',
+  reloadProgress = 0
 ) {
   const isHeavyBulgaria = skin === 'bulgaria';
 
@@ -1580,6 +1734,7 @@ function drawArtillerySprite(
   const isRetreat = state === 'retreating';
   const isMoving = state === 'moving';
   const isAttack = state === 'attacking';
+  const isReload = state === 'reloading';
 
   if (isRetreat) {
     drawRetreatIndicator(ctx, animTime, -24);
@@ -1599,10 +1754,13 @@ function drawArtillerySprite(
     ? Math.sin(animTime * 12) * 5
     : 0;
 
-  // Crewman behind carriage
+  // Crewman behind carriage (steps forward to load shell & ram during reload)
   ctx.save();
-  const crewX = isRetreat ? -18 : isMoving ? -16 : -14;
-  const crewY = isAttack ? 2 : 0;
+  const reloadStep = isReload
+    ? Math.sin(Math.min(1, reloadProgress * 1.1) * Math.PI) * 4.5
+    : 0;
+  const crewX = isRetreat ? -18 : isMoving ? -16 : -14 + reloadStep;
+  const crewY = isAttack ? 2 : isReload ? 0.8 : 0;
   ctx.translate(crewX, crewY);
   if (isRetreat) {
     ctx.scale(-1, 1);
@@ -1623,7 +1781,7 @@ function drawArtillerySprite(
 
   // Crew torso
   ctx.save();
-  ctx.rotate(isMoving ? 0.22 : isRetreat ? 0.28 : isAttack ? -0.14 : 0);
+  ctx.rotate(isMoving ? 0.22 : isRetreat ? 0.28 : isAttack ? -0.14 : isReload ? 0.2 : 0);
   ctx.fillStyle = pal.coat;
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.3;
@@ -1631,15 +1789,71 @@ function drawArtillerySprite(
   ctx.fill();
   ctx.stroke();
 
-  // Arms pushing/pulling trail or pulling lanyard
-  ctx.strokeStyle = pal.coatLight;
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.moveTo(2, -3);
-  ctx.lineTo(isAttack ? 8 : 9, isAttack ? -6 : 1);
-  ctx.stroke();
+  if (isReload) {
+    // 3-stage artillery shell loading animation:
+    // 0.00-0.45: Carry gleaming brass artillery shell & slide it into open breech
+    // 0.45-0.82: Pump wooden rammer staff into breech
+    // 0.82-1.00: Slam breech shut & ready firing lanyard
+    const p = reloadProgress;
+    if (p < 0.45) {
+      const feed = p / 0.45;
+      const shellX = 4.5 + feed * 5.5;
+      const shellY = -1.8 - Math.sin(feed * Math.PI) * 1.6;
+      ctx.strokeStyle = pal.coatLight;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(2, -3);
+      ctx.lineTo(shellX, shellY + 1);
+      ctx.stroke();
 
-  drawHelmet(ctx, 0, -10.5, team, pal, 0, skin);
+      // Brass artillery round with pointed nose
+      ctx.fillStyle = '#EAB308';
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1;
+      ctx.fillRect(shellX - 2, shellY - 1.5, 5.2, 3);
+      ctx.strokeRect(shellX - 2, shellY - 1.5, 5.2, 3);
+      ctx.fillStyle = '#94A3B8';
+      ctx.beginPath();
+      ctx.moveTo(shellX + 3.2, shellY - 1.5);
+      ctx.lineTo(shellX + 5.8, shellY);
+      ctx.lineTo(shellX + 3.2, shellY + 1.5);
+      ctx.closePath();
+      ctx.fill();
+    } else if (p < 0.82) {
+      const ramPhase = (p - 0.45) / 0.37;
+      const thrust = Math.abs(Math.sin(ramPhase * Math.PI * 2)) * 5.2;
+      ctx.strokeStyle = '#7C542F';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(1.5 + thrust, -2.5);
+      ctx.lineTo(13.5 + thrust, -3.5);
+      ctx.stroke();
+      ctx.strokeStyle = pal.coatLight;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(2, -3);
+      ctx.lineTo(6.5 + thrust * 0.7, -2.8);
+      ctx.stroke();
+    } else {
+      // Closing breech handle & grabbing lanyard
+      ctx.strokeStyle = pal.coatLight;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(2, -3);
+      ctx.lineTo(8.5, -2.2);
+      ctx.stroke();
+    }
+  } else {
+    // Arms pushing/pulling trail or pulling lanyard
+    ctx.strokeStyle = pal.coatLight;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(2, -3);
+    ctx.lineTo(isAttack ? 8 : 9, isAttack ? -6 : 1);
+    ctx.stroke();
+  }
+
+  drawHelmet(ctx, 0, -10.5, team, pal, isReload ? 0.1 : 0, skin);
   ctx.restore();
   ctx.restore();
 
@@ -1669,7 +1883,15 @@ function drawArtillerySprite(
   // Cannon breech + long elevated barrel
   ctx.save();
   ctx.translate(2, -2);
-  ctx.rotate(isRetreat ? -0.34 : isHeavyBulgaria ? -0.24 : -0.2);
+  ctx.rotate(
+    isRetreat
+      ? -0.34
+      : isReload
+      ? (isHeavyBulgaria ? -0.16 : -0.12)
+      : isHeavyBulgaria
+      ? -0.24
+      : -0.2
+  );
   ctx.translate(barrelRecoil, 0);
 
   // Recoil recuperator cylinder under barrel
@@ -1718,6 +1940,15 @@ function drawArtillerySprite(
   } else {
     ctx.fillRect(20.5, -2.9, 2.8, 4.8);
     ctx.strokeRect(20.5, -2.9, 2.8, 4.8);
+  }
+
+  // Open breech smoke wisp while artillery is venting & reloading
+  if (isReload) {
+    const vent = (reloadProgress * 3) % 1;
+    ctx.fillStyle = `rgba(220, 218, 210, ${(1 - vent) * 0.55})`;
+    ctx.beginPath();
+    ctx.arc(-9.5, -2.5 - vent * 7.5, 2.2 + vent * 2.6, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   if (isAttack) {
@@ -1820,7 +2051,8 @@ function drawEarlyTankSprite(
   pal: TeamPalette,
   state: UnitState,
   animTime: number,
-  skin: UnitSkin = 'germany'
+  skin: UnitSkin = 'germany',
+  reloadProgress = 0
 ) {
   // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.42)';
@@ -1831,6 +2063,7 @@ function drawEarlyTankSprite(
   const isRetreat = state === 'retreating';
   const isMoving = state === 'moving';
   const isAttack = state === 'attacking';
+  const isReload = state === 'reloading';
 
   if (isRetreat) {
     drawRetreatIndicator(ctx, animTime, -23);
@@ -2042,6 +2275,9 @@ function drawEarlyTankSprite(
   // Sponson 6-pounder cannon barrel
   ctx.save();
   ctx.translate(7 + gunRecoil, 0.5);
+  if (isReload) {
+    ctx.rotate(Math.sin(reloadProgress * Math.PI) * 0.09);
+  }
   ctx.fillStyle = '#25282B';
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.2;
@@ -2049,6 +2285,23 @@ function drawEarlyTankSprite(
   ctx.strokeRect(0, -1.8, 15, 3.6);
   ctx.fillStyle = pal.accent;
   ctx.fillRect(13, -2.1, 2.2, 4.2);
+
+  if (isReload) {
+    // Open sponson breech glow + brass 6-pounder shell sliding in + thin cooling smoke
+    const openGlow = Math.sin(reloadProgress * Math.PI);
+    ctx.fillStyle = `rgba(251, 191, 36, ${openGlow * 0.75})`;
+    ctx.fillRect(-1.8, -1.5, 2.2, 3.0);
+    if (reloadProgress < 0.7) {
+      const slide = reloadProgress / 0.7;
+      ctx.fillStyle = '#EAB308';
+      ctx.fillRect(-4.5 + slide * 4.5, -1.0, 3.4, 2.0);
+    }
+    const vent = (reloadProgress * 2) % 1;
+    ctx.fillStyle = `rgba(220, 224, 230, ${(1 - vent) * 0.45})`;
+    ctx.beginPath();
+    ctx.arc(15.5, -2.5 - vent * 5, 1.8 + vent * 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   if (isAttack) {
     drawMuzzleFlash(ctx, 16, 0, 10.5, animTime);
@@ -2071,7 +2324,8 @@ function drawBicycleSprite(
   pal: TeamPalette,
   state: UnitState,
   animTime: number,
-  skin: UnitSkin = 'france'
+  skin: UnitSkin = 'france',
+  reloadProgress = 0
 ) {
   // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.36)';
@@ -2082,6 +2336,7 @@ function drawBicycleSprite(
   const isRetreat = state === 'retreating';
   const isMoving = state === 'moving';
   const isAttack = state === 'attacking';
+  const isReload = state === 'reloading';
 
   if (isRetreat) {
     drawRetreatIndicator(ctx, animTime, -26);
@@ -2333,6 +2588,32 @@ function drawBicycleSprite(
     ctx.fillRect(8.0, -1.0, 2.2, 3.2);
     ctx.fillStyle = '#2B3036';
     ctx.fillRect(8.2, -2.5, 5.8, 1.9);
+  } else if (isReload) {
+    // Revolver cylinder swung open, ejecting brass & snapping shut
+    const swing = Math.sin(reloadProgress * Math.PI);
+    ctx.translate(1.2, -6.2);
+    ctx.rotate(0.28 * swing - 0.18);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(7.2, -0.5);
+    ctx.stroke();
+    ctx.strokeStyle = pal.coatLight;
+    ctx.lineWidth = 1.9;
+    ctx.stroke();
+    ctx.fillStyle = '#5E3A20';
+    ctx.fillRect(7.0, -0.6, 2.2, 3.0);
+    ctx.fillStyle = '#2B3036';
+    ctx.fillRect(7.2, -2.1, 5.2, 1.8);
+    // Open cylinder & brass speedloader
+    ctx.fillStyle = '#EAB308';
+    ctx.fillRect(7.8, -3.4 + swing * 1.4, 2.0, 1.6);
+    if (reloadProgress < 0.55) {
+      const c = reloadProgress / 0.55;
+      ctx.fillStyle = `rgba(243, 205, 92, ${1 - c})`;
+      ctx.fillRect(7.5, -1 + c * 6.5, 1.8, 1.0);
+    }
   } else {
     // Idle: pistol held angled at ready
     ctx.translate(1.2, -6.2);
@@ -2499,7 +2780,8 @@ function drawStormtrooperSprite(
   pal: TeamPalette,
   state: UnitState,
   animTime: number,
-  skin: UnitSkin = 'germany'
+  skin: UnitSkin = 'germany',
+  reloadProgress = 0
 ) {
   // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.36)';
@@ -2510,6 +2792,7 @@ function drawStormtrooperSprite(
   const isRetreat = state === 'retreating';
   const isMoving = state === 'moving';
   const isAttack = state === 'attacking';
+  const isReload = state === 'reloading';
 
   if (isRetreat) {
     drawRetreatIndicator(ctx, animTime, -22);
@@ -2728,6 +3011,27 @@ function drawStormtrooperSprite(
     ctx.arc(1, 0.6, 2.4, 0, Math.PI * 2);
     ctx.arc(7.2, 0.6, 2.1, 0, Math.PI * 2);
     ctx.fill();
+  } else if (isReload) {
+    // Swapping fresh MP18 stick magazine & prepping next stick grenade
+    const magSlide = Math.max(0, 1 - reloadProgress * 1.45) * 5.2;
+    ctx.translate(2, -3.2);
+    ctx.rotate(-0.34);
+    ctx.fillStyle = '#6B4226';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-4, -1, 10.5, 2.6);
+    ctx.strokeRect(-4, -1, 10.5, 2.6);
+    ctx.fillStyle = '#25282B';
+    ctx.fillRect(6.2, -0.7, 9, 1.9);
+    // Sliding magazine into magwell
+    ctx.fillStyle = '#181A1D';
+    ctx.fillRect(4.8, 1.2 + magSlide, 2.2, 3.6);
+    // Hand seating magazine
+    ctx.fillStyle = pal.coatDark;
+    ctx.beginPath();
+    ctx.arc(0, 0.6, 2.3, 0, Math.PI * 2);
+    ctx.arc(5.8, 2.8 + magSlide * 0.7, 2.2, 0, Math.PI * 2);
+    ctx.fill();
   } else {
     // Idle: SMG/carbine held diagonally across chest + stick grenade ready
     ctx.translate(2, -3.0);
@@ -2759,7 +3063,8 @@ function drawCavalrySprite(
   pal: TeamPalette,
   state: UnitState,
   animTime: number,
-  skin: UnitSkin = 'germany'
+  skin: UnitSkin = 'germany',
+  reloadProgress = 0
 ) {
   // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.38)';
@@ -2770,6 +3075,7 @@ function drawCavalrySprite(
   const isRetreat = state === 'retreating';
   const isMoving = state === 'moving';
   const isAttack = state === 'attacking';
+  const isReload = state === 'reloading';
 
   if (isRetreat) {
     drawRetreatIndicator(ctx, animTime, -27);
@@ -3098,6 +3404,32 @@ function drawCavalrySprite(
     ctx.strokeStyle = pal.coatLight;
     ctx.lineWidth = 1.8;
     ctx.stroke();
+  } else if (isReload) {
+    // Coiling saber back overhead into ready guard stance for the next strike
+    ctx.translate(2, -6.5);
+    ctx.rotate(-1.32 + Math.sin(reloadProgress * Math.PI) * 0.42);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(6.5, 0);
+    ctx.stroke();
+    ctx.strokeStyle = pal.coatLight;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(5.8, -1.8, 2.0, 3.4);
+    ctx.fillStyle = '#F0F6FC';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(7.5, -1.0);
+    ctx.quadraticCurveTo(14.5, -3.2, 19.5, -0.8);
+    ctx.quadraticCurveTo(14, -1.0, 7.5, 0.3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
   } else {
     // Idle: saber held upright at shoulder rest
     ctx.translate(2, -6.5);
@@ -3136,11 +3468,13 @@ function drawZeppelinSprite(
   pal: TeamPalette,
   state: UnitState,
   animTime: number,
-  skin: UnitSkin = 'germany'
+  skin: UnitSkin = 'germany',
+  reloadProgress = 0
 ) {
   const isRetreat = state === 'retreating';
   const isMoving = state === 'moving';
   const isAttack = state === 'attacking';
+  const isReload = state === 'reloading';
 
   const hoverWave = Math.sin(animTime * 2.2);
   const hoverY = -12.5 + hoverWave * 1.4;
@@ -3258,7 +3592,7 @@ function drawZeppelinSprite(
   ctx.lineTo(4.2, 11.8 + propLen * 0.85);
   ctx.stroke();
 
-  // Attack animation: open bomb bay & dropping bomb
+  // Attack animation: open bomb bay & dropping bomb | Reload animation: winching fresh bomb into bay
   if (isAttack) {
     const dropPhase = (animTime * 2.6) % 1;
     // Open bay glow
@@ -3278,6 +3612,25 @@ function drawZeppelinSprite(
     ctx.stroke();
     ctx.fillStyle = pal.stripe;
     ctx.fillRect(-0.8, by - 3.6, 2.6, 1.4);
+  } else if (isReload) {
+    // Bomb bay hoist winching a fresh bomb up into the rack & doors closing
+    const hoistY = 16.5 - reloadProgress * 6.5;
+    ctx.strokeStyle = '#94A3B8';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(0.5, 8.8);
+    ctx.lineTo(0.5, hoistY);
+    ctx.stroke();
+
+    ctx.fillStyle = '#1E2126';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.ellipse(0.5, hoistY, 2.0, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.stripe;
+    ctx.fillRect(-0.7, hoistY - 3.2, 2.4, 1.2);
   }
 
   // Main rigid duralumin airship envelope
@@ -3369,11 +3722,13 @@ function drawBiplaneSprite(
   pal: TeamPalette,
   state: UnitState,
   animTime: number,
-  skin: UnitSkin = 'germany'
+  skin: UnitSkin = 'germany',
+  reloadProgress = 0
 ) {
   const isRetreat = state === 'retreating';
   const isMoving = state === 'moving';
   const isAttack = state === 'attacking';
+  const isReload = state === 'reloading';
 
   const hoverWave = Math.sin(animTime * 3.4);
   const hoverY = -12 + hoverWave * 1.5;
@@ -3711,9 +4066,27 @@ function drawBiplaneSprite(
   ctx.lineTo(17.8, bladeH * 0.72);
   ctx.stroke();
 
-  // Synchronized twin forward machine gun muzzle flash
+  // Synchronized twin forward machine gun muzzle flash OR pilot clearing/swapping MG drum during reload
   if (isAttack) {
     drawMuzzleFlash(ctx, 18.2, -2.1, 7.2, animTime);
+  } else if (isReload) {
+    const reach = Math.sin(reloadProgress * Math.PI);
+    // Pilot arm reaching up to swap/cock the upper-wing / cowl MG drum
+    ctx.strokeStyle = '#4A3121';
+    ctx.lineWidth = 2.0;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(1.2, -3.5);
+    ctx.lineTo(4.5 + reach * 2.2, -6.2 - reach * 1.4);
+    ctx.stroke();
+    // Brass MG drum magazine clicking into place
+    ctx.fillStyle = '#EAB308';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.arc(6.5, -5.2 - (1 - reach) * 1.8, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
 
   ctx.restore();
@@ -3728,7 +4101,8 @@ export function drawUnitSprite(
   facing: 1 | -1,
   scale = 1,
   bayonetCharging = false,
-  skin?: UnitSkin
+  skin?: UnitSkin,
+  reloadProgress = 0
 ) {
   const resolvedSkin = resolveSkin(team, skin);
   const pal = SKIN_PALETTES[resolvedSkin];
@@ -3737,34 +4111,34 @@ export function drawUnitSprite(
 
   switch (type) {
     case 'soldier':
-      drawSoldierSprite(ctx, team, pal, state, animTime, bayonetCharging, resolvedSkin);
+      drawSoldierSprite(ctx, team, pal, state, animTime, bayonetCharging, resolvedSkin, reloadProgress);
       break;
     case 'musket_soldier':
-      drawMusketSoldierSprite(ctx, team, state, animTime);
+      drawMusketSoldierSprite(ctx, team, state, animTime, reloadProgress);
       break;
     case 'machinegunner':
-      drawMachineGunnerSprite(ctx, team, pal, state, animTime, resolvedSkin);
+      drawMachineGunnerSprite(ctx, team, pal, state, animTime, resolvedSkin, reloadProgress);
       break;
     case 'artillery':
-      drawArtillerySprite(ctx, team, pal, state, animTime, resolvedSkin);
+      drawArtillerySprite(ctx, team, pal, state, animTime, resolvedSkin, reloadProgress);
       break;
     case 'tank':
-      drawEarlyTankSprite(ctx, team, pal, state, animTime, resolvedSkin);
+      drawEarlyTankSprite(ctx, team, pal, state, animTime, resolvedSkin, reloadProgress);
       break;
     case 'bicycle':
-      drawBicycleSprite(ctx, team, pal, state, animTime, resolvedSkin);
+      drawBicycleSprite(ctx, team, pal, state, animTime, resolvedSkin, reloadProgress);
       break;
     case 'stormtrooper':
-      drawStormtrooperSprite(ctx, pal, state, animTime, resolvedSkin);
+      drawStormtrooperSprite(ctx, pal, state, animTime, resolvedSkin, reloadProgress);
       break;
     case 'cavalry':
-      drawCavalrySprite(ctx, team, pal, state, animTime, resolvedSkin);
+      drawCavalrySprite(ctx, team, pal, state, animTime, resolvedSkin, reloadProgress);
       break;
     case 'zeppelin':
-      drawZeppelinSprite(ctx, pal, state, animTime, resolvedSkin);
+      drawZeppelinSprite(ctx, pal, state, animTime, resolvedSkin, reloadProgress);
       break;
     case 'biplane':
-      drawBiplaneSprite(ctx, team, pal, state, animTime, resolvedSkin);
+      drawBiplaneSprite(ctx, team, pal, state, animTime, resolvedSkin, reloadProgress);
       break;
   }
 

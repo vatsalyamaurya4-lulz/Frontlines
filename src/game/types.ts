@@ -139,7 +139,7 @@ export type UnitType =
   | 'zeppelin'
   | 'biplane';
 
-export type UnitState = 'idle' | 'moving' | 'attacking' | 'retreating';
+export type UnitState = 'idle' | 'moving' | 'attacking' | 'reloading' | 'retreating';
 
 export type GamePhase = 'SETUP' | 'BATTLE' | 'PAUSED' | 'VICTORY';
 
@@ -223,20 +223,36 @@ export const ERA_UNIT_ORDER: Record<EraId, UnitType[]> = {
   '1812': ['musket_soldier'],
 };
 
+export function formatUnitCooldown(spec: UnitSpec): string {
+  const rounded = Math.round(spec.fireInterval * 100) / 100;
+  return `${rounded}s`;
+}
+
+export function formatUnitCooldownDetail(spec: UnitSpec): string {
+  const base = formatUnitCooldown(spec);
+  if (spec.burstCount > 1 && !spec.grenadeDamage) {
+    return `${base} (after ${spec.burstCount}-round burst)`;
+  }
+  if (spec.grenadeDamage && spec.burstCount > 1) {
+    return `${base} (after burst)`;
+  }
+  return base;
+}
+
 export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
   soldier: {
     type: 'soldier',
     name: 'Soldier',
     shortName: 'Rifleman',
-    role: 'Frontline infantry · Bayonet charges lone MGs & Artillery (2× speed & damage)',
+    role: 'Frontline infantry (1s cooldown) · Bayonet charges lone MGs & Artillery (2× speed & damage)',
     attack: 15,
     range: 185,
     health: 100,
     speed: 52,
-    fireInterval: 0.92,
+    fireInterval: 1.0,
     burstCount: 1,
     burstDelay: 0,
-    attackAnimDuration: 0.36,
+    attackAnimDuration: 0.34,
     splashRadius: 0,
     retreatHpRatio: 0.3,
     minSafeRange: 0,
@@ -270,15 +286,15 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     type: 'machinegunner',
     name: 'Machine Gunner',
     shortName: 'Heavy MG',
-    role: 'Rapid 3-round burst suppression team',
+    role: 'Rapid 3-round burst suppression team · 1s cooldown after burst',
     attack: 9,
     range: 250,
     health: 135,
     speed: 28,
-    fireInterval: 0.98,
+    fireInterval: 1.0,
     burstCount: 3,
     burstDelay: 0.11,
-    attackAnimDuration: 0.48,
+    attackAnimDuration: 0.32,
     splashRadius: 0,
     retreatHpRatio: 0.28,
     minSafeRange: 0,
@@ -291,12 +307,12 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     type: 'artillery',
     name: 'Artillery',
     shortName: 'Field Gun',
-    role: 'Full-battlefield arcing explosive barrage (7.5s reload)',
+    role: 'Full-battlefield arcing explosive barrage (5s cooldown)',
     attack: 48,
     range: 2600,
     health: 115,
     speed: 21,
-    fireInterval: 7.5,
+    fireInterval: 5.0,
     burstCount: 1,
     burstDelay: 0,
     attackAnimDuration: 0.52,
@@ -312,12 +328,12 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     type: 'tank',
     name: 'Early Tank',
     shortName: 'Mark I Landship',
-    role: 'Heavy armored breakthrough landship',
+    role: 'Heavy armored breakthrough landship (2s cooldown)',
     attack: 34,
     range: 215,
     health: 420,
     speed: 25,
-    fireInterval: 1.65,
+    fireInterval: 2.0,
     burstCount: 1,
     burstDelay: 0,
     attackAnimDuration: 0.45,
@@ -333,13 +349,13 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     type: 'bicycle',
     name: 'Bicycle',
     shortName: 'Cyclist',
-    role: 'Entente exclusive · Super-fast pistol cyclist',
+    role: 'Entente exclusive · Super-fast pistol cyclist (0.8s cooldown)',
     exclusiveTeam: 'blue',
     attack: 22,
     range: 105,
     health: 95,
     speed: 122,
-    fireInterval: 0.72,
+    fireInterval: 0.8,
     burstCount: 1,
     burstDelay: 0,
     attackAnimDuration: 0.28,
@@ -355,7 +371,7 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     type: 'stormtrooper',
     name: 'Stormtroopers',
     shortName: 'Stoßtruppen',
-    role: 'Central Powers exclusive · Assault speed · Throws grenade (30) + 3-shot burst (3×10) = 60 dmg',
+    role: 'Central Powers exclusive · Throws grenade (30) + 3-shot burst (3×10) · 2s cooldown after burst',
     exclusiveTeam: 'red',
     attack: 60,
     grenadeDamage: 30,
@@ -366,7 +382,7 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     fireInterval: 2.0,
     burstCount: 3,
     burstDelay: 0.11,
-    attackAnimDuration: 0.68,
+    attackAnimDuration: 0.42,
     splashRadius: 34,
     retreatHpRatio: 0.25,
     minSafeRange: 0,
@@ -424,15 +440,15 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     type: 'biplane',
     name: 'Biplane',
     shortName: 'Scout Plane',
-    role: 'Fast as Cavalry · 3-round MG strafe · 80 HP · Hit by MGs, Artillery, Biplanes & Zeppelins',
+    role: 'Fast as Cavalry · 3-round MG strafe (1s cooldown after burst) · 80 HP · Hit by MGs, Artillery, Biplanes & Zeppelins',
     attack: 9,
     range: 250,
     health: 80,
     speed: 244,
-    fireInterval: 0.98,
+    fireInterval: 1.0,
     burstCount: 3,
     burstDelay: 0.11,
-    attackAnimDuration: 0.48,
+    attackAnimDuration: 0.32,
     splashRadius: 0,
     retreatHpRatio: 0.28,
     minSafeRange: 0,
@@ -458,6 +474,7 @@ export interface UnitEntity {
   state: UnitState;
   animTime: number;
   attackCooldown: number;
+  cooldownDuration: number;
   attackAnimTimer: number;
   burstRemaining: number;
   burstTimer: number;

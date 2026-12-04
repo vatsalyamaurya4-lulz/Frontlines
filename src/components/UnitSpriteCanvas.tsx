@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { drawUnitSprite } from '../game/sprites';
-import { Team, UnitSkin, UnitState, UnitType } from '../game/types';
+import { Team, UNIT_SPECS, UnitSkin, UnitState, UnitType } from '../game/types';
 
 interface UnitSpriteCanvasProps {
   type: UnitType;
@@ -41,12 +41,30 @@ export function UnitSpriteCanvas({
     const frame = (now: number) => {
       if (!document.hidden) {
         const animTime = (now - start) / 1000;
+        const cycleSec = Math.max(
+          0.8,
+          Math.min(2.6, UNIT_SPECS[type].fireInterval * 0.55)
+        );
+        const reloadProgress =
+          state === 'reloading' ? (animTime / cycleSec) % 1 : 0;
+
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, width, height);
 
         ctx.save();
         ctx.translate(width / 2, height / 2 + 4);
-        drawUnitSprite(ctx, type, team, state, animTime, 1, scale, false, skin);
+        drawUnitSprite(
+          ctx,
+          type,
+          team,
+          state,
+          animTime,
+          1,
+          scale,
+          false,
+          skin,
+          reloadProgress
+        );
         ctx.restore();
       }
 

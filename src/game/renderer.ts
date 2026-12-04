@@ -1179,7 +1179,13 @@ function drawHealthBar(
   unit: UnitEntity,
   alwaysShow: boolean
 ) {
-  if (!alwaysShow && !unit.isRegenerating && unit.hp >= unit.maxHp) return;
+  const showHp = alwaysShow || unit.isRegenerating || unit.hp < unit.maxHp;
+  const showReload =
+    unit.state === 'reloading' &&
+    unit.cooldownDuration > 0 &&
+    (alwaysShow || unit.cooldownDuration >= 1.2);
+  if (!showHp && !showReload) return;
+
   const spec = UNIT_SPECS[unit.type];
   const width =
     unit.type === 'zeppelin'
@@ -1200,31 +1206,46 @@ function drawHealthBar(
       : unit.type === 'biplane'
       ? 31
       : spec.radius + 13);
-  const ratio = Math.max(0, Math.min(1, unit.hp / unit.maxHp));
 
   ctx.save();
-  ctx.fillStyle = 'rgba(15, 14, 13, 0.82)';
-  ctx.fillRect(x - 1, y - 1, width + 2, height + 2);
+  if (showHp) {
+    const ratio = Math.max(0, Math.min(1, unit.hp / unit.maxHp));
+    ctx.fillStyle = 'rgba(15, 14, 13, 0.82)';
+    ctx.fillRect(x - 1, y - 1, width + 2, height + 2);
 
-  let fillColor = unit.team === 'red' ? '#E04848' : '#4C8DF0';
-  if (unit.isRegenerating) {
-    fillColor = '#4ADE80';
-  } else if (ratio <= 0.3) {
-    fillColor = '#F59E0B';
+    let fillColor = unit.team === 'red' ? '#E04848' : '#4C8DF0';
+    if (unit.isRegenerating) {
+      fillColor = '#4ADE80';
+    } else if (ratio <= 0.3) {
+      fillColor = '#F59E0B';
+    }
+    ctx.fillStyle = fillColor;
+    ctx.fillRect(x, y, width * ratio, height);
+
+    if (unit.isRegenerating) {
+      const cx = unit.x;
+      const cy = y - 6.5;
+      ctx.fillStyle = 'rgba(15, 18, 15, 0.8)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#4ADE80';
+      ctx.fillRect(cx - 2.6, cy - 0.8, 5.2, 1.6);
+      ctx.fillRect(cx - 0.8, cy - 2.6, 1.6, 5.2);
+    }
   }
-  ctx.fillStyle = fillColor;
-  ctx.fillRect(x, y, width * ratio, height);
 
-  if (unit.isRegenerating) {
-    const cx = unit.x;
-    const cy = y - 6.5;
-    ctx.fillStyle = 'rgba(15, 18, 15, 0.8)';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#4ADE80';
-    ctx.fillRect(cx - 2.6, cy - 0.8, 5.2, 1.6);
-    ctx.fillRect(cx - 0.8, cy - 2.6, 1.6, 5.2);
+  if (showReload) {
+    const reloadRatio = Math.max(
+      0,
+      Math.min(1, 1 - unit.attackCooldown / unit.cooldownDuration)
+    );
+    const reloadY = showHp ? y + height + 2.5 : y + 1;
+    const reloadH = 2.5;
+    ctx.fillStyle = 'rgba(15, 14, 13, 0.78)';
+    ctx.fillRect(x - 0.5, reloadY - 0.5, width + 1, reloadH + 1);
+    ctx.fillStyle = '#D99B26';
+    ctx.fillRect(x, reloadY, width * reloadRatio, reloadH);
   }
   ctx.restore();
 }
@@ -1678,6 +1699,11 @@ export function renderBattlefield(
       ctx.restore();
     }
 
+    const reloadProgress =
+      u.state === 'reloading' && u.cooldownDuration > 0
+        ? Math.max(0, Math.min(1, 1 - u.attackCooldown / u.cooldownDuration))
+        : 0;
+
     ctx.save();
     ctx.translate(u.x, u.y);
     drawUnitSprite(
@@ -1689,7 +1715,8 @@ export function renderBattlefield(
       u.facing,
       spec.spriteScale,
       u.bayonetCharging,
-      opts.skins?.[u.team]
+      opts.skins?.[u.team],
+      reloadProgress
     );
 
     if (u.hitFlashTimer > 0) {

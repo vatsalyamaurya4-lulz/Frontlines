@@ -9,6 +9,7 @@ import {
   TeamSkins,
   UNIT_SPECS,
   UnitState,
+  formatUnitCooldown,
 } from '../game/types';
 import { UnitSpriteCanvas } from './UnitSpriteCanvas';
 
@@ -20,9 +21,10 @@ interface SpriteGuideModalProps {
 }
 
 const STATES: Array<{ key: UnitState; label: string; desc: string }> = [
-  { key: 'idle', label: 'Idle', desc: 'Standing ready or reloading' },
+  { key: 'idle', label: 'Idle', desc: 'Standing ready' },
   { key: 'moving', label: 'Moving', desc: 'Advancing across the field' },
   { key: 'attacking', label: 'Attacking', desc: 'Firing with recoil & flash' },
+  { key: 'reloading', label: 'Reloading', desc: 'Weapon reload & cycling' },
   { key: 'retreating', label: 'Retreating', desc: 'Falls back to rear & heals 5 HP/s' },
 ];
 
@@ -48,7 +50,7 @@ export function SpriteGuideModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl max-h-[88vh] overflow-y-auto rounded-lg border border-[#323632] bg-[#1A1D1A] p-6 shadow-2xl"
+        className="w-full max-w-5xl max-h-[88vh] overflow-y-auto rounded-lg border border-[#323632] bg-[#1A1D1A] p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2C302C] pb-4">
@@ -60,7 +62,7 @@ export function SpriteGuideModal({
               {eraId} Unit Roster &amp; Combat Sprites
             </h2>
             <p className="mt-1 text-sm text-[#A5A39A]">
-              Every unit transitions through Idle, Moving, Attacking, and Retreating animations, and disappears when health reaches zero.
+              Every unit transitions through Idle, Moving, Attacking, Reloading, and Retreating animations, and disappears when health reaches zero.
             </p>
           </div>
 
@@ -108,7 +110,7 @@ export function SpriteGuideModal({
             return (
               <div
                 key={unitType}
-                className="grid grid-cols-1 gap-4 py-5 md:grid-cols-[210px_1fr] md:items-center"
+                className="grid grid-cols-1 gap-4 py-5 md:grid-cols-[235px_1fr] md:items-center"
               >
                 <div>
                   <div className="flex items-baseline gap-2">
@@ -128,7 +130,7 @@ export function SpriteGuideModal({
                   </div>
                   <p className="mt-0.5 text-xs text-[#9A988F]">{spec.role}</p>
 
-                  <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
                     <div>
                       <div className="text-[#88867E]">Attack</div>
                       <div className="font-mono-tabular mt-0.5 text-sm font-semibold text-[#F3F0E6]">
@@ -149,6 +151,12 @@ export function SpriteGuideModal({
                       </div>
                     </div>
                     <div>
+                      <div className="text-[#88867E]">Cooldown</div>
+                      <div className="font-mono-tabular mt-0.5 text-sm font-semibold text-[#F3F0E6]">
+                        {formatUnitCooldown(spec)}
+                      </div>
+                    </div>
+                    <div>
                       <div className="text-[#88867E]">Health</div>
                       <div className="font-mono-tabular mt-0.5 text-sm font-semibold text-[#F3F0E6]">
                         {spec.health}
@@ -157,7 +165,7 @@ export function SpriteGuideModal({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
                   {STATES.map((st) => (
                     <div
                       key={st.key}

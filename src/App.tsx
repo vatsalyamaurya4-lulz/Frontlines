@@ -73,6 +73,8 @@ import {
   UnitType,
   VIEW_HEIGHT,
   VIEW_WIDTH,
+  formatUnitCooldown,
+  formatUnitCooldownDetail,
   getMapEra,
 } from './game/types';
 
@@ -110,6 +112,7 @@ interface HoveredUnitInfo {
   hp: number;
   maxHp: number;
   state: UnitState;
+  attackCooldown: number;
   bayonetCharging: boolean;
   isRegenerating: boolean;
 }
@@ -118,6 +121,7 @@ const STATE_LABELS: Record<UnitState, string> = {
   idle: 'Idle',
   moving: 'Moving',
   attacking: 'Attacking',
+  reloading: 'Reloading',
   retreating: 'Retreating',
 };
 
@@ -921,6 +925,7 @@ export default function App() {
                 hp: Math.max(0, Math.ceil(found.hp)),
                 maxHp: found.maxHp,
                 state: found.state,
+                attackCooldown: found.attackCooldown,
                 bayonetCharging: found.bayonetCharging,
                 isRegenerating: found.isRegenerating,
               });
@@ -1206,6 +1211,7 @@ export default function App() {
         hp: Math.max(0, Math.ceil(hit.hp)),
         maxHp: hit.maxHp,
         state: hit.state,
+        attackCooldown: hit.attackCooldown,
         bayonetCharging: hit.bayonetCharging,
         isRegenerating: hit.isRegenerating,
       });
@@ -1920,6 +1926,9 @@ export default function App() {
                     ? hoveredUnit.state === 'attacking'
                       ? 'Bayonet Melee'
                       : 'Bayonet Charge'
+                    : hoveredUnit.state === 'reloading' &&
+                      hoveredUnit.attackCooldown > 0.05
+                    ? `Reloading (${hoveredUnit.attackCooldown.toFixed(1)}s)`
                     : STATE_LABELS[hoveredUnit.state]}
                 </span>
                 <span className="text-[#565A56]" aria-hidden="true">
@@ -1953,16 +1962,12 @@ export default function App() {
                     ? 'Full Map'
                     : UNIT_SPECS[hoveredUnit.type].range}
                 </span>
-                {UNIT_SPECS[hoveredUnit.type].fireInterval >= 3 && (
-                  <>
-                    <span className="text-[#565A56]" aria-hidden="true">
-                      ·
-                    </span>
-                    <span className="font-mono-tabular">
-                      Cooldown {UNIT_SPECS[hoveredUnit.type].fireInterval}s
-                    </span>
-                  </>
-                )}
+                <span className="text-[#565A56]" aria-hidden="true">
+                  ·
+                </span>
+                <span className="font-mono-tabular">
+                  Cooldown {formatUnitCooldownDetail(UNIT_SPECS[hoveredUnit.type])}
+                </span>
               </div>
             ) : phase === 'SETUP' ? (
               <div>
@@ -2000,7 +2005,7 @@ export default function App() {
           className={
             eraUnits.length === 1
               ? 'mx-auto max-w-[680px] grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_84px_92px]'
-              : 'mx-auto max-w-[1580px] grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 min-[1500px]:grid-cols-[repeat(9,minmax(0,1fr))_64px_64px]'
+              : 'mx-auto max-w-[1660px] grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 min-[1640px]:grid-cols-[repeat(9,minmax(0,1fr))_58px_58px]'
           }
         >
           {eraUnits.map((unitType, idx) => {
@@ -2024,32 +2029,36 @@ export default function App() {
                     }
                   }
                 }}
-                className={`group flex items-center gap-2 rounded-lg border p-2 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
+                className={`group flex items-center gap-1.5 rounded-lg border p-2 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
                   isSelected && !disabled
                     ? 'border-[#D99B26] bg-[#242721]'
                     : 'border-[#2B2F2B] bg-[#141714] hover:border-[#424742] hover:bg-[#1B1F1B]'
                 } ${disabled ? 'opacity-70 cursor-default' : ''}`}
               >
-                <div className="shrink-0 rounded-md bg-[#1D201D] p-1">
+                <div
+                  className={`shrink-0 rounded-md bg-[#1D201D] ${
+                    isSingleEraUnit ? 'p-1' : 'p-0.5'
+                  }`}
+                >
                   <UnitSpriteCanvas
                     type={unitType}
                     team={cardTeam}
                     skin={skins[cardTeam]}
                     state={isSelected && !disabled ? 'attacking' : 'idle'}
-                    width={52}
-                    height={44}
+                    width={isSingleEraUnit ? 52 : 46}
+                    height={isSingleEraUnit ? 44 : 40}
                     scale={
                       unitType === 'zeppelin'
-                        ? 0.66
+                        ? 0.64
                         : unitType === 'biplane'
-                        ? 0.78
+                        ? 0.75
                         : unitType === 'tank'
-                        ? 0.74
+                        ? 0.72
                         : unitType === 'cavalry'
-                        ? 0.78
+                        ? 0.76
                         : unitType === 'bicycle'
-                        ? 0.84
-                        : 0.9
+                        ? 0.82
+                        : 0.88
                     }
                   />
                 </div>
@@ -2075,8 +2084,10 @@ export default function App() {
                   </div>
 
                   <div
-                    className={`mt-1 grid gap-1 text-[11px] ${
-                      isSingleEraUnit ? 'grid-cols-4' : 'grid-cols-3'
+                    className={`mt-1 grid ${
+                      isSingleEraUnit
+                        ? 'grid-cols-4 gap-1 text-[11px]'
+                        : 'grid-cols-2 gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px]'
                     }`}
                   >
                     <div>
@@ -2098,14 +2109,12 @@ export default function App() {
                           : spec.range}
                       </div>
                     </div>
-                    {isSingleEraUnit && (
-                      <div>
-                        <div className="text-[#86847C]">Cooldown</div>
-                        <div className="font-mono-tabular font-semibold text-[#ECEAE3]">
-                          {spec.fireInterval}s
-                        </div>
+                    <div>
+                      <div className="text-[#86847C]">Cooldown</div>
+                      <div className="font-mono-tabular font-semibold text-[#ECEAE3]">
+                        {formatUnitCooldown(spec)}
                       </div>
-                    )}
+                    </div>
                     <div>
                       <div className="text-[#86847C]">Health</div>
                       <div className="font-mono-tabular font-semibold text-[#ECEAE3]">
@@ -2125,7 +2134,7 @@ export default function App() {
             onClick={() =>
               setSelectedTool((prev) => (prev === 'pan' ? eraDefaultUnit : 'pan'))
             }
-            className={`col-span-1 flex flex-row min-[1500px]:flex-col items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
+            className={`col-span-1 flex flex-row min-[1640px]:flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
               selectedTool === 'pan' && phase === 'SETUP'
                 ? 'border-[#D99B26] bg-[#242721] text-[#F4CA6C]'
                 : 'border-[#2B2F2B] bg-[#141714] text-[#B2AFA5] hover:border-[#424742] hover:text-white'
@@ -2143,8 +2152,8 @@ export default function App() {
               setSelectedTool((prev) => (prev === 'erase' ? eraDefaultUnit : 'erase'))
             }
             className={`col-span-1 ${
-              eraUnits.length === 1 ? '' : 'sm:col-span-2 md:col-span-1'
-            } flex flex-row min-[1500px]:flex-col items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
+              eraUnits.length === 1 ? '' : 'sm:col-span-2 md:col-span-1 xl:col-span-1'
+            } flex flex-row min-[1640px]:flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
               selectedTool === 'erase' && phase === 'SETUP'
                 ? 'border-[#DC4C4C] bg-[#311A1A] text-[#F8B4B4]'
                 : 'border-[#2B2F2B] bg-[#141714] text-[#B2AFA5] hover:border-[#424742] hover:text-white'

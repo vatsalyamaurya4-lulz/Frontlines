@@ -117,7 +117,8 @@ export function createUnit(
     maxHp: spec.health,
     state: 'idle',
     animTime: Math.random() * 4,
-    attackCooldown: 0.15 + Math.random() * 0.35,
+    attackCooldown: 0.1 + Math.random() * 0.25,
+    cooldownDuration: 0,
     attackAnimTimer: 0,
     burstRemaining: 0,
     burstTimer: 0,
@@ -197,7 +198,8 @@ export function snapshotInitialCounts(world: SimulationWorld) {
     u.isRegenerating = false;
     u.attackAnimTimer = 0;
     u.burstRemaining = 0;
-    u.attackCooldown = 0.1 + Math.random() * 0.3;
+    u.attackCooldown = 0.08 + Math.random() * 0.2;
+    u.cooldownDuration = 0;
     u.facing = u.team === 'red' ? 1 : -1;
     u.bayonetCharging = false;
   }
@@ -543,7 +545,12 @@ export function stepSimulation(
 
     const spec = UNIT_SPECS[u.type];
     u.animTime += dt;
-    u.attackCooldown = Math.max(0, u.attackCooldown - dt);
+    if (u.burstRemaining === 0) {
+      u.attackCooldown = Math.max(0, u.attackCooldown - dt);
+      if (u.attackCooldown <= 0) {
+        u.cooldownDuration = 0;
+      }
+    }
     u.attackAnimTimer = Math.max(0, u.attackAnimTimer - dt);
     u.retreatCooldown = Math.max(0, u.retreatCooldown - dt);
     u.hitFlashTimer = Math.max(0, u.hitFlashTimer - dt);
@@ -727,7 +734,7 @@ export function stepSimulation(
       u.retreatCooldown = 4.0;
     }
 
-    // Handle active burst fire rounds (Machine Gunner & Stormtrooper post-grenade 3-shot burst)
+    // Handle active burst fire rounds (Machine Gunner, Biplane & Stormtrooper post-grenade 3-shot burst)
     if (u.burstRemaining > 0) {
       u.burstTimer -= dt;
       u.facing = nearest.x >= u.x ? 1 : -1;
@@ -746,20 +753,26 @@ export function stepSimulation(
         }
         u.burstRemaining -= 1;
         u.burstTimer = spec.burstDelay;
-        u.attackAnimTimer = Math.max(u.attackAnimTimer, 0.22);
+        u.attackAnimTimer = Math.max(u.attackAnimTimer, spec.attackAnimDuration);
+        if (u.burstRemaining === 0) {
+          // Cooldown begins cleanly AFTER the 3-round burst completes
+          const cd = spec.fireInterval * (0.95 + Math.random() * 0.1);
+          u.attackCooldown = cd;
+          u.cooldownDuration = cd;
+        }
       }
     }
 
-    // 2. ATTACKING / IN RANGE (Melee distance for Bayonet Charge & Cavalry)
+    // 2. ATTACKING / RELOADING / IN RANGE (Melee distance for Bayonet Charge & Cavalry)
     const meleeRange = spec.radius + UNIT_SPECS[nearest.type].radius + 10;
     const effectiveRange =
       u.bayonetCharging || spec.isMelee ? meleeRange : spec.range;
 
     if (nearestDist <= effectiveRange) {
       u.facing = nearest.x >= u.x ? 1 : -1;
-      if (u.attackCooldown <= 0) {
+      if (u.attackCooldown <= 0 && u.burstRemaining === 0) {
         if (u.bayonetCharging || spec.isMelee) {
-          // Melee strike: Bayonet Charge (2× Soldier dmg) or Cavalry Saber Slash (30 dmg)
+          // Melee strike: Bayonet Charge (2× Soldier dmg) or Cavalry Saber Slash
           const dmg = u.bayonetCharging ? spec.attack * 2 : spec.attack;
           applyDamage(world, nearest, dmg);
           onSound(u.type === 'cavalry' ? 'sword' : 'bayonet');
@@ -777,26 +790,40 @@ export function stepSimulation(
             lifeMax: 0.24,
             alpha: 0.95,
           });
-          u.attackCooldown = spec.fireInterval * (0.94 + Math.random() * 0.12);
+          const cd = spec.fireInterval * (0.94 + Math.random() * 0.12);
+          u.attackCooldown = cd;
+          u.cooldownDuration = cd;
           u.attackAnimTimer = spec.attackAnimDuration;
         } else if (u.type === 'stormtrooper') {
           // Stormtrooper combo: throw stick grenade (30 dmg), then fire 3-round burst (3x10 = 30 dmg) = 60 total dmg
           fireProjectile(world, u, nearest, onSound, 'grenade', spec.grenadeDamage ?? 30);
-          u.attackCooldown = spec.fireInterval * (0.97 + Math.random() * 0.06);
+          u.attackCooldown = spec.fireInterval;
+          u.cooldownDuration = 0;
           u.attackAnimTimer = spec.attackAnimDuration;
           u.burstRemaining = spec.burstCount;
           u.burstTimer = 0.24;
         } else {
           fireProjectile(world, u, nearest, onSound);
-          u.attackCooldown = spec.fireInterval * (0.94 + Math.random() * 0.12);
           u.attackAnimTimer = spec.attackAnimDuration;
           if (spec.burstCount > 1) {
+            u.attackCooldown = spec.fireInterval;
+            u.cooldownDuration = 0;
             u.burstRemaining = spec.burstCount - 1;
             u.burstTimer = spec.burstDelay;
+          } else {
+            const cd = spec.fireInterval * (0.94 + Math.random() * 0.12);
+            u.attackCooldown = cd;
+            u.cooldownDuration = cd;
           }
         }
       }
-      u.state = u.attackAnimTimer > 0 || u.burstRemaining > 0 ? 'attacking' : 'idle';
+      if (u.attackAnimTimer > 0 || u.burstRemaining > 0) {
+        u.state = 'attacking';
+      } else if (!u.bayonetCharging && u.attackCooldown > 0 && u.cooldownDuration > 0) {
+        u.state = 'reloading';
+      } else {
+        u.state = 'idle';
+      }
     } else {
       // 3. MOVING TOWARD TARGET (2x sprint speed during Bayonet Charge, 0.25x in Somme river / Isonzo mountain, steered around Lake Dorian)
       u.state = 'moving';
