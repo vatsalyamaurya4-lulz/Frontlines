@@ -1003,6 +1003,318 @@ function drawSoldierSprite(
   ctx.restore();
 }
 
+function drawMusketSoldierSprite(
+  ctx: CanvasRenderingContext2D,
+  team: Team,
+  state: UnitState,
+  animTime: number
+) {
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.36)';
+  ctx.beginPath();
+  ctx.ellipse(0, 13.5, 10.5, 3.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const isRetreat = state === 'retreating';
+  const isMoving = state === 'moving';
+  const isAttack = state === 'attacking';
+
+  if (isRetreat) {
+    drawRetreatIndicator(ctx, animTime, -26);
+  }
+
+  // 1812 Napoleonic uniform colors: Coalition crimson-scarlet vs French Empire imperial blue
+  const coat = team === 'red' ? '#A42626' : '#1E3F7A';
+  const coatLight = team === 'red' ? '#C43737' : '#2E59A6';
+  const coatDark = team === 'red' ? '#701818' : '#142B54';
+  const trim = team === 'red' ? '#E4C878' : '#C93232';
+  const plume = team === 'red' ? '#EAB308' : '#DC2626';
+
+  ctx.save();
+  if (isRetreat) {
+    ctx.scale(-1, 1);
+  }
+
+  const stridePhase = isRetreat ? animTime * 14 : animTime * 8.5;
+  const legSwing = isMoving || isRetreat ? Math.sin(stridePhase) * 5.8 : 0;
+  const bob =
+    isMoving || isRetreat
+      ? Math.abs(Math.sin(stridePhase)) * -2.0
+      : state === 'idle'
+      ? Math.sin(animTime * 2.4) * 0.5
+      : 0;
+  const crouch = isAttack ? 1.8 : isRetreat ? 1.5 : 0;
+  const lean = isRetreat ? 0.22 : isMoving ? 0.08 : isAttack ? 0.05 : 0;
+  const recoil = isAttack ? -Math.abs(Math.sin(animTime * 20)) * 2.2 : 0;
+
+  // White breeches & black knee-high gaiters
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 4.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-1, 3 + bob + crouch);
+  ctx.lineTo(-2 - legSwing, 12);
+  ctx.stroke();
+  ctx.strokeStyle = '#DAD8CE';
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+  ctx.strokeStyle = '#1D1E22';
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.moveTo(-1.6 - legSwing * 0.6, 8.2 + bob * 0.4);
+  ctx.lineTo(-2 - legSwing, 12);
+  ctx.stroke();
+
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 4.6;
+  ctx.beginPath();
+  ctx.moveTo(1.5, 3 + bob + crouch);
+  ctx.lineTo(2 + legSwing, 12);
+  ctx.stroke();
+  ctx.strokeStyle = '#EDEBE2';
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+  ctx.strokeStyle = '#1D1E22';
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.moveTo(1.8 + legSwing * 0.6, 8.2 + bob * 0.4);
+  ctx.lineTo(2 + legSwing, 12);
+  ctx.stroke();
+
+  // Boots
+  ctx.fillStyle = '#1E1814';
+  ctx.beginPath();
+  ctx.ellipse(-1.5 - legSwing, 12.6, 3, 1.7, 0, 0, Math.PI * 2);
+  ctx.ellipse(2.5 + legSwing, 12.6, 3, 1.7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Upper body
+  ctx.save();
+  ctx.translate(recoil * 0.4, bob + crouch);
+  ctx.rotate(lean);
+
+  // Calfskin knapsack with rolled greatcoat on top
+  ctx.fillStyle = '#5D4029';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.3;
+  roundedRectPath(ctx, -8.5, -7.8, 5.4, 9.2, 1.4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#8F8B80';
+  ctx.beginPath();
+  ctx.ellipse(-5.8, -8.2, 3.0, 1.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Napoleonic coat tails behind waist
+  ctx.fillStyle = coatDark;
+  ctx.beginPath();
+  ctx.moveTo(-5.4, 2);
+  ctx.lineTo(-7.2, 8.2);
+  ctx.lineTo(-2.4, 7.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Tailcoat torso
+  ctx.fillStyle = coat;
+  ctx.beginPath();
+  ctx.moveTo(-4.6, -8.6);
+  ctx.lineTo(4.6, -8.6);
+  ctx.lineTo(5.8, 4.4);
+  ctx.lineTo(-5.6, 4.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // White chest plastron & coat highlight
+  ctx.fillStyle = coatLight;
+  ctx.fillRect(-1.2, -7.6, 3.4, 11);
+  ctx.fillStyle = trim;
+  ctx.fillRect(-3.6, -8.5, 7.2, 1.9);
+
+  // Crossed white leather bandolier belts & brass center plate
+  ctx.strokeStyle = '#F2EFE6';
+  ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  ctx.moveTo(-4.0, -7.4);
+  ctx.lineTo(4.4, 3.4);
+  ctx.moveTo(4.0, -7.4);
+  ctx.lineTo(-4.2, 3.4);
+  ctx.stroke();
+  ctx.fillStyle = '#E6B948';
+  ctx.fillRect(-0.8, -3.2, 2.2, 2.2);
+
+  // Waist belt
+  ctx.fillStyle = '#EDEAE0';
+  ctx.fillRect(-5.4, 2.2, 10.8, 1.9);
+
+  // Head & Tall 1812 Napoleonic Shako
+  ctx.save();
+  ctx.translate(0.4, -12.6);
+  ctx.rotate(isRetreat ? -0.15 : 0);
+
+  // Face & sideburns
+  ctx.fillStyle = '#E8BE9A';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.arc(0, 0.2, 4.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#2B2118';
+  ctx.fillRect(-3.6, -1.2, 2.0, 2.6);
+
+  // Tall flared black felt Shako hat
+  ctx.fillStyle = '#1B1D22';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-4.9, -1.4);
+  ctx.lineTo(-5.7, -9.8);
+  ctx.lineTo(5.8, -9.2);
+  ctx.lineTo(4.8, -1.3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Shako top band & brass diamond eagle plate
+  ctx.fillStyle = trim;
+  ctx.fillRect(-5.4, -9.2, 10.9, 1.3);
+  ctx.fillStyle = '#EAB308';
+  ctx.beginPath();
+  ctx.moveTo(2.4, -7.2);
+  ctx.lineTo(3.9, -4.8);
+  ctx.lineTo(2.4, -2.5);
+  ctx.lineTo(0.9, -4.8);
+  ctx.closePath();
+  ctx.fill();
+
+  // Upright shako pompon plume
+  ctx.fillStyle = plume;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(1.4, -11.8, 1.9, 3.0, 0.08, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Black leather peak visor
+  ctx.fillStyle = '#121317';
+  ctx.beginPath();
+  ctx.moveTo(1.5, -1.1);
+  ctx.lineTo(7.4, -0.1);
+  ctx.lineTo(6.4, 1.0);
+  ctx.lineTo(0.9, 0.1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Long 1812 Flintlock Musket + Arms
+  ctx.save();
+  if (isAttack) {
+    // Firing musket leveled with flintlock flash, long wooden barrel & fixed bayonet
+    ctx.translate(recoil, -5.0);
+    // Long wooden stock
+    ctx.fillStyle = '#744424';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-3.5, -1.1, 17, 2.7);
+    ctx.strokeRect(-3.5, -1.1, 17, 2.7);
+    // Long smoothbore iron barrel + brass barrel bands
+    ctx.fillStyle = '#3B4048';
+    ctx.fillRect(10.5, -1.1, 13.5, 1.7);
+    ctx.fillStyle = '#E6B948';
+    ctx.fillRect(11.5, -1.2, 1.5, 2.6);
+    ctx.fillRect(16.5, -1.2, 1.4, 2.2);
+    // Flintlock hammer/pan spark
+    ctx.fillStyle = '#FCD34D';
+    ctx.beginPath();
+    ctx.arc(4.2, -1.8, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    // Socket bayonet
+    ctx.fillStyle = '#D7DEE6';
+    ctx.beginPath();
+    ctx.moveTo(21, 0.6);
+    ctx.lineTo(28.5, 0.1);
+    ctx.lineTo(21, 1.8);
+    ctx.closePath();
+    ctx.fill();
+    // Firing coat cuffs/hands
+    ctx.fillStyle = coatDark;
+    ctx.beginPath();
+    ctx.arc(1.5, 0.6, 2.4, 0, Math.PI * 2);
+    ctx.arc(9.5, 0.8, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawMuzzleFlash(ctx, 24.2, -0.2, 8.2, animTime);
+  } else if (isRetreat) {
+    ctx.translate(1, -2);
+    ctx.rotate(0.55);
+    ctx.fillStyle = '#744424';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-6, -1.1, 17, 2.5);
+    ctx.strokeRect(-6, -1.1, 17, 2.5);
+    ctx.fillStyle = '#3B4048';
+    ctx.fillRect(10, -0.9, 10, 1.6);
+    ctx.fillStyle = coatDark;
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (isMoving) {
+    // Marching across alpine snow: long musket held diagonally at port-arms
+    ctx.translate(1, -3.5);
+    ctx.rotate(-0.24 + Math.sin(stridePhase) * 0.05);
+    ctx.fillStyle = '#744424';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-4.5, -1.1, 16, 2.6);
+    ctx.strokeRect(-4.5, -1.1, 16, 2.6);
+    ctx.fillStyle = '#3B4048';
+    ctx.fillRect(10.5, -1.0, 12.5, 1.6);
+    ctx.fillStyle = '#E6B948';
+    ctx.fillRect(14, -1.1, 1.3, 2.2);
+    ctx.fillStyle = '#D7DEE6';
+    ctx.beginPath();
+    ctx.moveTo(20, 0.6);
+    ctx.lineTo(27, 0.1);
+    ctx.lineTo(20, 1.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = coatDark;
+    ctx.beginPath();
+    ctx.arc(1, 0.6, 2.4, 0, Math.PI * 2);
+    ctx.arc(8, 0.6, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Idle: tall musket shouldered upright / ready across chest
+    ctx.translate(2.5, -3.2);
+    ctx.rotate(-0.78);
+    ctx.fillStyle = '#744424';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-5, -1.1, 16, 2.6);
+    ctx.strokeRect(-5, -1.1, 16, 2.6);
+    ctx.fillStyle = '#3B4048';
+    ctx.fillRect(10, -1.0, 12, 1.6);
+    ctx.fillStyle = '#E6B948';
+    ctx.fillRect(13.5, -1.1, 1.3, 2.2);
+    ctx.fillStyle = '#D7DEE6';
+    ctx.fillRect(19, 0.5, 6.5, 1.1);
+    ctx.fillStyle = coatDark;
+    ctx.beginPath();
+    ctx.arc(0, 0.6, 2.3, 0, Math.PI * 2);
+    ctx.arc(6, 0.5, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.restore(); // upper body
+  ctx.restore();
+}
+
 function drawMachineGunnerSprite(
   ctx: CanvasRenderingContext2D,
   team: Team,
@@ -3426,6 +3738,9 @@ export function drawUnitSprite(
   switch (type) {
     case 'soldier':
       drawSoldierSprite(ctx, team, pal, state, animTime, bayonetCharging, resolvedSkin);
+      break;
+    case 'musket_soldier':
+      drawMusketSoldierSprite(ctx, team, state, animTime);
       break;
     case 'machinegunner':
       drawMachineGunnerSprite(ctx, team, pal, state, animTime, resolvedSkin);

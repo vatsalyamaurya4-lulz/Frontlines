@@ -19,6 +19,7 @@ import {
   ZoomOutIcon as ZoomOut,
 } from './components/Icons';
 import { CampaignScene } from './components/CampaignScene';
+import { EraSelectScene } from './components/EraSelectScene';
 import { MapSelectScene } from './components/MapSelectScene';
 import { ShopScene } from './components/ShopScene';
 import { SpriteGuideModal } from './components/SpriteGuideModal';
@@ -47,27 +48,32 @@ import { canDeployUnitAt } from './game/maps';
 import { MINIMAP_RECT, renderBattlefield } from './game/renderer';
 import { soundEngine } from './game/sound';
 import {
+  BATTLE_ERAS,
   BATTLE_MAPS,
   BATTLE_PRESETS,
   BattleSummary,
   CENTER_X,
   CameraState,
   CentralSkin,
+  DEFAULT_ERA_ID,
   DEFAULT_MAP_ID,
   DEFAULT_SKINS,
+  ERA_TEAM_LABELS,
+  ERA_UNIT_ORDER,
   EntenteSkin,
+  EraId,
   GamePhase,
   MAP_HEIGHT,
   MAP_WIDTH,
   MapId,
   Team,
   TeamSkins,
-  UNIT_ORDER,
   UNIT_SPECS,
   UnitState,
   UnitType,
   VIEW_HEIGHT,
   VIEW_WIDTH,
+  getMapEra,
 } from './game/types';
 
 const FIT_ZOOM = Math.min(VIEW_WIDTH / MAP_WIDTH, VIEW_HEIGHT / MAP_HEIGHT);
@@ -89,11 +95,6 @@ function clampCameraState(cam: CameraState): CameraState {
       : Math.max(halfH, Math.min(MAP_HEIGHT - halfH, cam.y));
   return { x, y, zoom };
 }
-
-const TEAM_LABELS: Record<Team, string> = {
-  red: 'Central Powers',
-  blue: 'Entente',
-};
 
 interface SavedUnit {
   team: Team;
@@ -126,7 +127,7 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
-type AppScene = 'menu' | 'maps' | 'campaign' | 'game' | 'shop';
+type AppScene = 'menu' | 'eras' | 'maps' | 'campaign' | 'game' | 'shop';
 
 interface PendingCampaignBattle {
   campaignId: string;
@@ -145,6 +146,7 @@ export default function App() {
   );
 
   const [scene, setScene] = useState<AppScene>('menu');
+  const [activeEra, setActiveEra] = useState<EraId>(DEFAULT_ERA_ID);
   const [campaigns, setCampaigns] = useState<CampaignSave[]>(() =>
     loadSavedCampaigns()
   );
@@ -220,6 +222,12 @@ export default function App() {
     return DEFAULT_SKINS;
   });
 
+  const activeEraSpec =
+    BATTLE_ERAS.find((e) => e.id === activeEra) ?? BATTLE_ERAS[0];
+  const eraUnits = ERA_UNIT_ORDER[activeEra];
+  const eraDefaultUnit = activeEraSpec.defaultUnit;
+  const teamLabels = ERA_TEAM_LABELS[activeEra];
+
   // Mutable refs for 60fps loop without re-binding RAF
   const cameraRef = useRef<CameraState>({
     x: CENTER_X,
@@ -240,6 +248,10 @@ export default function App() {
   selectedToolRef.current = selectedTool;
   const placementTeamModeRef = useRef(placementTeamMode);
   placementTeamModeRef.current = placementTeamMode;
+  const eraUnitsRef = useRef(eraUnits);
+  eraUnitsRef.current = eraUnits;
+  const eraDefaultUnitRef = useRef(eraDefaultUnit);
+  eraDefaultUnitRef.current = eraDefaultUnit;
 
   const hoverPosRef = useRef<{ x: number; y: number } | null>(null);
   const hoveredUnitIdRef = useRef<string | null>(null);
@@ -354,7 +366,7 @@ export default function App() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'frontline-1916.html';
+      link.download = 'frontlines.html';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -367,7 +379,10 @@ export default function App() {
       });
       if (res.ok) {
         const rawHtml = await res.text();
-        if (rawHtml.includes('Frontline 1916') && rawHtml.includes('<script')) {
+        if (
+          (rawHtml.includes('Frontlines') || rawHtml.includes('Frontline 1916')) &&
+          rawHtml.includes('<script')
+        ) {
           const cleanHtml = rawHtml.replace(
             /<script\b[^>]*src=["'][^"']*_aistudio-iframe[^"']*["'][^>]*>\s*<\/script>\s*/gi,
             ''
@@ -459,12 +474,58 @@ export default function App() {
     [activeMapId, syncCounts]
   );
 
+  const handleSelectEra = useCallback(
+    (eraId: EraId) => {
+      const spec = BATTLE_ERAS.find((e) => e.id === eraId) ?? BATTLE_ERAS[0];
+      setActiveEra(eraId);
+      setActiveMapId(spec.defaultMapId);
+      setSelectedTool(spec.defaultUnit);
+      setPlacementTeamMode('auto');
+
+      const preset =
+        BATTLE_PRESETS.find((p) => p.id === spec.defaultPresetId) ??
+        BATTLE_PRESETS.find((p) => p.era === eraId) ??
+        BATTLE_PRESETS[0];
+      const nextWorld = loadPresetIntoWorld(preset, spec.defaultMapId);
+      worldRef.current = nextWorld;
+      savedFormationRef.current = nextWorld.units.map((u) => ({
+        team: u.team,
+        type: u.type,
+        x: u.x,
+        y: u.y,
+      }));
+      setActivePresetId(preset.id);
+      setPhase('SETUP');
+      setSummary(null);
+      setHoveredUnit(null);
+      resetCameraToCenter();
+      syncCounts();
+      setScene('maps');
+    },
+    [resetCameraToCenter, syncCounts]
+  );
+
   const handleSelectMap = useCallback(
     (mapId: MapId) => {
+      const mapEra = getMapEra(mapId);
+      const eraSpec = BATTLE_ERAS.find((e) => e.id === mapEra) ?? BATTLE_ERAS[0];
+      setActiveEra(mapEra);
       setActiveMapId(mapId);
-      const preset = BATTLE_PRESETS.find((p) => p.id === activePresetId);
-      const nextWorld = preset
-        ? loadPresetIntoWorld(preset, mapId)
+
+      setSelectedTool((prev) => {
+        if (prev === 'erase' || prev === 'pan') return eraSpec.defaultUnit;
+        return ERA_UNIT_ORDER[mapEra].includes(prev) ? prev : eraSpec.defaultUnit;
+      });
+
+      const matchingPreset =
+        BATTLE_PRESETS.find(
+          (p) => p.id === activePresetId && p.era === mapEra
+        ) ??
+        BATTLE_PRESETS.find((p) => p.id === eraSpec.defaultPresetId) ??
+        BATTLE_PRESETS.find((p) => p.era === mapEra);
+
+      const nextWorld = matchingPreset
+        ? loadPresetIntoWorld(matchingPreset, mapId)
         : restoreFormation(savedFormationRef.current, mapId);
       worldRef.current = nextWorld;
       savedFormationRef.current = nextWorld.units.map((u) => ({
@@ -473,6 +534,9 @@ export default function App() {
         x: u.x,
         y: u.y,
       }));
+      if (matchingPreset) {
+        setActivePresetId(matchingPreset.id);
+      }
       setPhase('SETUP');
       setSummary(null);
       setHoveredUnit(null);
@@ -609,8 +673,14 @@ export default function App() {
         x: u.x,
         y: u.y,
       }));
+      setActiveEra('1916');
       setActiveMapId(targetHex.mapId);
       setActivePresetId(preset.id);
+      setSelectedTool((prev) =>
+        prev === 'musket_soldier' || prev === 'erase' || prev === 'pan'
+          ? 'soldier'
+          : prev
+      );
       setPhase('SETUP');
       setSummary(null);
       setHoveredUnit(null);
@@ -633,11 +703,12 @@ export default function App() {
 
     const targetHex = WWI_HEX_MAP[pending.targetHexId];
     const targetName = targetHex?.name ?? pending.targetHexId;
+    const campaignLabels = ERA_TEAM_LABELS['1916'];
     const resultNote =
       winner === 'red'
-        ? `Central Powers captured ${targetName}`
+        ? `${campaignLabels.red} captured ${targetName}`
         : winner === 'blue'
-        ? `Entente captured ${targetName}`
+        ? `${campaignLabels.blue} captured ${targetName}`
         : `Stalemate at ${targetName}`;
 
     const resolvedPending: PendingCampaignBattle = {
@@ -700,30 +771,26 @@ export default function App() {
         if (e.key === 'Escape') setSpriteGuideOpen(false);
         return;
       }
-      if (e.key === '1') setSelectedTool('soldier');
-      else if (e.key === '2') setSelectedTool('machinegunner');
-      else if (e.key === '3') setSelectedTool('artillery');
-      else if (e.key === '4') setSelectedTool('tank');
-      else if (e.key === '5') {
-        setSelectedTool('bicycle');
-        setPreviewDockTeam('blue');
-        setPlacementTeamMode((prev) => (prev === 'red' ? 'blue' : prev));
-      } else if (e.key === '6') {
-        setSelectedTool('stormtrooper');
-        setPreviewDockTeam('red');
-        setPlacementTeamMode((prev) => (prev === 'blue' ? 'red' : prev));
-      } else if (e.key === '7') {
-        setSelectedTool('cavalry');
-      } else if (e.key === '8') {
-        setSelectedTool('zeppelin');
-        setPreviewDockTeam('red');
-        setPlacementTeamMode((prev) => (prev === 'blue' ? 'red' : prev));
-      } else if (e.key === '9') {
-        setSelectedTool('biplane');
+      if (e.key >= '1' && e.key <= '9') {
+        const idx = Number(e.key) - 1;
+        const unitType = eraUnitsRef.current[idx];
+        if (!unitType) return;
+        setSelectedTool(unitType);
+        const exclusive = UNIT_SPECS[unitType].exclusiveTeam;
+        if (exclusive) {
+          setPreviewDockTeam(exclusive);
+          setPlacementTeamMode((prev) =>
+            prev !== 'auto' && prev !== exclusive ? exclusive : prev
+          );
+        }
       } else if (e.key === 'e' || e.key === 'E' || e.key === 'x' || e.key === 'X') {
-        setSelectedTool((prev) => (prev === 'erase' ? 'soldier' : 'erase'));
+        setSelectedTool((prev) =>
+          prev === 'erase' ? eraDefaultUnitRef.current : 'erase'
+        );
       } else if (e.key === 'h' || e.key === 'H' || e.key === 'm' || e.key === 'M') {
-        setSelectedTool((prev) => (prev === 'pan' ? 'soldier' : 'pan'));
+        setSelectedTool((prev) =>
+          prev === 'pan' ? eraDefaultUnitRef.current : 'pan'
+        );
       } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         e.preventDefault();
         const cur = cameraRef.current;
@@ -1194,6 +1261,7 @@ export default function App() {
   const canStartBattle = counts.red > 0 && counts.blue > 0;
 
   const activeMap = BATTLE_MAPS.find((m) => m.id === activeMapId) ?? BATTLE_MAPS[0];
+  const eraPresets = BATTLE_PRESETS.filter((p) => p.era === activeEra);
   const activeCampaign =
     campaigns.find((c) => c.id === activeCampaignId) ?? null;
   const pendingSourceHex = pendingCampaignBattle
@@ -1208,7 +1276,7 @@ export default function App() {
       <TitleMenu
         onPlay={() => {
           setPendingCampaignBattle(null);
-          setScene('maps');
+          setScene('eras');
         }}
         onCampaign={() => {
           setPendingCampaignBattle(null);
@@ -1217,6 +1285,17 @@ export default function App() {
         onShop={() => setScene('shop')}
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
+        skins={skins}
+      />
+    );
+  }
+
+  if (scene === 'eras') {
+    return (
+      <EraSelectScene
+        selectedEra={activeEra}
+        onSelectEra={handleSelectEra}
+        onBackToMenu={() => setScene('menu')}
         skins={skins}
       />
     );
@@ -1243,8 +1322,10 @@ export default function App() {
   if (scene === 'maps') {
     return (
       <MapSelectScene
+        eraId={activeEra}
         selectedMapId={activeMapId}
         onSelectMap={handleSelectMap}
+        onBackToEras={() => setScene('eras')}
         onBackToMenu={() => setScene('menu')}
       />
     );
@@ -1265,13 +1346,21 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-[#141614] text-[#ECEAE3]">
       {/* Top Bar Contract: 3 zones — Wordmark | Live Force Balance | Primary CTA */}
       <header className="min-h-14 shrink-0 border-b border-[#272B27] bg-[#191C19] px-3 py-2 sm:py-0 sm:px-4 lg:px-6 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="font-display text-lg sm:text-xl font-bold tracking-wider text-[#F4F1E8] whitespace-nowrap shrink-0">
-          Frontline 1916
+        <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
+          <span className="font-display text-lg sm:text-xl font-bold tracking-wider text-[#F4F1E8]">
+            Frontlines
+          </span>
+          <span className="text-[#4E534E]" aria-hidden="true">
+            ·
+          </span>
+          <span className="text-xs font-semibold text-[#D99B26]">
+            {activeEraSpec.title}
+          </span>
         </div>
 
         <div className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-center gap-3 sm:gap-5 text-xs sm:text-sm whitespace-nowrap shrink-0">
           <div className="flex items-center gap-2">
-            <span className="font-medium text-[#EF6A6A]">Central Powers</span>
+            <span className="font-medium text-[#EF6A6A]">{teamLabels.red}</span>
             <span className="font-mono-tabular font-semibold text-[#F4F1E8]">
               {counts.red}
             </span>
@@ -1293,7 +1382,7 @@ export default function App() {
             <span className="font-mono-tabular font-semibold text-[#F4F1E8]">
               {counts.blue}
             </span>
-            <span className="font-medium text-[#6CA6F5]">Entente</span>
+            <span className="font-medium text-[#6CA6F5]">{teamLabels.blue}</span>
           </div>
         </div>
 
@@ -1395,7 +1484,7 @@ export default function App() {
             <>
               <span className="text-xs text-[#8C8A82] mr-1">Formations</span>
               <div className="flex items-center rounded-md bg-[#111311] p-0.5 border border-[#282C28]">
-                {BATTLE_PRESETS.map((preset) => (
+                {eraPresets.map((preset) => (
                   <button
                     key={preset.id}
                     type="button"
@@ -1493,7 +1582,7 @@ export default function App() {
                     : 'text-[#CE7A7A] hover:text-white'
                 }`}
               >
-                Central Powers
+                {teamLabels.red}
               </button>
               <button
                 type="button"
@@ -1504,7 +1593,7 @@ export default function App() {
                     : 'text-[#7AA8E6] hover:text-white'
                 }`}
               >
-                Entente
+                {teamLabels.blue}
               </button>
             </div>
           )}
@@ -1513,7 +1602,7 @@ export default function App() {
             <button
               type="button"
               onClick={() =>
-                setSelectedTool((prev) => (prev === 'pan' ? 'soldier' : 'pan'))
+                setSelectedTool((prev) => (prev === 'pan' ? eraDefaultUnit : 'pan'))
               }
               title="Drag across map (Shortcut: H)"
               className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
@@ -1633,7 +1722,7 @@ export default function App() {
             <canvas
               ref={canvasRef}
               role="img"
-              aria-label="Frontline 1916 tactical battlefield"
+              aria-label="Frontlines tactical battlefield"
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
@@ -1700,9 +1789,9 @@ export default function App() {
                     }`}
                   >
                     {summary.winner === 'red'
-                      ? 'Central Powers Victory'
+                      ? `${teamLabels.red} Victory`
                       : summary.winner === 'blue'
-                      ? 'Entente Victory'
+                      ? `${teamLabels.blue} Victory`
                       : 'Mutual Stalemate'}
                   </h2>
 
@@ -1716,7 +1805,7 @@ export default function App() {
                               : 'font-medium text-[#6CA6F5]'
                           }
                         >
-                          {TEAM_LABELS[summary.winner]} captures {pendingTargetHex.name}!
+                          {teamLabels[summary.winner]} captures {pendingTargetHex.name}!
                         </span>
                       ) : (
                         <span className="font-medium text-[#D6D3C9]">
@@ -1728,7 +1817,7 @@ export default function App() {
 
                   <div className="mt-5 grid grid-cols-2 gap-4 border-y border-[#2A2E2A] py-4 text-sm">
                     <div>
-                      <div className="text-xs text-[#EF6A6A]">Central Powers</div>
+                      <div className="text-xs text-[#EF6A6A]">{teamLabels.red}</div>
                       <div className="font-mono-tabular mt-1 text-xl font-semibold text-[#F4F1E8]">
                         {summary.redRemaining} / {summary.redInitial}
                       </div>
@@ -1737,7 +1826,7 @@ export default function App() {
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-[#6CA6F5]">Entente</div>
+                      <div className="text-xs text-[#6CA6F5]">{teamLabels.blue}</div>
                       <div className="font-mono-tabular mt-1 text-xl font-semibold text-[#F4F1E8]">
                         {summary.blueRemaining} / {summary.blueInitial}
                       </div>
@@ -1811,7 +1900,7 @@ export default function App() {
                       : 'font-semibold text-[#6CA6F5]'
                   }
                 >
-                  {TEAM_LABELS[hoveredUnit.team]}{' '}
+                  {teamLabels[hoveredUnit.team]}{' '}
                   {UNIT_SPECS[hoveredUnit.type].name}
                 </span>
                 <span className="text-[#565A56]" aria-hidden="true">
@@ -1864,15 +1953,25 @@ export default function App() {
                     ? 'Full Map'
                     : UNIT_SPECS[hoveredUnit.type].range}
                 </span>
+                {UNIT_SPECS[hoveredUnit.type].fireInterval >= 3 && (
+                  <>
+                    <span className="text-[#565A56]" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="font-mono-tabular">
+                      Cooldown {UNIT_SPECS[hoveredUnit.type].fireInterval}s
+                    </span>
+                  </>
+                )}
               </div>
             ) : phase === 'SETUP' ? (
               <div>
                 {selectedTool === 'pan'
                   ? 'Drag anywhere on the battlefield or minimap to explore · Scroll to zoom · Press Space to start'
                   : selectedTool !== 'erase' && UNIT_SPECS[selectedTool].exclusiveTeam === 'blue'
-                  ? `Entente exclusive · Click or drag right half to deploy ${UNIT_SPECS[selectedTool].name} · Right-drag or Pan Map to move camera`
+                  ? `${teamLabels.blue} exclusive · Click or drag right half to deploy ${UNIT_SPECS[selectedTool].name} · Right-drag or Pan Map to move camera`
                   : selectedTool !== 'erase' && UNIT_SPECS[selectedTool].exclusiveTeam === 'red'
-                  ? `Central Powers exclusive · Click or drag left half to deploy ${UNIT_SPECS[selectedTool].name} · Right-drag or Pan Map to move camera`
+                  ? `${teamLabels.red} exclusive · Click or drag left half to deploy ${UNIT_SPECS[selectedTool].name} · Right-drag or Pan Map to move camera`
                   : 'Click or drag half to deploy · Right-click removes · Right-drag, Pan Map, or minimap drags camera · Scroll zooms'}
               </div>
             ) : (
@@ -1884,8 +1983,8 @@ export default function App() {
 
             {!canStartBattle && phase === 'SETUP' && (
               <div className="text-[#E6B24C]">
-                Deploy at least one unit for both Central Powers and Entente to
-                start
+                Deploy at least one unit for both {teamLabels.red} and{' '}
+                {teamLabels.blue} to start
               </div>
             )}
           </div>
@@ -1897,12 +1996,19 @@ export default function App() {
         aria-label="Unit Deployment Bar"
         className="shrink-0 border-t border-[#272B27] bg-[#191C19] px-3 py-2.5 lg:px-5"
       >
-        <div className="mx-auto max-w-[1580px] grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 min-[1500px]:grid-cols-[repeat(9,minmax(0,1fr))_64px_64px]">
-          {UNIT_ORDER.map((unitType, idx) => {
+        <div
+          className={
+            eraUnits.length === 1
+              ? 'mx-auto max-w-[680px] grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_84px_92px]'
+              : 'mx-auto max-w-[1580px] grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 min-[1500px]:grid-cols-[repeat(9,minmax(0,1fr))_64px_64px]'
+          }
+        >
+          {eraUnits.map((unitType, idx) => {
             const spec = UNIT_SPECS[unitType];
             const isSelected = selectedTool === unitType;
             const disabled = phase !== 'SETUP';
             const cardTeam: Team = spec.exclusiveTeam ?? dockTeam;
+            const isSingleEraUnit = eraUnits.length === 1;
 
             return (
               <button
@@ -1952,22 +2058,27 @@ export default function App() {
                   <div className="flex items-baseline justify-between gap-1">
                     <span className="font-display text-[13px] xl:text-[14px] font-semibold tracking-wide text-[#F3F0E6] truncate">
                       {spec.name}
+                      {isSingleEraUnit ? ' · Musket' : ''}
                     </span>
                     <span className="font-mono-tabular text-[11px] text-[#7A7972] shrink-0">
                       {spec.exclusiveTeam === 'blue' ? (
                         <span className="text-[#6CA6F5] mr-1 font-sans text-[10px] font-medium">
-                          Entente
+                          {teamLabels.blue}
                         </span>
                       ) : spec.exclusiveTeam === 'red' ? (
                         <span className="text-[#EF6A6A] mr-1 font-sans text-[10px] font-medium">
-                          Central
+                          {teamLabels.red}
                         </span>
                       ) : null}
                       {idx + 1}
                     </span>
                   </div>
 
-                  <div className="mt-1 grid grid-cols-3 gap-1 text-[11px]">
+                  <div
+                    className={`mt-1 grid gap-1 text-[11px] ${
+                      isSingleEraUnit ? 'grid-cols-4' : 'grid-cols-3'
+                    }`}
+                  >
                     <div>
                       <div className="text-[#86847C]">Attack</div>
                       <div className="font-mono-tabular font-semibold text-[#ECEAE3]">
@@ -1987,6 +2098,14 @@ export default function App() {
                           : spec.range}
                       </div>
                     </div>
+                    {isSingleEraUnit && (
+                      <div>
+                        <div className="text-[#86847C]">Cooldown</div>
+                        <div className="font-mono-tabular font-semibold text-[#ECEAE3]">
+                          {spec.fireInterval}s
+                        </div>
+                      </div>
+                    )}
                     <div>
                       <div className="text-[#86847C]">Health</div>
                       <div className="font-mono-tabular font-semibold text-[#ECEAE3]">
@@ -2004,7 +2123,7 @@ export default function App() {
             type="button"
             disabled={phase !== 'SETUP'}
             onClick={() =>
-              setSelectedTool((prev) => (prev === 'pan' ? 'soldier' : 'pan'))
+              setSelectedTool((prev) => (prev === 'pan' ? eraDefaultUnit : 'pan'))
             }
             className={`col-span-1 flex flex-row min-[1500px]:flex-col items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
               selectedTool === 'pan' && phase === 'SETUP'
@@ -2021,9 +2140,11 @@ export default function App() {
             type="button"
             disabled={phase !== 'SETUP'}
             onClick={() =>
-              setSelectedTool((prev) => (prev === 'erase' ? 'soldier' : 'erase'))
+              setSelectedTool((prev) => (prev === 'erase' ? eraDefaultUnit : 'erase'))
             }
-            className={`col-span-1 sm:col-span-2 md:col-span-1 flex flex-row min-[1500px]:flex-col items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
+            className={`col-span-1 ${
+              eraUnits.length === 1 ? '' : 'sm:col-span-2 md:col-span-1'
+            } flex flex-row min-[1500px]:flex-col items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
               selectedTool === 'erase' && phase === 'SETUP'
                 ? 'border-[#DC4C4C] bg-[#311A1A] text-[#F8B4B4]'
                 : 'border-[#2B2F2B] bg-[#141714] text-[#B2AFA5] hover:border-[#424742] hover:text-white'
@@ -2039,6 +2160,7 @@ export default function App() {
         open={spriteGuideOpen}
         onClose={() => setSpriteGuideOpen(false)}
         skins={skins}
+        eraId={activeEra}
       />
     </div>
   );

@@ -1,5 +1,32 @@
 export type Team = 'red' | 'blue';
 
+export type EraId = '1916' | '1812';
+
+export interface EraSpec {
+  id: EraId;
+  title: string;
+  subtitle: string;
+  yearsLabel: string;
+  description: string;
+  defaultMapId: MapId;
+  defaultPresetId: string;
+  defaultUnit: UnitType;
+  teamLabels: Record<Team, string>;
+}
+
+export const DEFAULT_ERA_ID: EraId = '1916';
+
+export const ERA_TEAM_LABELS: Record<EraId, Record<Team, string>> = {
+  '1916': {
+    red: 'Central Powers',
+    blue: 'Entente',
+  },
+  '1812': {
+    red: 'Coalition',
+    blue: 'French Empire',
+  },
+};
+
 export type CentralSkin = 'germany' | 'bulgaria' | 'austria';
 export type EntenteSkin = 'france' | 'britain' | 'italy';
 export type UnitSkin = CentralSkin | EntenteSkin;
@@ -14,10 +41,11 @@ export const DEFAULT_SKINS: TeamSkins = {
   blue: 'france',
 };
 
-export type MapId = 'somme' | 'ypres' | 'isonzo' | 'dorian';
+export type MapId = 'somme' | 'ypres' | 'isonzo' | 'dorian' | 'alps';
 
 export interface BattleMapSpec {
   id: MapId;
+  era: EraId;
   name: string;
   effectLabel: string;
   description: string;
@@ -25,9 +53,37 @@ export interface BattleMapSpec {
 
 export const DEFAULT_MAP_ID: MapId = 'somme';
 
+export const BATTLE_ERAS: EraSpec[] = [
+  {
+    id: '1916',
+    title: '1916',
+    subtitle: 'The Great War',
+    yearsLabel: 'First World War · Mechanized Fronts',
+    description:
+      'Command infantry, machine gunners, heavy artillery, tanks, cavalry, and early aircraft across four 1916 battlegrounds.',
+    defaultMapId: 'somme',
+    defaultPresetId: 'somme',
+    defaultUnit: 'soldier',
+    teamLabels: ERA_TEAM_LABELS['1916'],
+  },
+  {
+    id: '1812',
+    title: '1812',
+    subtitle: 'Napoleonic Alpine Campaign',
+    yearsLabel: 'Black Powder Era · High Mountain Warfare',
+    description:
+      'Lead disciplined musket infantry lines across freezing alpine peaks where rugged terrain slows every advance.',
+    defaultMapId: 'alps',
+    defaultPresetId: 'alps_line',
+    defaultUnit: 'musket_soldier',
+    teamLabels: ERA_TEAM_LABELS['1812'],
+  },
+];
+
 export const BATTLE_MAPS: BattleMapSpec[] = [
   {
     id: 'somme',
+    era: '1916',
     name: 'Somme',
     effectLabel: 'Central River · 0.25× Speed',
     description:
@@ -35,6 +91,7 @@ export const BATTLE_MAPS: BattleMapSpec[] = [
   },
   {
     id: 'ypres',
+    era: '1916',
     name: 'Ypres',
     effectLabel: 'Barren Wasteland · 1.0× Speed',
     description:
@@ -42,6 +99,7 @@ export const BATTLE_MAPS: BattleMapSpec[] = [
   },
   {
     id: 'isonzo',
+    era: '1916',
     name: 'Isonzo',
     effectLabel: 'Mountain Ridge · 0.25× Speed',
     description:
@@ -49,15 +107,29 @@ export const BATTLE_MAPS: BattleMapSpec[] = [
   },
   {
     id: 'dorian',
+    era: '1916',
     name: 'Dorian',
     effectLabel: 'Central Lake · Go Around',
     description:
       'A deep lake fills the center of the battlefield, forcing ground armies to flank around the northern and southern shores.',
   },
+  {
+    id: 'alps',
+    era: '1812',
+    name: 'Alps',
+    effectLabel: 'Full Mountain · Super Slow (0.20× Speed)',
+    description:
+      'The entire battlefield is a rugged, snow-swept alpine mountain that slows every ground soldier to a grueling crawl.',
+  },
 ];
+
+export function getMapEra(mapId: MapId): EraId {
+  return BATTLE_MAPS.find((m) => m.id === mapId)?.era ?? '1916';
+}
 
 export type UnitType =
   | 'soldier'
+  | 'musket_soldier'
   | 'machinegunner'
   | 'artillery'
   | 'tank'
@@ -146,6 +218,11 @@ export const UNIT_ORDER: UnitType[] = [
   'biplane',
 ];
 
+export const ERA_UNIT_ORDER: Record<EraId, UnitType[]> = {
+  '1916': UNIT_ORDER,
+  '1812': ['musket_soldier'],
+};
+
 export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
   soldier: {
     type: 'soldier',
@@ -166,6 +243,27 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     radius: 14,
     projectileKind: 'bullet',
     projectileSpeed: 540,
+    spriteScale: 1,
+  },
+  musket_soldier: {
+    type: 'musket_soldier',
+    name: 'Soldier',
+    shortName: 'Musketman',
+    role: '1812 flintlock infantry · Heavy musket shot (30 dmg · mid range · 5s cooldown)',
+    attack: 30,
+    range: 235,
+    health: 100,
+    speed: 48,
+    fireInterval: 5.0,
+    burstCount: 1,
+    burstDelay: 0,
+    attackAnimDuration: 0.48,
+    splashRadius: 0,
+    retreatHpRatio: 0.3,
+    minSafeRange: 0,
+    radius: 14,
+    projectileKind: 'bullet',
+    projectileSpeed: 560,
     spriteScale: 1,
   },
   machinegunner: {
@@ -444,6 +542,7 @@ export interface PresetUnitPlacement {
 
 export interface BattlePreset {
   id: string;
+  era: EraId;
   name: string;
   units: PresetUnitPlacement[];
 }
@@ -451,6 +550,7 @@ export interface BattlePreset {
 export const BATTLE_PRESETS: BattlePreset[] = [
   {
     id: 'somme',
+    era: '1916',
     name: 'Somme Line',
     units: [
       // Red Army (Left)
@@ -478,6 +578,7 @@ export const BATTLE_PRESETS: BattlePreset[] = [
   },
   {
     id: 'cambrai',
+    era: '1916',
     name: 'Tank Push',
     units: [
       // Red armored spearhead
@@ -504,6 +605,7 @@ export const BATTLE_PRESETS: BattlePreset[] = [
   },
   {
     id: 'verdun',
+    era: '1916',
     name: 'Barrage Duel',
     units: [
       // Red heavy artillery & infantry screen
@@ -527,6 +629,52 @@ export const BATTLE_PRESETS: BattlePreset[] = [
       { team: 'blue', type: 'soldier', x: 1255, y: 455 },
       { team: 'blue', type: 'soldier', x: 1255, y: 645 },
       { team: 'blue', type: 'soldier', x: 1275, y: 840 },
+    ],
+  },
+  {
+    id: 'alps_line',
+    era: '1812',
+    name: 'Alpine Line',
+    units: [
+      // Coalition musket line (Left)
+      { team: 'red', type: 'musket_soldier', x: 870, y: 240 },
+      { team: 'red', type: 'musket_soldier', x: 885, y: 365 },
+      { team: 'red', type: 'musket_soldier', x: 900, y: 490 },
+      { team: 'red', type: 'musket_soldier', x: 900, y: 610 },
+      { team: 'red', type: 'musket_soldier', x: 885, y: 735 },
+      { team: 'red', type: 'musket_soldier', x: 870, y: 860 },
+
+      // French Empire musket line (Right)
+      { team: 'blue', type: 'musket_soldier', x: 1330, y: 240 },
+      { team: 'blue', type: 'musket_soldier', x: 1315, y: 365 },
+      { team: 'blue', type: 'musket_soldier', x: 1300, y: 490 },
+      { team: 'blue', type: 'musket_soldier', x: 1300, y: 610 },
+      { team: 'blue', type: 'musket_soldier', x: 1315, y: 735 },
+      { team: 'blue', type: 'musket_soldier', x: 1330, y: 860 },
+    ],
+  },
+  {
+    id: 'alps_volley',
+    era: '1812',
+    name: 'Volley Ranks',
+    units: [
+      // Coalition twin firing ranks
+      { team: 'red', type: 'musket_soldier', x: 920, y: 300 },
+      { team: 'red', type: 'musket_soldier', x: 920, y: 465 },
+      { team: 'red', type: 'musket_soldier', x: 920, y: 635 },
+      { team: 'red', type: 'musket_soldier', x: 920, y: 800 },
+      { team: 'red', type: 'musket_soldier', x: 760, y: 380 },
+      { team: 'red', type: 'musket_soldier', x: 760, y: 550 },
+      { team: 'red', type: 'musket_soldier', x: 760, y: 720 },
+
+      // French Empire twin firing ranks
+      { team: 'blue', type: 'musket_soldier', x: 1280, y: 300 },
+      { team: 'blue', type: 'musket_soldier', x: 1280, y: 465 },
+      { team: 'blue', type: 'musket_soldier', x: 1280, y: 635 },
+      { team: 'blue', type: 'musket_soldier', x: 1280, y: 800 },
+      { team: 'blue', type: 'musket_soldier', x: 1440, y: 380 },
+      { team: 'blue', type: 'musket_soldier', x: 1440, y: 550 },
+      { team: 'blue', type: 'musket_soldier', x: 1440, y: 720 },
     ],
   },
 ];

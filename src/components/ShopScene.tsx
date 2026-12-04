@@ -161,7 +161,7 @@ export function ShopScene({
     <div className="min-h-screen flex flex-col bg-[#141614] text-[#ECEAE3]">
       <header className="h-14 shrink-0 border-b border-[#272B27] bg-[#191C19] px-4 lg:px-6 flex items-center justify-between gap-8">
         <span className="font-display text-lg sm:text-xl font-bold tracking-wider text-[#F4F1E8] whitespace-nowrap shrink-0">
-          Frontlines 1916
+          Frontlines
         </span>
 
         <button

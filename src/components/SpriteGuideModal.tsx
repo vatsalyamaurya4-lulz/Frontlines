@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { CloseIcon } from './Icons';
 import {
+  ERA_TEAM_LABELS,
+  ERA_UNIT_ORDER,
+  EraId,
   MAP_WIDTH,
   Team,
   TeamSkins,
-  UNIT_ORDER,
   UNIT_SPECS,
   UnitState,
 } from '../game/types';
@@ -14,6 +16,7 @@ interface SpriteGuideModalProps {
   open: boolean;
   onClose: () => void;
   skins?: TeamSkins;
+  eraId?: EraId;
 }
 
 const STATES: Array<{ key: UnitState; label: string; desc: string }> = [
@@ -23,10 +26,18 @@ const STATES: Array<{ key: UnitState; label: string; desc: string }> = [
   { key: 'retreating', label: 'Retreating', desc: 'Falls back to rear & heals 5 HP/s' },
 ];
 
-export function SpriteGuideModal({ open, onClose, skins }: SpriteGuideModalProps) {
+export function SpriteGuideModal({
+  open,
+  onClose,
+  skins,
+  eraId = '1916',
+}: SpriteGuideModalProps) {
   const [team, setTeam] = useState<Team>('red');
 
   if (!open) return null;
+
+  const teamLabels = ERA_TEAM_LABELS[eraId];
+  const eraUnits = ERA_UNIT_ORDER[eraId];
 
   return (
     <div
@@ -46,7 +57,7 @@ export function SpriteGuideModal({ open, onClose, skins }: SpriteGuideModalProps
               id="sprite-guide-title"
               className="font-display text-2xl font-semibold tracking-wide text-[#F3F0E6]"
             >
-              Unit Roster &amp; Combat Sprites
+              {eraId} Unit Roster &amp; Combat Sprites
             </h2>
             <p className="mt-1 text-sm text-[#A5A39A]">
               Every unit transitions through Idle, Moving, Attacking, and Retreating animations, and disappears when health reaches zero.
@@ -64,7 +75,7 @@ export function SpriteGuideModal({ open, onClose, skins }: SpriteGuideModalProps
                     : 'text-[#A5A39A] hover:text-white'
                 }`}
               >
-                Central Powers
+                {teamLabels.red}
               </button>
               <button
                 type="button"
@@ -75,7 +86,7 @@ export function SpriteGuideModal({ open, onClose, skins }: SpriteGuideModalProps
                     : 'text-[#A5A39A] hover:text-white'
                 }`}
               >
-                Entente
+                {teamLabels.blue}
               </button>
             </div>
 
@@ -91,7 +102,7 @@ export function SpriteGuideModal({ open, onClose, skins }: SpriteGuideModalProps
         </div>
 
         <div className="mt-5 divide-y divide-[#292D29]">
-          {UNIT_ORDER.map((unitType) => {
+          {eraUnits.map((unitType) => {
             const spec = UNIT_SPECS[unitType];
             const spriteTeam: Team = spec.exclusiveTeam ?? team;
             return (
@@ -106,12 +117,12 @@ export function SpriteGuideModal({ open, onClose, skins }: SpriteGuideModalProps
                     </h3>
                     {spec.exclusiveTeam === 'blue' && (
                       <span className="text-[11px] font-medium text-[#6CA6F5]">
-                        Entente Only
+                        {teamLabels.blue} Only
                       </span>
                     )}
                     {spec.exclusiveTeam === 'red' && (
                       <span className="text-[11px] font-medium text-[#EF6A6A]">
-                        Central Powers Only
+                        {teamLabels.red} Only
                       </span>
                     )}
                   </div>

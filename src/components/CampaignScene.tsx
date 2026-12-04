@@ -36,6 +36,7 @@ const MAP_TERRAIN_TAG: Record<MapId, string> = {
   ypres: 'Barren',
   isonzo: 'Mountain',
   dorian: 'Lake',
+  alps: 'Alpine Peak',
 };
 
 const HEX_SIZE = 52;
@@ -144,7 +145,7 @@ export function CampaignScene({
       <header className="min-h-14 shrink-0 border-b border-[#272B27] bg-[#191C19] px-4 py-2 lg:px-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="font-display text-lg sm:text-xl font-bold tracking-wider text-[#F4F1E8] whitespace-nowrap shrink-0">
-            Frontlines 1916
+            Frontlines
           </span>
           {activeCampaign && view === 'map' && counts && (
             <>

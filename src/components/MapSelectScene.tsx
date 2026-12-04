@@ -1,11 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { renderMapPreview } from '../game/renderer';
-import { BATTLE_MAPS, MapId } from '../game/types';
+import {
+  BATTLE_ERAS,
+  BATTLE_MAPS,
+  EraId,
+  MapId,
+} from '../game/types';
 import { ArrowLeftIcon, SwordsIcon } from './Icons';
 
 interface MapSelectSceneProps {
+  eraId: EraId;
   selectedMapId: MapId;
   onSelectMap: (mapId: MapId) => void;
+  onBackToEras: () => void;
   onBackToMenu: () => void;
 }
 
@@ -57,43 +64,66 @@ function MapPreviewCanvas({ mapId }: { mapId: MapId }) {
 }
 
 export function MapSelectScene({
+  eraId,
   selectedMapId,
   onSelectMap,
+  onBackToEras,
   onBackToMenu,
 }: MapSelectSceneProps) {
+  const eraSpec = BATTLE_ERAS.find((e) => e.id === eraId) ?? BATTLE_ERAS[0];
+  const eraMaps = BATTLE_MAPS.filter((m) => m.era === eraId);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#141614] text-[#ECEAE3]">
-      <header className="h-14 shrink-0 border-b border-[#272B27] bg-[#191C19] px-4 lg:px-6 flex items-center justify-between gap-8">
-        <span className="font-display text-lg sm:text-xl font-bold tracking-wider text-[#F4F1E8] whitespace-nowrap shrink-0">
-          Frontlines 1916
-        </span>
+      <header className="h-14 shrink-0 border-b border-[#272B27] bg-[#191C19] px-4 lg:px-6 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <span className="font-display text-lg sm:text-xl font-bold tracking-wider text-[#F4F1E8] whitespace-nowrap shrink-0">
+            Frontlines
+          </span>
+          <span className="text-[#4F544F]" aria-hidden="true">
+            ·
+          </span>
+          <span className="text-xs sm:text-sm font-semibold text-[#D99B26] whitespace-nowrap shrink-0">
+            {eraSpec.title} Era
+          </span>
+        </div>
 
-        <button
-          type="button"
-          onClick={onBackToMenu}
-          className="inline-flex items-center gap-2 rounded-md border border-[#323632] bg-[#1F231F] px-4 py-2 text-xs sm:text-sm font-medium text-[#ECEAE3] hover:bg-[#2A2F2A] hover:text-white whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26]"
-        >
-          <ArrowLeftIcon className="h-4 w-4" />
-          Back to Menu
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onBackToEras}
+            className="inline-flex items-center gap-2 rounded-md border border-[#323632] bg-[#1F231F] px-3.5 py-2 text-xs sm:text-sm font-medium text-[#ECEAE3] hover:bg-[#2A2F2A] hover:text-white whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26]"
+          >
+            <ArrowLeftIcon className="h-4 w-4" />
+            Back to Eras
+          </button>
+
+          <button
+            type="button"
+            onClick={onBackToMenu}
+            className="inline-flex items-center gap-2 rounded-md border border-[#323632] bg-[#1F231F] px-3.5 py-2 text-xs sm:text-sm font-medium text-[#B2AFA5] hover:bg-[#2A2F2A] hover:text-white whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26]"
+          >
+            Menu
+          </button>
+        </div>
       </header>
 
       <main className="flex-1 mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:py-10">
         <div className="border-b border-[#272B27] pb-5">
           <p className="text-xs font-medium tracking-wider text-[#C7B382]">
-            Theater of Operations · Select Front
+            {eraSpec.title} Theater of Operations · {eraSpec.subtitle}
           </p>
           <h1 className="font-display mt-1.5 text-3xl sm:text-4xl font-bold tracking-wide text-[#F4F1E8]">
             Choose Battlefield Map
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-[#A5A39A]">
-            Pick a historical 1916 battleground before deploying your Central
-            Powers and Entente forces.
+            Pick a historical {eraSpec.title} battleground before deploying your{' '}
+            {eraSpec.teamLabels.red} and {eraSpec.teamLabels.blue} forces.
           </p>
         </div>
 
         <div className="mt-7 grid grid-cols-1 gap-5 md:grid-cols-2">
-          {BATTLE_MAPS.map((map) => {
+          {eraMaps.map((map) => {
             const isSelected = map.id === selectedMapId;
             return (
               <article

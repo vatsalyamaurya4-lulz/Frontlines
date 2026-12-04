@@ -366,6 +366,8 @@ function fireProjectile(
       ? 20
       : shooter.type === 'bicycle'
       ? 18
+      : shooter.type === 'musket_soldier'
+      ? 22
       : 19;
   const muzzleOffsetY =
     isBomb
@@ -382,12 +384,14 @@ function fireProjectile(
       ? -11
       : shooter.type === 'bicycle'
       ? -7
+      : shooter.type === 'musket_soldier'
+      ? -5
       : -4;
 
   const startX = shooter.x + shooter.facing * muzzleOffsetX;
   const startY = shooter.y + muzzleOffsetY;
 
-  // Slight realistic WWI dispersion
+  // Slight realistic dispersion
   const spread =
     shooter.type === 'artillery'
       ? 26
@@ -399,6 +403,8 @@ function fireProjectile(
       ? 16
       : shooter.type === 'tank'
       ? 12
+      : shooter.type === 'musket_soldier'
+      ? 11
       : shooter.type === 'bicycle'
       ? 10
       : 8;
@@ -442,23 +448,31 @@ function fireProjectile(
   });
 
   if (!isGrenade && !isBomb) {
-    // Muzzle smoke wisp
-    spawnParticles(world, startX, startY, shooter.type === 'artillery' ? 5 : 2, {
-      kind: 'smoke',
-      color: '#D5D0C5',
-      speedMin: 12,
-      speedMax: 42,
-      sizeMin: shooter.type === 'artillery' ? 5 : 2.5,
-      sizeMax: shooter.type === 'artillery' ? 9 : 4.5,
-      endSizeScale: 1.9,
-      lifeMin: 0.22,
-      lifeMax: 0.45,
-      alpha: 0.5,
-    });
+    // Muzzle smoke wisp (extra thick white black-powder cloud for 1812 musket)
+    const isMusket = shooter.type === 'musket_soldier';
+    spawnParticles(
+      world,
+      startX,
+      startY,
+      shooter.type === 'artillery' ? 5 : isMusket ? 6 : 2,
+      {
+        kind: 'smoke',
+        color: isMusket ? '#ECECE6' : '#D5D0C5',
+        speedMin: 12,
+        speedMax: isMusket ? 52 : 42,
+        sizeMin: shooter.type === 'artillery' ? 5 : isMusket ? 4 : 2.5,
+        sizeMax: shooter.type === 'artillery' ? 9 : isMusket ? 7.5 : 4.5,
+        endSizeScale: isMusket ? 2.2 : 1.9,
+        lifeMin: isMusket ? 0.35 : 0.22,
+        lifeMax: isMusket ? 0.78 : 0.45,
+        alpha: isMusket ? 0.65 : 0.5,
+      }
+    );
   }
 
   if (isBomb) onSound('bomb_drop');
   else if (isGrenade) onSound('grenade_throw');
+  else if (shooter.type === 'musket_soldier') onSound('musket');
   else if (shooter.type === 'soldier' || shooter.type === 'stormtrooper') onSound('rifle');
   else if (shooter.type === 'bicycle') onSound('pistol');
   else if (shooter.type === 'machinegunner' || shooter.type === 'biplane') onSound('mg');
@@ -648,13 +662,15 @@ export function stepSimulation(
         u.x = resolvedRetreat.x;
         u.y = resolvedRetreat.y;
 
-        // Dust / splash kickup while retreating (ground units only)
+        // Dust / splash / alpine snow kickup while retreating (ground units only)
         if (!spec.isFlying && Math.random() < dt * 7) {
           const inRiver = world.mapId === 'somme' && isInSommeRiver(u.x, u.y);
           spawnParticles(world, u.x, u.y + 11, 1, {
             kind: 'smoke',
             color: inRiver
               ? '#B8DCF2'
+              : world.mapId === 'alps'
+              ? '#DCE3EA'
               : u.type === 'tank'
               ? '#363432'
               : world.mapId === 'ypres'
@@ -843,16 +859,20 @@ export function stepSimulation(
       u.y = resolvedMove.y;
       u.facing = Math.abs(vx) > 0.08 ? (vx >= 0 ? 1 : -1) : dx >= 0 ? 1 : -1;
 
-      // Energetic turf dust / water splash / rock scree puffs while advancing
+      // Energetic turf dust / water splash / alpine snow puffs while advancing
       const inRiver = !spec.isFlying && world.mapId === 'somme' && isInSommeRiver(u.x, u.y);
-      const onMountain = !spec.isFlying && world.mapId === 'isonzo' && isOnIsonzoMountain(u.x, u.y);
+      const onMountain =
+        !spec.isFlying &&
+        ((world.mapId === 'isonzo' && isOnIsonzoMountain(u.x, u.y)) ||
+          world.mapId === 'alps');
       if (
         (u.bayonetCharging ||
           u.type === 'bicycle' ||
           u.type === 'stormtrooper' ||
           u.type === 'cavalry' ||
-          inRiver) &&
-        Math.random() < dt * (inRiver ? 8 : u.type === 'cavalry' ? 14 : 10)
+          inRiver ||
+          world.mapId === 'alps') &&
+        Math.random() < dt * (inRiver ? 8 : u.type === 'cavalry' ? 14 : world.mapId === 'alps' ? 3.5 : 10)
       ) {
         spawnParticles(
           world,
@@ -863,6 +883,8 @@ export function stepSimulation(
             kind: 'smoke',
             color: inRiver
               ? '#BCE0F7'
+              : world.mapId === 'alps'
+              ? '#DCE3EA'
               : onMountain
               ? '#9E9A92'
               : world.mapId === 'ypres'

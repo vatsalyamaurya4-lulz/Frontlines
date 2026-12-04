@@ -158,6 +158,7 @@ function generateObstaclesForMap(mapId: MapId): MapObstacle[] {
     ypres: 19170731,
     isonzo: 19160806,
     dorian: 19160918,
+    alps: 18120907,
   };
   const rand = makeRng(seedMap[mapId]);
   let nextIdx = 1;
@@ -311,6 +312,44 @@ function generateObstaclesForMap(mapId: MapId): MapObstacle[] {
         : 'ruin';
       tryAdd(kind, x, y);
     }
+  } else if (mapId === 'alps') {
+    // 1812 High Alps: dense granite boulders, wind-swept alpine pine stands & stone watchtower ruins
+    const alpinePines: Array<{ cx: number; cy: number; count: number; spread: number }> = [
+      { cx: 430, cy: 195, count: 5, spread: 120 },
+      { cx: 1770, cy: 205, count: 5, spread: 120 },
+      { cx: 450, cy: 905, count: 5, spread: 120 },
+      { cx: 1750, cy: 895, count: 5, spread: 120 },
+      { cx: 920, cy: 215, count: 4, spread: 100 },
+      { cx: 1280, cy: 885, count: 4, spread: 100 },
+    ];
+    for (const g of alpinePines) {
+      for (let i = 0; i < g.count * 2; i++) {
+        const a = rand() * Math.PI * 2;
+        const d = (0.25 + rand() * 0.75) * g.spread;
+        tryAdd('pine', g.cx + Math.cos(a) * d, g.cy + Math.sin(a) * d);
+      }
+    }
+
+    const alpineLandmarks: Array<[MapObstacleKind, number, number]> = [
+      ['ruin', 860, 440],
+      ['ruin', 1340, 660],
+      ['boulder', 1020, 320],
+      ['boulder', 1180, 780],
+      ['boulder', 660, 560],
+      ['boulder', 1540, 540],
+    ];
+    for (const [kind, lx, ly] of alpineLandmarks) {
+      tryAdd(kind, lx, ly, 1.08);
+    }
+
+    for (let i = 0; i < 66; i++) {
+      const x = 220 + rand() * (MAP_WIDTH - 440);
+      const y = 80 + rand() * (MAP_HEIGHT - 160);
+      const roll = rand();
+      const kind: MapObstacleKind =
+        roll < 0.62 ? 'boulder' : roll < 0.92 ? 'pine' : 'ruin';
+      tryAdd(kind, x, y, 0.95 + rand() * 0.32);
+    }
   } else {
     // Dorian: lakeside oaks/pines framing north & south flanking corridors + shoreline rocks
     const shoreGroves: Array<{ cx: number; cy: number; count: number; spread: number; kind: MapObstacleKind }> = [
@@ -439,6 +478,9 @@ export function getTerrainSpeedMultiplier(
   isFlying = false
 ): number {
   if (isFlying) return 1;
+  if (mapId === 'alps') {
+    return 0.2;
+  }
   if (mapId === 'somme' && isInSommeRiver(x, y)) {
     return 0.25;
   }

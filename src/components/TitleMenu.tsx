@@ -183,7 +183,7 @@ export function TitleMenu({
       {/* Quiet top bar */}
       <header className="relative z-10 flex items-center justify-between px-6 py-4">
         <span className="font-display text-lg font-bold tracking-wider text-[#F4F1E8] whitespace-nowrap shrink-0">
-          Frontlines 1916
+          Frontlines
         </span>
 
         <button
@@ -204,16 +204,16 @@ export function TitleMenu({
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-lg rounded-xl border border-[#323632] bg-[#161916]/92 px-6 py-10 sm:px-10 sm:py-12 text-center shadow-2xl backdrop-blur-xs">
           <p className="text-xs font-medium tracking-wider text-[#C7B382]">
-            First World War · Tactical Battle Simulator
+            Historical Eras · Tactical Battle Simulator
           </p>
 
           <h1 className="font-display mt-3 text-5xl sm:text-6xl font-bold tracking-wide text-[#F4F1E8] text-balance">
-            Frontlines 1916
+            Frontlines
           </h1>
 
           <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#B2AFA5]">
-            Deploy Central Powers and Entente formations across infantry, heavy
-            armor, artillery, and air support.
+            Choose an era and deploy formations across historical battlegrounds —
+            from Napoleonic alpine passes to Great War fronts.
           </p>
 
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -246,9 +246,9 @@ export function TitleMenu({
           </div>
 
           <div className="mt-8 pt-6 border-t border-[#282C28] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-[#95938B]">
-            <span>9 Unit Classes</span>
+            <span>1812 &amp; 1916 Eras</span>
             <span aria-hidden="true">·</span>
-            <span>3 Historical Presets</span>
+            <span>5 Historical Maps</span>
             <span aria-hidden="true">·</span>
             <span>Real-Time Tactics</span>
           </div>

@@ -5,6 +5,7 @@ export type SoundKind =
   | 'place'
   | 'remove'
   | 'rifle'
+  | 'musket'
   | 'pistol'
   | 'mg'
   | 'artillery_fire'
@@ -242,6 +243,34 @@ class BattleSoundEngine {
         src.connect(filter).connect(gain).connect(ctx.destination);
         src.start(now);
         src.stop(now + 0.1);
+        break;
+      }
+
+      case 'musket': {
+        if (!this.canPlay('musket', 95)) return;
+        const src = ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1450 + Math.random() * 250, now);
+        filter.frequency.exponentialRampToValueAtTime(220, now + 0.19);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+        src.connect(filter).connect(gain).connect(ctx.destination);
+        src.start(now);
+        src.stop(now + 0.22);
+
+        const thump = ctx.createOscillator();
+        const tGain = ctx.createGain();
+        thump.type = 'triangle';
+        thump.frequency.setValueAtTime(165, now);
+        thump.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+        tGain.gain.setValueAtTime(0.1, now);
+        tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        thump.connect(tGain).connect(ctx.destination);
+        thump.start(now);
+        thump.stop(now + 0.16);
         break;
       }
 

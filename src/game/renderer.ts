@@ -15,6 +15,7 @@ import { drawUnitSprite } from './sprites';
 import {
   CENTER_X,
   CameraState,
+  ERA_TEAM_LABELS,
   GamePhase,
   MAP_HEIGHT,
   MAP_WIDTH,
@@ -27,6 +28,7 @@ import {
   UnitType,
   VIEW_HEIGHT,
   VIEW_WIDTH,
+  getMapEra,
 } from './types';
 
 export const MINIMAP_RECT = {
@@ -147,24 +149,36 @@ function drawDirtTracks(ctx: CanvasRenderingContext2D, mapId: MapId) {
       ctx.lineTo(last[0], last[1]);
     };
 
-    // Soft grassy verge
+    // Soft verge
     trace();
     ctx.strokeStyle =
-      mapId === 'ypres' ? 'rgba(62, 50, 38, 0.45)' : 'rgba(95, 86, 62, 0.34)';
+      mapId === 'ypres'
+        ? 'rgba(62, 50, 38, 0.45)'
+        : mapId === 'alps'
+        ? 'rgba(78, 84, 90, 0.48)'
+        : 'rgba(95, 86, 62, 0.34)';
     ctx.lineWidth = width + 12;
     ctx.stroke();
 
-    // Packed earth track
+    // Packed pass track
     trace();
     ctx.strokeStyle =
-      mapId === 'ypres' ? 'rgba(78, 63, 49, 0.62)' : 'rgba(128, 112, 82, 0.52)';
+      mapId === 'ypres'
+        ? 'rgba(78, 63, 49, 0.62)'
+        : mapId === 'alps'
+        ? 'rgba(116, 122, 128, 0.56)'
+        : 'rgba(128, 112, 82, 0.52)';
     ctx.lineWidth = width;
     ctx.stroke();
 
-    // Subtle wagon wheel ruts
+    // Subtle wheel / boot ruts
     trace();
     ctx.strokeStyle =
-      mapId === 'ypres' ? 'rgba(42, 33, 25, 0.35)' : 'rgba(84, 70, 49, 0.28)';
+      mapId === 'ypres'
+        ? 'rgba(42, 33, 25, 0.35)'
+        : mapId === 'alps'
+        ? 'rgba(54, 58, 64, 0.32)'
+        : 'rgba(84, 70, 49, 0.28)';
     ctx.lineWidth = width * 0.36;
     ctx.setLineDash([14, 10]);
     ctx.stroke();
@@ -377,6 +391,164 @@ function drawYpresBarrenField(ctx: CanvasRenderingContext2D) {
     } else {
       ctx.fillStyle = '#6A5B4B';
       ctx.fillRect(-f.r, -f.r * 0.6, f.r * 2, f.r * 1.2);
+    }
+    ctx.restore();
+  }
+}
+
+interface AlpsMountainDetail {
+  x: number;
+  y: number;
+  r: number;
+  kind: 'snow' | 'scree' | 'ridge' | 'peak';
+  angle: number;
+}
+
+const ALPS_FEATURES: AlpsMountainDetail[] = (() => {
+  const items: AlpsMountainDetail[] = [];
+  let seed = 18120907;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 240; i++) {
+    const roll = rand();
+    const kind: AlpsMountainDetail['kind'] =
+      roll < 0.44 ? 'snow' : roll < 0.78 ? 'scree' : 'ridge';
+    items.push({
+      x: 32 + rand() * (MAP_WIDTH - 64),
+      y: 32 + rand() * (MAP_HEIGHT - 64),
+      r:
+        kind === 'snow'
+          ? 24 + rand() * 54
+          : kind === 'scree'
+          ? 12 + rand() * 24
+          : 28 + rand() * 44,
+      kind,
+      angle: rand() * Math.PI * 2,
+    });
+  }
+  for (let i = 0; i < 34; i++) {
+    items.push({
+      x: 110 + rand() * (MAP_WIDTH - 220),
+      y: 80 + rand() * (MAP_HEIGHT - 160),
+      r: 22 + rand() * 18,
+      kind: 'peak',
+      angle: (rand() - 0.5) * 0.2,
+    });
+  }
+  return items;
+})();
+
+function drawAlpsFullMountainField(ctx: CanvasRenderingContext2D) {
+  // Base granite alpine slope covering the entire 2200x1100 battlefield
+  const baseGrad = ctx.createLinearGradient(0, 0, MAP_WIDTH, MAP_HEIGHT);
+  baseGrad.addColorStop(0, '#5B6168');
+  baseGrad.addColorStop(0.5, '#6C727A');
+  baseGrad.addColorStop(1, '#545A62');
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
+
+  // Sweeping alpine elevation strata & rocky ridges across the full map
+  ctx.save();
+  for (let band = 0; band < 7; band++) {
+    const baseY = 95 + band * 155;
+    ctx.beginPath();
+    ctx.moveTo(0, baseY);
+    for (let x = 0; x <= MAP_WIDTH; x += 80) {
+      const wave =
+        Math.sin(x * 0.0042 + band * 1.1) * 34 +
+        Math.cos(x * 0.009 - band) * 16;
+      ctx.lineTo(x, baseY + wave);
+    }
+    ctx.lineTo(MAP_WIDTH, baseY + 90);
+    ctx.lineTo(0, baseY + 90);
+    ctx.closePath();
+    ctx.fillStyle =
+      band % 2 === 0
+        ? 'rgba(130, 138, 146, 0.24)'
+        : 'rgba(54, 59, 66, 0.22)';
+    ctx.fill();
+
+    // Crisp rocky contour rim
+    ctx.strokeStyle = 'rgba(34, 38, 44, 0.24)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x <= MAP_WIDTH; x += 80) {
+      const wave =
+        Math.sin(x * 0.0042 + band * 1.1) * 34 +
+        Math.cos(x * 0.009 - band) * 16;
+      if (x === 0) ctx.moveTo(x, baseY + wave);
+      else ctx.lineTo(x, baseY + wave);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Snowdrifts, granite scree patches, and craggy snow-capped peaks everywhere
+  for (const f of ALPS_FEATURES) {
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    if (f.kind === 'snow') {
+      ctx.rotate(f.angle);
+      ctx.fillStyle = 'rgba(222, 230, 238, 0.36)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, f.r, f.r * 0.46, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(242, 246, 250, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(-f.r * 0.15, -f.r * 0.08, f.r * 0.62, f.r * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (f.kind === 'scree') {
+      ctx.rotate(f.angle);
+      ctx.fillStyle = 'rgba(72, 76, 82, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, f.r, f.r * 0.68, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (f.kind === 'ridge') {
+      ctx.rotate(f.angle);
+      ctx.strokeStyle = 'rgba(38, 42, 48, 0.36)';
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-f.r, 0);
+      ctx.quadraticCurveTo(0, -10, f.r, 3);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(224, 232, 240, 0.3)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-f.r * 0.85, -3);
+      ctx.quadraticCurveTo(0, -13, f.r * 0.85, 0);
+      ctx.stroke();
+    } else {
+      const peakR = f.r;
+      // Shaded east granite slope
+      ctx.fillStyle = 'rgba(66, 70, 76, 0.72)';
+      ctx.beginPath();
+      ctx.moveTo(-peakR, peakR * 0.68);
+      ctx.lineTo(0, -peakR * 0.92);
+      ctx.lineTo(peakR, peakR * 0.68);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sunlit west granite slope
+      ctx.fillStyle = 'rgba(136, 142, 150, 0.68)';
+      ctx.beginPath();
+      ctx.moveTo(-peakR, peakR * 0.68);
+      ctx.lineTo(0, -peakR * 0.92);
+      ctx.lineTo(2, peakR * 0.68);
+      ctx.closePath();
+      ctx.fill();
+
+      // Heavy Alpine snow cap
+      ctx.fillStyle = 'rgba(232, 238, 245, 0.86)';
+      ctx.beginPath();
+      ctx.moveTo(-peakR * 0.46, -peakR * 0.18);
+      ctx.lineTo(0, -peakR * 0.92);
+      ctx.lineTo(peakR * 0.48, -peakR * 0.14);
+      ctx.lineTo(4, -peakR * 0.02);
+      ctx.closePath();
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -897,6 +1069,9 @@ function drawMapTerrain(
   if (mapId === 'ypres') {
     drawYpresBarrenField(ctx);
     drawDirtTracks(ctx, mapId);
+  } else if (mapId === 'alps') {
+    drawAlpsFullMountainField(ctx);
+    drawDirtTracks(ctx, mapId);
   } else {
     drawPlainGrassField(ctx);
     drawDirtTracks(ctx, mapId);
@@ -927,8 +1102,10 @@ export function renderMapPreview(
   for (const obs of obstacles) {
     drawTreeCanopyPass(ctx, obs, globalTime);
   }
-  drawTrenchLine(ctx, 64, 1, '#C93B3B');
-  drawTrenchLine(ctx, MAP_WIDTH - 64, -1, '#4C8CE0');
+  if (mapId !== 'alps') {
+    drawTrenchLine(ctx, 64, 1, '#C93B3B');
+    drawTrenchLine(ctx, MAP_WIDTH - 64, -1, '#4C8CE0');
+  }
   drawBarbedWireCenter(ctx, 'BATTLE');
   ctx.restore();
 }
@@ -1065,11 +1242,25 @@ function drawMinimap(
   ctx.translate(mx, my);
 
   // Minimap frame
-  ctx.fillStyle = world.mapId === 'ypres' ? '#3B3025' : '#3A582F';
+  ctx.fillStyle =
+    world.mapId === 'ypres'
+      ? '#3B3025'
+      : world.mapId === 'alps'
+      ? '#5C6269'
+      : '#3A582F';
   ctx.fillRect(0, 0, mw, mh);
 
   // Terrain signature on minimap
-  if (world.mapId === 'somme') {
+  if (world.mapId === 'alps') {
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.4)';
+    ctx.lineWidth = 2;
+    for (let ry = 14; ry < mh; ry += 18) {
+      ctx.beginPath();
+      ctx.moveTo(4, ry);
+      ctx.lineTo(mw - 4, ry + ((ry % 36 === 14) ? 5 : -4));
+      ctx.stroke();
+    }
+  } else if (world.mapId === 'somme') {
     ctx.strokeStyle = '#367A98';
     ctx.lineWidth = Math.max(4, SOMME_RIVER_HALF_WIDTH * 2 * sx);
     ctx.beginPath();
@@ -1222,9 +1413,14 @@ export function renderBattlefield(
   ctx.lineWidth = 4;
   ctx.strokeRect(CENTER_X + 3, 3, CENTER_X - 6, MAP_HEIGHT - 6);
 
-  // Rear trench lines
-  drawTrenchLine(ctx, 64, 1, '#C93B3B');
-  drawTrenchLine(ctx, MAP_WIDTH - 64, -1, '#4C8CE0');
+  const era = getMapEra(world.mapId);
+  const eraLabels = ERA_TEAM_LABELS[era];
+
+  // Rear lines (1916 trenches vs open alpine ridge flanks in 1812)
+  if (world.mapId !== 'alps') {
+    drawTrenchLine(ctx, 64, 1, '#C93B3B');
+    drawTrenchLine(ctx, MAP_WIDTH - 64, -1, '#4C8CE0');
+  }
 
   // Center frontline divider
   drawBarbedWireCenter(ctx, opts.phase);
@@ -1237,11 +1433,11 @@ export function renderBattlefield(
   ctx.shadowBlur = 5;
   ctx.fillStyle = 'rgba(248, 244, 234, 0.9)';
   ctx.textAlign = 'left';
-  ctx.fillText('CENTRAL POWERS', 24, 32);
+  ctx.fillText(eraLabels.red.toUpperCase(), 24, 32);
 
   ctx.fillStyle = 'rgba(226, 240, 255, 0.92)';
   ctx.textAlign = 'right';
-  ctx.fillText('ENTENTE', MAP_WIDTH - 24, 32);
+  ctx.fillText(eraLabels.blue.toUpperCase(), MAP_WIDTH - 24, 32);
   ctx.restore();
 
   // 3. Tank Tread Decals
@@ -1392,12 +1588,12 @@ export function renderBattlefield(
         const reason =
           terrainBlockReason ??
           (spec.exclusiveTeam === 'blue'
-            ? 'Entente sector only'
+            ? `${eraLabels.blue} sector only`
             : spec.exclusiveTeam === 'red'
-            ? 'Central Powers sector only'
+            ? `${eraLabels.red} sector only`
             : opts.placementTeamMode === 'red'
-            ? 'Central Powers sector only'
-            : 'Entente sector only');
+            ? `${eraLabels.red} sector only`
+            : `${eraLabels.blue} sector only`);
         ctx.globalAlpha = 0.95;
         ctx.font = '600 12px "Plus Jakarta Sans", system-ui, sans-serif';
         const textW = ctx.measureText(reason).width;

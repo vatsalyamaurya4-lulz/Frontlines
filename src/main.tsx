@@ -48,7 +48,7 @@ class AppErrorBoundary extends React.Component<
         >
           <div style={{ maxWidth: 520 }}>
             <h1 style={{ fontSize: 20, fontWeight: 600, marginBottom: 8 }}>
-              Frontline 1916 failed to load
+              Frontlines failed to load
             </h1>
             <p style={{ fontSize: 14, color: '#B5B2A8', marginBottom: 16 }}>
               {this.state.error.message}
