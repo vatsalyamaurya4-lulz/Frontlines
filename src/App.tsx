@@ -5,6 +5,8 @@ import {
   CheckIcon as Check,
   DownloadIcon as Download,
   EraserIcon as Eraser,
+  ExpandIcon as Expand,
+  HandIcon as Hand,
   PauseIcon as Pause,
   PlayIcon as Play,
   RotateCcwIcon as RotateCcw,
@@ -13,6 +15,8 @@ import {
   Trash2Icon as Trash2,
   Volume2Icon as Volume2,
   VolumeXIcon as VolumeX,
+  ZoomInIcon as ZoomIn,
+  ZoomOutIcon as ZoomOut,
 } from './components/Icons';
 import { CampaignScene } from './components/CampaignScene';
 import { MapSelectScene } from './components/MapSelectScene';
@@ -40,13 +44,14 @@ import {
   stepSimulation,
 } from './game/engine';
 import { canDeployUnitAt } from './game/maps';
-import { renderBattlefield } from './game/renderer';
+import { MINIMAP_RECT, renderBattlefield } from './game/renderer';
 import { soundEngine } from './game/sound';
 import {
   BATTLE_MAPS,
   BATTLE_PRESETS,
   BattleSummary,
   CENTER_X,
+  CameraState,
   CentralSkin,
   DEFAULT_MAP_ID,
   DEFAULT_SKINS,
@@ -61,7 +66,29 @@ import {
   UNIT_SPECS,
   UnitState,
   UnitType,
+  VIEW_HEIGHT,
+  VIEW_WIDTH,
 } from './game/types';
+
+const FIT_ZOOM = Math.min(VIEW_WIDTH / MAP_WIDTH, VIEW_HEIGHT / MAP_HEIGHT);
+const MIN_ZOOM = FIT_ZOOM;
+const MAX_ZOOM = 1.75;
+const DEFAULT_CAMERA_ZOOM = 0.9;
+
+function clampCameraState(cam: CameraState): CameraState {
+  const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, cam.zoom));
+  const halfW = VIEW_WIDTH / (2 * zoom);
+  const halfH = VIEW_HEIGHT / (2 * zoom);
+  const x =
+    halfW >= MAP_WIDTH / 2
+      ? CENTER_X
+      : Math.max(halfW, Math.min(MAP_WIDTH - halfW, cam.x));
+  const y =
+    halfH >= MAP_HEIGHT / 2
+      ? MAP_HEIGHT / 2
+      : Math.max(halfH, Math.min(MAP_HEIGHT - halfH, cam.y));
+  return { x, y, zoom };
+}
 
 const TEAM_LABELS: Record<Team, string> = {
   red: 'Central Powers',
@@ -133,11 +160,15 @@ export default function App() {
     useState<PendingCampaignBattle | null>(null);
   const [activeMapId, setActiveMapId] = useState<MapId>(DEFAULT_MAP_ID);
   const [phase, setPhase] = useState<GamePhase>('SETUP');
-  const [selectedTool, setSelectedTool] = useState<UnitType | 'erase'>('soldier');
+  const [selectedTool, setSelectedTool] = useState<UnitType | 'erase' | 'pan'>('soldier');
   const [placementTeamMode, setPlacementTeamMode] = useState<'auto' | Team>('auto');
   const [activePresetId, setActivePresetId] = useState<string>('somme');
   const [speed, setSpeed] = useState<1 | 2>(1);
   const [showAllRanges, setShowAllRanges] = useState(false);
+  const [cameraZoomPct, setCameraZoomPct] = useState<number>(() =>
+    Math.round(DEFAULT_CAMERA_ZOOM * 100)
+  );
+  const [isPanningMap, setIsPanningMap] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
     try {
       const saved = window.localStorage.getItem('frontline1916_sound');
@@ -190,6 +221,11 @@ export default function App() {
   });
 
   // Mutable refs for 60fps loop without re-binding RAF
+  const cameraRef = useRef<CameraState>({
+    x: CENTER_X,
+    y: MAP_HEIGHT / 2,
+    zoom: DEFAULT_CAMERA_ZOOM,
+  });
   const pendingCampaignBattleRef = useRef(pendingCampaignBattle);
   pendingCampaignBattleRef.current = pendingCampaignBattle;
   const skinsRef = useRef(skins);
@@ -209,6 +245,14 @@ export default function App() {
   const hoveredUnitIdRef = useRef<string | null>(null);
   const isDraggingRef = useRef(false);
   const lastDragPlaceRef = useRef<{ x: number; y: number } | null>(null);
+  const panGestureRef = useRef<{
+    mode: 'pan' | 'right_pending' | 'minimap';
+    startClientX: number;
+    startClientY: number;
+    startCamX: number;
+    startCamY: number;
+    moved: boolean;
+  } | null>(null);
 
   // Complete boot progress smoothly once fonts and sprites are ready
   useEffect(() => {
@@ -362,6 +406,39 @@ export default function App() {
     }, 2000);
   }, [offlineSaveState]);
 
+  const applyCamera = useCallback((next: CameraState) => {
+    const clamped = clampCameraState(next);
+    cameraRef.current = clamped;
+    const pct = Math.round(clamped.zoom * 100);
+    setCameraZoomPct((prev) => (prev === pct ? prev : pct));
+  }, []);
+
+  const resetCameraToCenter = useCallback(() => {
+    applyCamera({ x: CENTER_X, y: MAP_HEIGHT / 2, zoom: DEFAULT_CAMERA_ZOOM });
+  }, [applyCamera]);
+
+  const fitCameraToMap = useCallback(() => {
+    applyCamera({ x: CENTER_X, y: MAP_HEIGHT / 2, zoom: FIT_ZOOM });
+  }, [applyCamera]);
+
+  const zoomCameraBy = useCallback(
+    (factor: number, anchorViewPt?: { vx: number; vy: number }) => {
+      const cur = cameraRef.current;
+      const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, cur.zoom * factor));
+      if (Math.abs(nextZoom - cur.zoom) < 1e-4) return;
+      if (anchorViewPt) {
+        const worldAnchorX = cur.x + (anchorViewPt.vx - VIEW_WIDTH / 2) / cur.zoom;
+        const worldAnchorY = cur.y + (anchorViewPt.vy - VIEW_HEIGHT / 2) / cur.zoom;
+        const nextX = worldAnchorX - (anchorViewPt.vx - VIEW_WIDTH / 2) / nextZoom;
+        const nextY = worldAnchorY - (anchorViewPt.vy - VIEW_HEIGHT / 2) / nextZoom;
+        applyCamera({ x: nextX, y: nextY, zoom: nextZoom });
+      } else {
+        applyCamera({ x: cur.x, y: cur.y, zoom: nextZoom });
+      }
+    },
+    [applyCamera]
+  );
+
   const handleLoadPreset = useCallback(
     (presetId: string) => {
       const preset = BATTLE_PRESETS.find((p) => p.id === presetId);
@@ -399,10 +476,11 @@ export default function App() {
       setPhase('SETUP');
       setSummary(null);
       setHoveredUnit(null);
+      resetCameraToCenter();
       syncCounts();
       setScene('game');
     },
-    [activePresetId, syncCounts]
+    [activePresetId, resetCameraToCenter, syncCounts]
   );
 
   const handleClearMap = useCallback(() => {
@@ -536,6 +614,7 @@ export default function App() {
       setPhase('SETUP');
       setSummary(null);
       setHoveredUnit(null);
+      resetCameraToCenter();
       setPendingCampaignBattle({
         campaignId: activeCampaignId,
         sourceHexId,
@@ -545,7 +624,7 @@ export default function App() {
       syncCounts();
       setScene('game');
     },
-    [activeCampaignId, syncCounts]
+    [activeCampaignId, resetCameraToCenter, syncCounts]
   );
 
   const resolveCampaignBattle = useCallback((winner: Team | 'draw') => {
@@ -643,6 +722,30 @@ export default function App() {
         setSelectedTool('biplane');
       } else if (e.key === 'e' || e.key === 'E' || e.key === 'x' || e.key === 'X') {
         setSelectedTool((prev) => (prev === 'erase' ? 'soldier' : 'erase'));
+      } else if (e.key === 'h' || e.key === 'H' || e.key === 'm' || e.key === 'M') {
+        setSelectedTool((prev) => (prev === 'pan' ? 'soldier' : 'pan'));
+      } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        e.preventDefault();
+        const cur = cameraRef.current;
+        applyCamera({ ...cur, x: cur.x - 130 / cur.zoom });
+      } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        e.preventDefault();
+        const cur = cameraRef.current;
+        applyCamera({ ...cur, x: cur.x + 130 / cur.zoom });
+      } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        e.preventDefault();
+        const cur = cameraRef.current;
+        applyCamera({ ...cur, y: cur.y - 110 / cur.zoom });
+      } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        const cur = cameraRef.current;
+        applyCamera({ ...cur, y: cur.y + 110 / cur.zoom });
+      } else if (e.key === '=' || e.key === '+') {
+        zoomCameraBy(1.18);
+      } else if (e.key === '-' || e.key === '_') {
+        zoomCameraBy(1 / 1.18);
+      } else if (e.key === '0') {
+        fitCameraToMap();
       } else if (e.key === ' ') {
         e.preventDefault();
         if (phaseRef.current === 'SETUP') handleStartBattle();
@@ -662,11 +765,41 @@ export default function App() {
   }, [
     scene,
     spriteGuideOpen,
+    applyCamera,
+    zoomCameraBy,
+    fitCameraToMap,
     handleStartBattle,
     handleTogglePause,
     handleReplayBattle,
     handleResetFormation,
   ]);
+
+  // Non-passive mouse-wheel zoom & trackpad pan on battlefield canvas
+  useEffect(() => {
+    if (scene !== 'game') return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const vx = ((e.clientX - rect.left) / rect.width) * VIEW_WIDTH;
+      const vy = ((e.clientY - rect.top) / rect.height) * VIEW_HEIGHT;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && !e.ctrlKey) {
+        const cur = cameraRef.current;
+        applyCamera({
+          ...cur,
+          x: cur.x + e.deltaX / cur.zoom,
+          y: cur.y + e.deltaY / cur.zoom,
+        });
+      } else if (Math.abs(e.deltaY) > 0) {
+        const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+        zoomCameraBy(factor, { vx, vy });
+      }
+    };
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', onWheel);
+  }, [scene, applyCamera, zoomCameraBy]);
 
   // Main 60fps simulation & render loop
   useEffect(() => {
@@ -677,8 +810,8 @@ export default function App() {
     if (!ctx) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = MAP_WIDTH * dpr;
-    canvas.height = MAP_HEIGHT * dpr;
+    canvas.width = VIEW_WIDTH * dpr;
+    canvas.height = VIEW_HEIGHT * dpr;
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -747,6 +880,8 @@ export default function App() {
         placementTeamMode: placementTeamModeRef.current,
         globalTime: now / 1000,
         skins: skinsRef.current,
+        camera: cameraRef.current,
+        showMinimap: true,
       });
 
       rafId = requestAnimationFrame(loop);
@@ -756,14 +891,37 @@ export default function App() {
     return () => cancelAnimationFrame(rafId);
   }, [resolveCampaignBattle, syncCounts, scene]);
 
-  // Coordinate helper: client pointer -> logical 1200x600 battlefield coords
-  const getMapPoint = (e: React.PointerEvent | React.MouseEvent) => {
+  // Coordinate helpers: client pointer -> viewport (1200x600) & world (2200x1100)
+  const getViewPoint = (e: React.PointerEvent | React.MouseEvent) => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * MAP_WIDTH;
-    const y = ((e.clientY - rect.top) / rect.height) * MAP_HEIGHT;
-    return { x, y };
+    if (!rect.width || !rect.height) return null;
+    const vx = ((e.clientX - rect.left) / rect.width) * VIEW_WIDTH;
+    const vy = ((e.clientY - rect.top) / rect.height) * VIEW_HEIGHT;
+    return { vx, vy, rect };
+  };
+
+  const getMapPoint = (e: React.PointerEvent | React.MouseEvent) => {
+    const vp = getViewPoint(e);
+    if (!vp) return null;
+    const cam = cameraRef.current;
+    return {
+      x: cam.x + (vp.vx - VIEW_WIDTH / 2) / cam.zoom,
+      y: cam.y + (vp.vy - VIEW_HEIGHT / 2) / cam.zoom,
+    };
+  };
+
+  const isPointInMinimap = (vx: number, vy: number) =>
+    vx >= MINIMAP_RECT.x &&
+    vx <= MINIMAP_RECT.x + MINIMAP_RECT.w &&
+    vy >= MINIMAP_RECT.y &&
+    vy <= MINIMAP_RECT.y + MINIMAP_RECT.h;
+
+  const panToMinimapPoint = (vx: number, vy: number) => {
+    const wx = ((vx - MINIMAP_RECT.x) / MINIMAP_RECT.w) * MAP_WIDTH;
+    const wy = ((vy - MINIMAP_RECT.y) / MINIMAP_RECT.h) * MAP_HEIGHT;
+    applyCamera({ ...cameraRef.current, x: wx, y: wy });
   };
 
   const findUnitAt = (x: number, y: number) => {
@@ -800,6 +958,7 @@ export default function App() {
   };
 
   const placeUnitAt = (x: number, y: number) => {
+    if (selectedTool === 'pan') return;
     if (selectedTool === 'erase') {
       removeUnitAt(x, y);
       return;
@@ -851,13 +1010,68 @@ export default function App() {
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const vp = getViewPoint(e);
     const pt = getMapPoint(e);
-    if (!pt) return;
+    if (!vp || !pt) return;
 
-    if (phase !== 'SETUP') return;
+    // 1. Clicking inside the tactical minimap jumps the camera there
+    if (isPointInMinimap(vp.vx, vp.vy)) {
+      panGestureRef.current = {
+        mode: 'minimap',
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startCamX: cameraRef.current.x,
+        startCamY: cameraRef.current.y,
+        moved: true,
+      };
+      setIsPanningMap(true);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture is unavailable
+      }
+      panToMinimapPoint(vp.vx, vp.vy);
+      return;
+    }
 
+    // 2. During battle/pause/victory OR with Pan tool OR middle-mouse: drag pans the map
+    if (
+      phase !== 'SETUP' ||
+      selectedTool === 'pan' ||
+      e.button === 1
+    ) {
+      panGestureRef.current = {
+        mode: 'pan',
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startCamX: cameraRef.current.x,
+        startCamY: cameraRef.current.y,
+        moved: false,
+      };
+      setIsPanningMap(true);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture is unavailable
+      }
+      return;
+    }
+
+    // 3. Right-mouse in Setup: drag (>5px) pans the map; quick right-click removes unit
     if (e.button === 2) {
-      removeUnitAt(pt.x, pt.y);
+      panGestureRef.current = {
+        mode: 'right_pending',
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startCamX: cameraRef.current.x,
+        startCamY: cameraRef.current.y,
+        moved: false,
+      };
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture is unavailable
+      }
       return;
     }
 
@@ -874,9 +1088,41 @@ export default function App() {
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const vp = getViewPoint(e);
+    if (!vp) return;
+
+    const gesture = panGestureRef.current;
+    if (gesture) {
+      if (gesture.mode === 'minimap') {
+        panToMinimapPoint(vp.vx, vp.vy);
+        return;
+      }
+
+      const dxClient = e.clientX - gesture.startClientX;
+      const dyClient = e.clientY - gesture.startClientY;
+      if (gesture.mode === 'right_pending' && Math.hypot(dxClient, dyClient) > 5) {
+        gesture.mode = 'pan';
+        gesture.moved = true;
+        setIsPanningMap(true);
+      }
+
+      if (gesture.mode === 'pan') {
+        gesture.moved = true;
+        const scaleX = VIEW_WIDTH / vp.rect.width;
+        const scaleY = VIEW_HEIGHT / vp.rect.height;
+        const cam = cameraRef.current;
+        applyCamera({
+          ...cam,
+          x: gesture.startCamX - (dxClient * scaleX) / cam.zoom,
+          y: gesture.startCamY - (dyClient * scaleY) / cam.zoom,
+        });
+        return;
+      }
+    }
+
     const pt = getMapPoint(e);
     if (!pt) return;
-    hoverPosRef.current = pt;
+    hoverPosRef.current = isPointInMinimap(vp.vx, vp.vy) ? null : pt;
 
     if (placementTeamMode === 'auto') {
       const hoveredSide: Team = pt.x < CENTER_X ? 'red' : 'blue';
@@ -901,7 +1147,7 @@ export default function App() {
       setHoveredUnit(null);
     }
 
-    if (phase === 'SETUP' && isDraggingRef.current) {
+    if (phase === 'SETUP' && isDraggingRef.current && selectedTool !== 'pan') {
       const last = lastDragPlaceRef.current;
       const minSpacing =
         selectedTool === 'erase' ? 16 : UNIT_SPECS[selectedTool].radius * 2.2;
@@ -913,6 +1159,15 @@ export default function App() {
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const gesture = panGestureRef.current;
+    if (gesture) {
+      if (gesture.mode === 'right_pending' && !gesture.moved && phase === 'SETUP') {
+        const pt = getMapPoint(e);
+        if (pt) removeUnitAt(pt.x, pt.y);
+      }
+      panGestureRef.current = null;
+      setIsPanningMap(false);
+    }
     isDraggingRef.current = false;
     lastDragPlaceRef.current = null;
     try {
@@ -925,6 +1180,8 @@ export default function App() {
   };
 
   const handlePointerLeave = () => {
+    panGestureRef.current = null;
+    setIsPanningMap(false);
     isDraggingRef.current = false;
     lastDragPlaceRef.current = null;
     hoverPosRef.current = null;
@@ -1252,6 +1509,63 @@ export default function App() {
             </div>
           )}
 
+          {phase === 'SETUP' && (
+            <button
+              type="button"
+              onClick={() =>
+                setSelectedTool((prev) => (prev === 'pan' ? 'soldier' : 'pan'))
+              }
+              title="Drag across map (Shortcut: H)"
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                selectedTool === 'pan'
+                  ? 'border-[#D99B26] bg-[#D99B26]/15 text-[#F4CA6C]'
+                  : 'border-[#2C302C] text-[#B7B4AA] hover:bg-[#232723] hover:text-white'
+              }`}
+            >
+              <Hand className="h-3.5 w-3.5" />
+              Pan Map
+            </button>
+          )}
+
+          {/* Compact Map Zoom & Fit Controls */}
+          <div className="flex items-center rounded-md bg-[#111311] p-0.5 border border-[#282C28]">
+            <button
+              type="button"
+              onClick={() => zoomCameraBy(1 / 1.18)}
+              aria-label="Zoom out"
+              title="Zoom out (-)"
+              className="px-2 py-1.5 text-xs text-[#A4A198] hover:text-white rounded transition-colors"
+            >
+              <ZoomOut className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={fitCameraToMap}
+              title="Fit entire battlefield (0)"
+              className="px-2 py-1 text-[11px] font-mono-tabular font-medium text-[#D6D3C9] hover:text-white whitespace-nowrap transition-colors"
+            >
+              {cameraZoomPct}%
+            </button>
+            <button
+              type="button"
+              onClick={() => zoomCameraBy(1.18)}
+              aria-label="Zoom in"
+              title="Zoom in (+)"
+              className="px-2 py-1.5 text-xs text-[#A4A198] hover:text-white rounded transition-colors"
+            >
+              <ZoomIn className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={resetCameraToCenter}
+              aria-label="Center camera"
+              title="Center on frontline"
+              className="px-2 py-1.5 text-xs text-[#A4A198] hover:text-white rounded transition-colors border-l border-[#232723]"
+            >
+              <Expand className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={() => setShowAllRanges((prev) => !prev)}
@@ -1327,11 +1641,13 @@ export default function App() {
               onPointerLeave={handlePointerLeave}
               onContextMenu={(e) => e.preventDefault()}
               className={`block w-full aspect-[2/1] select-none touch-none ${
-                phase === 'SETUP'
-                  ? selectedTool === 'erase'
-                    ? 'cursor-not-allowed'
-                    : 'cursor-crosshair'
-                  : 'cursor-default'
+                isPanningMap
+                  ? 'cursor-grabbing'
+                  : phase !== 'SETUP' || selectedTool === 'pan'
+                  ? 'cursor-grab'
+                  : selectedTool === 'erase'
+                  ? 'cursor-not-allowed'
+                  : 'cursor-crosshair'
               }`}
             />
 
@@ -1551,16 +1867,18 @@ export default function App() {
               </div>
             ) : phase === 'SETUP' ? (
               <div>
-                {selectedTool !== 'erase' && UNIT_SPECS[selectedTool].exclusiveTeam === 'blue'
-                  ? `Entente exclusive · Click or drag on the Entente (right) half to deploy ${UNIT_SPECS[selectedTool].name} · Right-click to remove`
+                {selectedTool === 'pan'
+                  ? 'Drag anywhere on the battlefield or minimap to explore · Scroll to zoom · Press Space to start'
+                  : selectedTool !== 'erase' && UNIT_SPECS[selectedTool].exclusiveTeam === 'blue'
+                  ? `Entente exclusive · Click or drag right half to deploy ${UNIT_SPECS[selectedTool].name} · Right-drag or Pan Map to move camera`
                   : selectedTool !== 'erase' && UNIT_SPECS[selectedTool].exclusiveTeam === 'red'
-                  ? `Central Powers exclusive · Click or drag on the Central Powers (left) half to deploy ${UNIT_SPECS[selectedTool].name} · Right-click to remove`
-                  : 'Click or drag on the Central Powers (left) or Entente (right) half to deploy units · Right-click to remove · Press Space to start'}
+                  ? `Central Powers exclusive · Click or drag left half to deploy ${UNIT_SPECS[selectedTool].name} · Right-drag or Pan Map to move camera`
+                  : 'Click or drag half to deploy · Right-click removes · Right-drag, Pan Map, or minimap drags camera · Scroll zooms'}
               </div>
             ) : (
               <div>
-                Hover any unit on the field to inspect its range, health, and
-                live sprite state
+                Drag anywhere on the battlefield or minimap to pan · Scroll to
+                zoom · Hover any unit to inspect
               </div>
             )}
 
@@ -1579,7 +1897,7 @@ export default function App() {
         aria-label="Unit Deployment Bar"
         className="shrink-0 border-t border-[#272B27] bg-[#191C19] px-3 py-2.5 lg:px-5"
       >
-        <div className="mx-auto max-w-[1580px] grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 min-[1500px]:grid-cols-[repeat(9,minmax(0,1fr))_68px]">
+        <div className="mx-auto max-w-[1580px] grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 min-[1500px]:grid-cols-[repeat(9,minmax(0,1fr))_64px_64px]">
           {UNIT_ORDER.map((unitType, idx) => {
             const spec = UNIT_SPECS[unitType];
             const isSelected = selectedTool === unitType;
@@ -1681,6 +1999,23 @@ export default function App() {
             );
           })}
 
+          {/* Pan / Drag Map Tool */}
+          <button
+            type="button"
+            disabled={phase !== 'SETUP'}
+            onClick={() =>
+              setSelectedTool((prev) => (prev === 'pan' ? 'soldier' : 'pan'))
+            }
+            className={`col-span-1 flex flex-row min-[1500px]:flex-col items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
+              selectedTool === 'pan' && phase === 'SETUP'
+                ? 'border-[#D99B26] bg-[#242721] text-[#F4CA6C]'
+                : 'border-[#2B2F2B] bg-[#141714] text-[#B2AFA5] hover:border-[#424742] hover:text-white'
+            } ${phase !== 'SETUP' ? 'opacity-50 cursor-default' : ''}`}
+          >
+            <Hand className="h-4 w-4" />
+            <span className="whitespace-nowrap">Pan</span>
+          </button>
+
           {/* Remove / Erase Unit Tool */}
           <button
             type="button"
@@ -1688,7 +2023,7 @@ export default function App() {
             onClick={() =>
               setSelectedTool((prev) => (prev === 'erase' ? 'soldier' : 'erase'))
             }
-            className={`col-span-2 sm:col-span-3 md:col-span-1 flex flex-row min-[1500px]:flex-col items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
+            className={`col-span-1 sm:col-span-2 md:col-span-1 flex flex-row min-[1500px]:flex-col items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
               selectedTool === 'erase' && phase === 'SETUP'
                 ? 'border-[#DC4C4C] bg-[#311A1A] text-[#F8B4B4]'
                 : 'border-[#2B2F2B] bg-[#141714] text-[#B2AFA5] hover:border-[#424742] hover:text-white'

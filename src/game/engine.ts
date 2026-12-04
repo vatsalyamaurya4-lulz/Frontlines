@@ -1,10 +1,13 @@
 import {
+  LAKE_CY,
+  LAKE_RY,
   getSteeredDirection,
   getTerrainSpeedMultiplier,
   isInSommeRiver,
   isOnIsonzoMountain,
   isPointInLake,
   pushOutOfLake,
+  resolveObstacleCollisions,
 } from './maps';
 import { SoundKind } from './sound';
 import {
@@ -138,16 +141,22 @@ function sanitizeUnitPositionForMap(
 ): { x: number; y: number } {
   let { x, y } = clampPlacementToTeam(team, rawX, rawY);
   const spec = UNIT_SPECS[type];
-  if (!spec.isFlying && mapId === 'dorian' && isPointInLake(x, y, spec.radius + 4)) {
-    const pushed = pushOutOfLake(x, y, spec.radius + 6);
-    const clamped = clampPlacementToTeam(team, pushed.x, pushed.y);
-    x = clamped.x;
-    y = clamped.y;
-    if (isPointInLake(x, y, spec.radius + 4)) {
-      const aboveY = Math.max(DEPLOY_MARGIN, 300 - 160 - spec.radius - 8);
-      const belowY = Math.min(MAP_HEIGHT - DEPLOY_MARGIN, 300 + 160 + spec.radius + 8);
-      y = y <= 300 ? aboveY : belowY;
+  if (!spec.isFlying) {
+    if (mapId === 'dorian' && isPointInLake(x, y, spec.radius + 4)) {
+      const pushed = pushOutOfLake(x, y, spec.radius + 6);
+      const clamped = clampPlacementToTeam(team, pushed.x, pushed.y);
+      x = clamped.x;
+      y = clamped.y;
+      if (isPointInLake(x, y, spec.radius + 4)) {
+        const aboveY = Math.max(DEPLOY_MARGIN, LAKE_CY - LAKE_RY - spec.radius - 14);
+        const belowY = Math.min(MAP_HEIGHT - DEPLOY_MARGIN, LAKE_CY + LAKE_RY + spec.radius + 14);
+        y = y <= LAKE_CY ? aboveY : belowY;
+      }
     }
+    const resolved = resolveObstacleCollisions(mapId, x, y, spec.radius + 2, false);
+    const clampedAfter = clampPlacementToTeam(team, resolved.x, resolved.y);
+    x = clampedAfter.x;
+    y = clampedAfter.y;
   }
   return { x, y };
 }
@@ -593,6 +602,7 @@ export function stepSimulation(
         u.isRegenerating = false;
         u.facing = u.team === 'red' ? 1 : -1;
 
+        const sideBias = u.id.charCodeAt(u.id.length - 1) % 2 === 0 ? 1 : -1;
         const steered = getSteeredDirection(
           world.mapId,
           u.x,
@@ -600,7 +610,8 @@ export function stepSimulation(
           homeEdgeX,
           u.y + (u.y >= nearest.y ? 26 : -26),
           spec.radius,
-          Boolean(spec.isFlying)
+          Boolean(spec.isFlying),
+          sideBias
         );
         const retreatSpeedMult =
           u.type === 'tank' || u.type === 'artillery' || u.type === 'zeppelin'
@@ -627,13 +638,15 @@ export function stepSimulation(
           u.x = nextX;
         }
         u.y = nextY;
-        if (!spec.isFlying && world.mapId === 'dorian' && isPointInLake(u.x, u.y, spec.radius + 2)) {
-          const out = pushOutOfLake(u.x, u.y, spec.radius + 2);
-          u.x = out.x;
-          u.y = out.y;
-        }
-        u.x = Math.max(DEPLOY_MARGIN, Math.min(MAP_WIDTH - DEPLOY_MARGIN, u.x));
-        u.y = Math.max(DEPLOY_MARGIN, Math.min(MAP_HEIGHT - DEPLOY_MARGIN, u.y));
+        const resolvedRetreat = resolveObstacleCollisions(
+          world.mapId,
+          u.x,
+          u.y,
+          spec.radius,
+          Boolean(spec.isFlying)
+        );
+        u.x = resolvedRetreat.x;
+        u.y = resolvedRetreat.y;
 
         // Dust / splash kickup while retreating (ground units only)
         if (!spec.isFlying && Math.random() < dt * 7) {
@@ -773,6 +786,7 @@ export function stepSimulation(
       u.state = 'moving';
       const dx = nearest.x - u.x;
       const dy = nearest.y - u.y;
+      const sideBias = u.id.charCodeAt(u.id.length - 1) % 2 === 0 ? 1 : -1;
       const steered = getSteeredDirection(
         world.mapId,
         u.x,
@@ -780,7 +794,8 @@ export function stepSimulation(
         nearest.x,
         nearest.y,
         spec.radius,
-        Boolean(spec.isFlying)
+        Boolean(spec.isFlying),
+        sideBias
       );
       let vx = steered.vx;
       let vy = steered.vy;
@@ -817,14 +832,15 @@ export function stepSimulation(
       u.x += (vx / vLen) * moveSpeed * dt;
       u.y += (vy / vLen) * moveSpeed * dt;
 
-      if (!spec.isFlying && world.mapId === 'dorian' && isPointInLake(u.x, u.y, spec.radius + 2)) {
-        const out = pushOutOfLake(u.x, u.y, spec.radius + 2);
-        u.x = out.x;
-        u.y = out.y;
-      }
-
-      u.x = Math.max(DEPLOY_MARGIN, Math.min(MAP_WIDTH - DEPLOY_MARGIN, u.x));
-      u.y = Math.max(DEPLOY_MARGIN, Math.min(MAP_HEIGHT - DEPLOY_MARGIN, u.y));
+      const resolvedMove = resolveObstacleCollisions(
+        world.mapId,
+        u.x,
+        u.y,
+        spec.radius,
+        Boolean(spec.isFlying)
+      );
+      u.x = resolvedMove.x;
+      u.y = resolvedMove.y;
       u.facing = Math.abs(vx) > 0.08 ? (vx >= 0 ? 1 : -1) : dx >= 0 ? 1 : -1;
 
       // Energetic turf dust / water splash / rock scree puffs while advancing
