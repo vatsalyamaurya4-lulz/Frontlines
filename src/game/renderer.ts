@@ -2,6 +2,8 @@ import { SimulationWorld } from './engine';
 import {
   LAKE_CX,
   LAKE_CY,
+  LAKE_RX,
+  LAKE_RY,
   SOMME_RIVER_HALF_WIDTH,
   getDeploymentBlockReason,
   getIsonzoMountainCenterX,
@@ -32,10 +34,10 @@ import {
 } from './types';
 
 export const MINIMAP_RECT = {
-  x: VIEW_WIDTH - 178,
-  y: VIEW_HEIGHT - 95,
-  w: 164,
-  h: 82,
+  x: VIEW_WIDTH - 166,
+  y: VIEW_HEIGHT - 88,
+  w: 152,
+  h: 76,
 };
 
 export interface RenderOptions {
@@ -53,7 +55,7 @@ export interface RenderOptions {
 }
 
 // ============================================================================
-// Deterministic Ground Details for 2200x1100 Battlefield
+// Deterministic Ground Details for 1400x700 Battlefield
 // ============================================================================
 
 interface GrassTuft {
@@ -96,35 +98,35 @@ const { GRASS_TUFTS, MEADOW_PATCHES, WILDFLOWERS } = (() => {
     'rgba(82, 118, 62, 0.25)',
     'rgba(62, 92, 48, 0.24)',
   ];
-  for (let i = 0; i < 95; i++) {
+  for (let i = 0; i < 72; i++) {
     patches.push({
-      x: 40 + rand() * (MAP_WIDTH - 80),
-      y: 40 + rand() * (MAP_HEIGHT - 80),
-      rx: 28 + rand() * 58,
-      ry: 18 + rand() * 38,
+      x: 30 + rand() * (MAP_WIDTH - 60),
+      y: 30 + rand() * (MAP_HEIGHT - 60),
+      rx: 22 + rand() * 44,
+      ry: 14 + rand() * 28,
       angle: rand() * Math.PI * 2,
       color: patchColors[Math.floor(rand() * patchColors.length)],
     });
   }
 
   const shades = ['#486B3A', '#638E50', '#4F7740', '#5E8A4B', '#6F995B'];
-  for (let i = 0; i < 680; i++) {
+  for (let i = 0; i < 520; i++) {
     tufts.push({
-      x: 18 + rand() * (MAP_WIDTH - 36),
-      y: 18 + rand() * (MAP_HEIGHT - 36),
-      h: 4.5 + rand() * 5.2,
-      lean: (rand() - 0.5) * 4.5,
+      x: 16 + rand() * (MAP_WIDTH - 32),
+      y: 16 + rand() * (MAP_HEIGHT - 32),
+      h: 4.0 + rand() * 4.8,
+      lean: (rand() - 0.5) * 4.0,
       shade: shades[Math.floor(rand() * shades.length)],
     });
   }
 
   const flowerColors = ['#E9D87C', '#EFECE0', '#D9A758'];
-  for (let i = 0; i < 190; i++) {
+  for (let i = 0; i < 155; i++) {
     flowers.push({
-      x: 35 + rand() * (MAP_WIDTH - 70),
-      y: 35 + rand() * (MAP_HEIGHT - 70),
+      x: 24 + rand() * (MAP_WIDTH - 48),
+      y: 24 + rand() * (MAP_HEIGHT - 48),
       color: flowerColors[Math.floor(rand() * flowerColors.length)],
-      size: 1.3 + rand() * 1.4,
+      size: 1.2 + rand() * 1.2,
     });
   }
 
@@ -157,7 +159,7 @@ function drawDirtTracks(ctx: CanvasRenderingContext2D, mapId: MapId) {
         : mapId === 'alps'
         ? 'rgba(78, 84, 90, 0.48)'
         : 'rgba(95, 86, 62, 0.34)';
-    ctx.lineWidth = width + 12;
+    ctx.lineWidth = width + 9;
     ctx.stroke();
 
     // Packed pass track
@@ -180,7 +182,7 @@ function drawDirtTracks(ctx: CanvasRenderingContext2D, mapId: MapId) {
         ? 'rgba(54, 58, 64, 0.32)'
         : 'rgba(84, 70, 49, 0.28)';
     ctx.lineWidth = width * 0.36;
-    ctx.setLineDash([14, 10]);
+    ctx.setLineDash([11, 8]);
     ctx.stroke();
     ctx.setLineDash([]);
   };
@@ -189,53 +191,53 @@ function drawDirtTracks(ctx: CanvasRenderingContext2D, mapId: MapId) {
     // Northern & southern bypass roads flanking Lake Dorian
     drawRoad(
       [
-        [95, 360],
-        [460, 260],
-        [860, 195],
-        [1100, 175],
-        [1360, 195],
-        [1740, 265],
-        [2105, 360],
+        [72, 230],
+        [300, 170],
+        [545, 132],
+        [700, 120],
+        [865, 132],
+        [1100, 172],
+        [1328, 230],
       ],
-      28
+      20
     );
     drawRoad(
       [
-        [95, 760],
-        [460, 845],
-        [860, 905],
-        [1100, 925],
-        [1360, 905],
-        [1740, 845],
-        [2105, 760],
+        [72, 480],
+        [300, 535],
+        [545, 572],
+        [700, 584],
+        [865, 572],
+        [1100, 535],
+        [1328, 480],
       ],
-      28
+      20
     );
   } else {
     // Main northern & southern cross-front cart roads
     drawRoad(
       [
-        [95, 290],
-        [520, 340],
-        [890, 285],
-        [1100, 310],
-        [1350, 290],
-        [1720, 345],
-        [2105, 295],
+        [72, 185],
+        [330, 215],
+        [565, 180],
+        [700, 198],
+        [860, 185],
+        [1095, 220],
+        [1328, 188],
       ],
-      26
+      18
     );
     drawRoad(
       [
-        [95, 795],
-        [510, 745],
-        [880, 805],
-        [1100, 780],
-        [1340, 800],
-        [1710, 755],
-        [2105, 805],
+        [72, 505],
+        [325, 475],
+        [560, 512],
+        [700, 495],
+        [855, 510],
+        [1090, 480],
+        [1328, 512],
       ],
-      26
+      18
     );
   }
 
@@ -308,7 +310,7 @@ const YPRES_FEATURES: BarrenFeature[] = (() => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  for (let i = 0; i < 340; i++) {
+  for (let i = 0; i < 280; i++) {
     const roll = rand();
     const kind: BarrenFeature['kind'] =
       roll < 0.34
@@ -321,18 +323,18 @@ const YPRES_FEATURES: BarrenFeature[] = (() => {
         ? 'rock'
         : 'plank';
     features.push({
-      x: 28 + rand() * (MAP_WIDTH - 56),
-      y: 28 + rand() * (MAP_HEIGHT - 56),
+      x: 20 + rand() * (MAP_WIDTH - 40),
+      y: 20 + rand() * (MAP_HEIGHT - 40),
       r:
         kind === 'mud'
-          ? 16 + rand() * 34
+          ? 12 + rand() * 24
           : kind === 'puddle'
-          ? 10 + rand() * 16
+          ? 8 + rand() * 12
           : kind === 'crater'
-          ? 10 + rand() * 16
+          ? 8 + rand() * 13
           : kind === 'plank'
-          ? 12 + rand() * 10
-          : 3 + rand() * 4.5,
+          ? 10 + rand() * 8
+          : 2.5 + rand() * 3.5,
       kind,
       angle: rand() * Math.PI * 2,
     });
@@ -372,7 +374,7 @@ function drawYpresBarrenField(ctx: CanvasRenderingContext2D) {
       ctx.arc(0, 0, f.r, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = 'rgba(104, 86, 67, 0.42)';
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.4;
       ctx.stroke();
     } else if (f.kind === 'puddle') {
       ctx.fillStyle = 'rgba(72, 82, 80, 0.54)';
@@ -384,10 +386,10 @@ function drawYpresBarrenField(ctx: CanvasRenderingContext2D) {
       ctx.stroke();
     } else if (f.kind === 'plank') {
       ctx.fillStyle = '#5E4B39';
-      ctx.fillRect(-f.r, -2.2, f.r * 2, 4.4);
+      ctx.fillRect(-f.r, -2.0, f.r * 2, 4.0);
       ctx.fillStyle = '#3E3024';
-      ctx.fillRect(-f.r * 0.4, -2.2, 2, 4.4);
-      ctx.fillRect(f.r * 0.4, -2.2, 2, 4.4);
+      ctx.fillRect(-f.r * 0.4, -2.0, 2, 4.0);
+      ctx.fillRect(f.r * 0.4, -2.0, 2, 4.0);
     } else {
       ctx.fillStyle = '#6A5B4B';
       ctx.fillRect(-f.r, -f.r * 0.6, f.r * 2, f.r * 1.2);
@@ -411,28 +413,28 @@ const ALPS_FEATURES: AlpsMountainDetail[] = (() => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  for (let i = 0; i < 240; i++) {
+  for (let i = 0; i < 190; i++) {
     const roll = rand();
     const kind: AlpsMountainDetail['kind'] =
       roll < 0.44 ? 'snow' : roll < 0.78 ? 'scree' : 'ridge';
     items.push({
-      x: 32 + rand() * (MAP_WIDTH - 64),
-      y: 32 + rand() * (MAP_HEIGHT - 64),
+      x: 24 + rand() * (MAP_WIDTH - 48),
+      y: 24 + rand() * (MAP_HEIGHT - 48),
       r:
         kind === 'snow'
-          ? 24 + rand() * 54
+          ? 18 + rand() * 38
           : kind === 'scree'
-          ? 12 + rand() * 24
-          : 28 + rand() * 44,
+          ? 10 + rand() * 18
+          : 20 + rand() * 32,
       kind,
       angle: rand() * Math.PI * 2,
     });
   }
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 24; i++) {
     items.push({
-      x: 110 + rand() * (MAP_WIDTH - 220),
-      y: 80 + rand() * (MAP_HEIGHT - 160),
-      r: 22 + rand() * 18,
+      x: 78 + rand() * (MAP_WIDTH - 156),
+      y: 55 + rand() * (MAP_HEIGHT - 110),
+      r: 15 + rand() * 12,
       kind: 'peak',
       angle: (rand() - 0.5) * 0.2,
     });
@@ -441,7 +443,7 @@ const ALPS_FEATURES: AlpsMountainDetail[] = (() => {
 })();
 
 function drawAlpsFullMountainField(ctx: CanvasRenderingContext2D) {
-  // Base granite alpine slope covering the entire 2200x1100 battlefield
+  // Base granite alpine slope covering the entire 1400x700 battlefield
   const baseGrad = ctx.createLinearGradient(0, 0, MAP_WIDTH, MAP_HEIGHT);
   baseGrad.addColorStop(0, '#5B6168');
   baseGrad.addColorStop(0.5, '#6C727A');
@@ -451,18 +453,18 @@ function drawAlpsFullMountainField(ctx: CanvasRenderingContext2D) {
 
   // Sweeping alpine elevation strata & rocky ridges across the full map
   ctx.save();
-  for (let band = 0; band < 7; band++) {
-    const baseY = 95 + band * 155;
+  for (let band = 0; band < 6; band++) {
+    const baseY = 62 + band * 105;
     ctx.beginPath();
     ctx.moveTo(0, baseY);
-    for (let x = 0; x <= MAP_WIDTH; x += 80) {
+    for (let x = 0; x <= MAP_WIDTH; x += 56) {
       const wave =
-        Math.sin(x * 0.0042 + band * 1.1) * 34 +
-        Math.cos(x * 0.009 - band) * 16;
+        Math.sin(x * 0.0065 + band * 1.1) * 22 +
+        Math.cos(x * 0.014 - band) * 10;
       ctx.lineTo(x, baseY + wave);
     }
-    ctx.lineTo(MAP_WIDTH, baseY + 90);
-    ctx.lineTo(0, baseY + 90);
+    ctx.lineTo(MAP_WIDTH, baseY + 62);
+    ctx.lineTo(0, baseY + 62);
     ctx.closePath();
     ctx.fillStyle =
       band % 2 === 0
@@ -472,12 +474,12 @@ function drawAlpsFullMountainField(ctx: CanvasRenderingContext2D) {
 
     // Crisp rocky contour rim
     ctx.strokeStyle = 'rgba(34, 38, 44, 0.24)';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.7;
     ctx.beginPath();
-    for (let x = 0; x <= MAP_WIDTH; x += 80) {
+    for (let x = 0; x <= MAP_WIDTH; x += 56) {
       const wave =
-        Math.sin(x * 0.0042 + band * 1.1) * 34 +
-        Math.cos(x * 0.009 - band) * 16;
+        Math.sin(x * 0.0065 + band * 1.1) * 22 +
+        Math.cos(x * 0.014 - band) * 10;
       if (x === 0) ctx.moveTo(x, baseY + wave);
       else ctx.lineTo(x, baseY + wave);
     }
@@ -584,9 +586,9 @@ function drawSommeRiver(ctx: CanvasRenderingContext2D, globalTime: number) {
   // Main River Somme water channel
   buildBandPath(0);
   const waterGrad = ctx.createLinearGradient(
-    CENTER_X - SOMME_RIVER_HALF_WIDTH - 40,
+    CENTER_X - SOMME_RIVER_HALF_WIDTH - 28,
     0,
-    CENTER_X + SOMME_RIVER_HALF_WIDTH + 40,
+    CENTER_X + SOMME_RIVER_HALF_WIDTH + 28,
     0
   );
   waterGrad.addColorStop(0, '#367A98');
@@ -597,19 +599,19 @@ function drawSommeRiver(ctx: CanvasRenderingContext2D, globalTime: number) {
 
   // Subtle flowing current lines
   ctx.save();
-  buildBandPath(-5);
+  buildBandPath(-4);
   ctx.clip();
   ctx.strokeStyle = 'rgba(188, 228, 248, 0.28)';
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 1.5;
   ctx.lineCap = 'round';
-  const flowOffset = (globalTime * 24) % 48;
-  for (let lane = -34; lane <= 34; lane += 17) {
-    for (let y = -48 + flowOffset; y < MAP_HEIGHT + 48; y += 48) {
+  const flowOffset = (globalTime * 22) % 42;
+  for (let lane = -24; lane <= 24; lane += 12) {
+    for (let y = -42 + flowOffset; y < MAP_HEIGHT + 42; y += 42) {
       const cx = getSommeRiverCenterX(y) + lane;
-      const cx2 = getSommeRiverCenterX(y + 20) + lane;
+      const cx2 = getSommeRiverCenterX(y + 18) + lane;
       ctx.beginPath();
       ctx.moveTo(cx, y);
-      ctx.lineTo(cx2, y + 20);
+      ctx.lineTo(cx2, y + 18);
       ctx.stroke();
     }
   }
@@ -617,18 +619,18 @@ function drawSommeRiver(ctx: CanvasRenderingContext2D, globalTime: number) {
 
   // Riverbank reed clusters
   ctx.strokeStyle = '#3C5F30';
-  ctx.lineWidth = 1.6;
-  for (let y = 44; y < MAP_HEIGHT - 36; y += 78) {
+  ctx.lineWidth = 1.5;
+  for (let y = 34; y < MAP_HEIGHT - 28; y += 62) {
     const cx = getSommeRiverCenterX(y);
     for (const side of [-1, 1]) {
-      const rx = cx + side * (SOMME_RIVER_HALF_WIDTH + 7);
+      const rx = cx + side * (SOMME_RIVER_HALF_WIDTH + 6);
       ctx.beginPath();
       ctx.moveTo(rx, y + 4);
-      ctx.lineTo(rx - 2, y - 7);
-      ctx.moveTo(rx + 3, y + 4);
-      ctx.lineTo(rx + 4, y - 6);
-      ctx.moveTo(rx - 3, y + 4);
-      ctx.lineTo(rx - 5, y - 5);
+      ctx.lineTo(rx - 2, y - 6);
+      ctx.moveTo(rx + 2.5, y + 4);
+      ctx.lineTo(rx + 3.5, y - 5);
+      ctx.moveTo(rx - 2.5, y + 4);
+      ctx.lineTo(rx - 4.5, y - 4);
       ctx.stroke();
     }
   }
@@ -665,23 +667,23 @@ function drawIsonzoMountain(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = '#6E6A60';
   ctx.fill();
   ctx.strokeStyle = 'rgba(34, 32, 28, 0.48)';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.8;
   ctx.stroke();
 
   // Mid elevation granite contour
-  buildRidgeBand(0.72, -3);
+  buildRidgeBand(0.72, -2);
   ctx.fillStyle = '#827E74';
   ctx.fill();
 
   // Upper rocky ridge
-  buildRidgeBand(0.42, -5);
+  buildRidgeBand(0.42, -4);
   ctx.fillStyle = '#979288';
   ctx.fill();
 
   // Craggy snow-dusted alpine peaks along the ridge spine
-  for (let y = 64; y <= MAP_HEIGHT - 56; y += 92) {
-    const px = getIsonzoMountainCenterX(y) - 3;
-    const peakR = 22 + ((y * 7) % 12);
+  for (let y = 46; y <= MAP_HEIGHT - 42; y += 68) {
+    const px = getIsonzoMountainCenterX(y) - 2;
+    const peakR = 16 + ((y * 7) % 9);
 
     ctx.fillStyle = '#6C6860';
     ctx.beginPath();
@@ -696,7 +698,7 @@ function drawIsonzoMountain(ctx: CanvasRenderingContext2D) {
     ctx.beginPath();
     ctx.moveTo(px - peakR, y + peakR * 0.72);
     ctx.lineTo(px, y - peakR * 0.92);
-    ctx.lineTo(px + 3, y + peakR * 0.72);
+    ctx.lineTo(px + 2.5, y + peakR * 0.72);
     ctx.closePath();
     ctx.fill();
 
@@ -706,7 +708,7 @@ function drawIsonzoMountain(ctx: CanvasRenderingContext2D) {
     ctx.moveTo(px - peakR * 0.38, y - peakR * 0.28);
     ctx.lineTo(px, y - peakR * 0.92);
     ctx.lineTo(px + peakR * 0.4, y - peakR * 0.24);
-    ctx.lineTo(px + 3, y - peakR * 0.1);
+    ctx.lineTo(px + 2.5, y - peakR * 0.1);
     ctx.closePath();
     ctx.fill();
   }
@@ -719,7 +721,7 @@ function drawDorianLake(ctx: CanvasRenderingContext2D, globalTime: number) {
 
   const traceLakeRing = (pad: number) => {
     ctx.beginPath();
-    const steps = 72;
+    const steps = 64;
     for (let i = 0; i <= steps; i++) {
       const a = (i / steps) * Math.PI * 2;
       const { rx, ry } = getLakeShapeRadiiAtAngle(a);
@@ -732,24 +734,24 @@ function drawDorianLake(ctx: CanvasRenderingContext2D, globalTime: number) {
   };
 
   // Sandy / stony shore border
-  traceLakeRing(14);
+  traceLakeRing(10);
   ctx.fillStyle = '#7C7058';
   ctx.fill();
 
   // Shallow littoral water rim
-  traceLakeRing(4);
+  traceLakeRing(3.5);
   ctx.fillStyle = '#4B8EA8';
   ctx.fill();
 
   // Deep Lake Dorian water fill
   traceLakeRing(0);
   const lakeGrad = ctx.createRadialGradient(
-    LAKE_CX - 28,
-    LAKE_CY - 42,
-    24,
+    LAKE_CX - 18,
+    LAKE_CY - 28,
+    18,
     LAKE_CX,
     LAKE_CY,
-    255
+    170
   );
   lakeGrad.addColorStop(0, '#1B4E6B');
   lakeGrad.addColorStop(0.68, '#286C8C');
@@ -757,22 +759,22 @@ function drawDorianLake(ctx: CanvasRenderingContext2D, globalTime: number) {
   ctx.fillStyle = lakeGrad;
   ctx.fill();
   ctx.strokeStyle = 'rgba(214, 240, 252, 0.38)';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.6;
   ctx.stroke();
 
   // Gentle water surface shimmer streaks
   ctx.save();
-  traceLakeRing(-10);
+  traceLakeRing(-8);
   ctx.clip();
   ctx.strokeStyle = 'rgba(205, 236, 252, 0.24)';
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 1.5;
   ctx.lineCap = 'round';
-  const shimmer = Math.sin(globalTime * 1.4) * 8;
-  for (let row = -165; row <= 165; row += 42) {
-    const lx = LAKE_CX - 76 + ((row * 3) % 38) + shimmer;
+  const shimmer = Math.sin(globalTime * 1.4) * 6;
+  for (let row = -105; row <= 105; row += 30) {
+    const lx = LAKE_CX - 50 + ((row * 3) % 24) + shimmer;
     ctx.beginPath();
     ctx.moveTo(lx, LAKE_CY + row);
-    ctx.lineTo(lx + 68, LAKE_CY + row);
+    ctx.lineTo(lx + 48, LAKE_CY + row);
     ctx.stroke();
   }
   ctx.restore();
@@ -1103,8 +1105,8 @@ export function renderMapPreview(
     drawTreeCanopyPass(ctx, obs, globalTime);
   }
   if (mapId !== 'alps') {
-    drawTrenchLine(ctx, 64, 1, '#C93B3B');
-    drawTrenchLine(ctx, MAP_WIDTH - 64, -1, '#4C8CE0');
+    drawTrenchLine(ctx, 54, 1, '#C93B3B');
+    drawTrenchLine(ctx, MAP_WIDTH - 54, -1, '#4C8CE0');
   }
   drawBarbedWireCenter(ctx, 'BATTLE');
   ctx.restore();
@@ -1118,31 +1120,42 @@ function drawTrenchLine(
 ) {
   ctx.save();
   ctx.strokeStyle = 'rgba(20, 15, 11, 0.72)';
-  ctx.lineWidth = 18;
+  ctx.lineWidth = 14;
   ctx.lineCap = 'square';
   ctx.lineJoin = 'miter';
   ctx.beginPath();
-  let y = 32;
+  let y = 26;
   ctx.moveTo(xBase, y);
-  while (y < MAP_HEIGHT - 32) {
-    const seg = 68;
-    const indent = facingDir * 18;
-    ctx.lineTo(xBase, Math.min(MAP_HEIGHT - 32, y + seg * 0.55));
-    ctx.lineTo(xBase + indent, Math.min(MAP_HEIGHT - 32, y + seg * 0.55));
-    ctx.lineTo(xBase + indent, Math.min(MAP_HEIGHT - 32, y + seg));
-    ctx.lineTo(xBase, Math.min(MAP_HEIGHT - 32, y + seg));
+  while (y < MAP_HEIGHT - 26) {
+    const seg = 56;
+    const indent = facingDir * 14;
+    ctx.lineTo(xBase, Math.min(MAP_HEIGHT - 26, y + seg * 0.55));
+    ctx.lineTo(xBase + indent, Math.min(MAP_HEIGHT - 26, y + seg * 0.55));
+    ctx.lineTo(xBase + indent, Math.min(MAP_HEIGHT - 26, y + seg));
+    ctx.lineTo(xBase, Math.min(MAP_HEIGHT - 26, y + seg));
     y += seg;
   }
   ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(72, 54, 36, 0.78)';
-  ctx.lineWidth = 8;
+  // Duckboard timber floor
+  ctx.strokeStyle = 'rgba(78, 58, 39, 0.8)';
+  ctx.lineWidth = 6.5;
   ctx.stroke();
+
+  // Subtle duckboard slat ticks along straight bays
+  ctx.strokeStyle = 'rgba(42, 30, 20, 0.55)';
+  ctx.lineWidth = 1.4;
+  for (let sy = 34; sy < MAP_HEIGHT - 30; sy += 14) {
+    ctx.beginPath();
+    ctx.moveTo(xBase - 3, sy);
+    ctx.lineTo(xBase + 3, sy);
+    ctx.stroke();
+  }
 
   ctx.strokeStyle = teamColor;
   ctx.globalAlpha = 0.45;
-  ctx.lineWidth = 3;
-  ctx.translate(facingDir * 10, 0);
+  ctx.lineWidth = 2.4;
+  ctx.translate(facingDir * 8, 0);
   ctx.stroke();
   ctx.restore();
 }
@@ -1152,22 +1165,22 @@ function drawBarbedWireCenter(ctx: CanvasRenderingContext2D, phase: GamePhase) {
 
   ctx.strokeStyle =
     phase === 'SETUP' ? 'rgba(248, 246, 236, 0.72)' : 'rgba(248, 246, 236, 0.34)';
-  ctx.lineWidth = phase === 'SETUP' ? 2.4 : 1.5;
-  ctx.setLineDash([10, 10]);
+  ctx.lineWidth = phase === 'SETUP' ? 2.1 : 1.4;
+  ctx.setLineDash([9, 9]);
   ctx.beginPath();
-  ctx.moveTo(CENTER_X, 16);
-  ctx.lineTo(CENTER_X, MAP_HEIGHT - 16);
+  ctx.moveTo(CENTER_X, 14);
+  ctx.lineTo(CENTER_X, MAP_HEIGHT - 14);
   ctx.stroke();
   ctx.setLineDash([]);
 
   ctx.strokeStyle = 'rgba(56, 44, 30, 0.52)';
-  ctx.lineWidth = 1.8;
-  for (let y = 44; y < MAP_HEIGHT - 28; y += 64) {
+  ctx.lineWidth = 1.5;
+  for (let y = 36; y < MAP_HEIGHT - 24; y += 52) {
     ctx.beginPath();
-    ctx.moveTo(CENTER_X - 5.5, y - 5.5);
-    ctx.lineTo(CENTER_X + 5.5, y + 5.5);
-    ctx.moveTo(CENTER_X + 5.5, y - 5.5);
-    ctx.lineTo(CENTER_X - 5.5, y + 5.5);
+    ctx.moveTo(CENTER_X - 4.5, y - 4.5);
+    ctx.lineTo(CENTER_X + 4.5, y + 4.5);
+    ctx.moveTo(CENTER_X + 4.5, y - 4.5);
+    ctx.lineTo(CENTER_X - 4.5, y + 4.5);
     ctx.stroke();
   }
 
@@ -1307,8 +1320,8 @@ function drawMinimap(
     ctx.ellipse(
       LAKE_CX * sx,
       LAKE_CY * sy,
-      186 * sx,
-      248 * sy,
+      LAKE_RX * sx,
+      LAKE_RY * sy,
       0,
       0,
       Math.PI * 2
@@ -1439,8 +1452,8 @@ export function renderBattlefield(
 
   // Rear lines (1916 trenches vs open alpine ridge flanks in 1812)
   if (world.mapId !== 'alps') {
-    drawTrenchLine(ctx, 64, 1, '#C93B3B');
-    drawTrenchLine(ctx, MAP_WIDTH - 64, -1, '#4C8CE0');
+    drawTrenchLine(ctx, 54, 1, '#C93B3B');
+    drawTrenchLine(ctx, MAP_WIDTH - 54, -1, '#4C8CE0');
   }
 
   // Center frontline divider
@@ -1448,17 +1461,17 @@ export function renderBattlefield(
 
   // Corner sector labels on battlefield canvas
   ctx.save();
-  ctx.font = '600 18px "Oswald", sans-serif';
+  ctx.font = '600 16px "Oswald", sans-serif';
   ctx.letterSpacing = '2px';
   ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
   ctx.shadowBlur = 5;
   ctx.fillStyle = 'rgba(248, 244, 234, 0.9)';
   ctx.textAlign = 'left';
-  ctx.fillText(eraLabels.red.toUpperCase(), 24, 32);
+  ctx.fillText(eraLabels.red.toUpperCase(), 20, 28);
 
   ctx.fillStyle = 'rgba(226, 240, 255, 0.92)';
   ctx.textAlign = 'right';
-  ctx.fillText(eraLabels.blue.toUpperCase(), MAP_WIDTH - 24, 32);
+  ctx.fillText(eraLabels.blue.toUpperCase(), MAP_WIDTH - 20, 28);
   ctx.restore();
 
   // 3. Tank Tread Decals

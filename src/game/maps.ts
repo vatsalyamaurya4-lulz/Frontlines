@@ -8,11 +8,11 @@ import {
   MapObstacleKind,
 } from './types';
 
-// Somme river geometry (runs down the center of the expanded 2200x1100 battlefield)
-export const SOMME_RIVER_HALF_WIDTH = 56;
+// Somme river geometry (runs down the center of the 1400x700 battlefield)
+export const SOMME_RIVER_HALF_WIDTH = 40;
 
 export function getSommeRiverCenterX(y: number): number {
-  return CENTER_X + Math.sin(y * 0.0072) * 48 + Math.cos(y * 0.015) * 18;
+  return CENTER_X + Math.sin(y * 0.011) * 32 + Math.cos(y * 0.022) * 12;
 }
 
 export function isInSommeRiver(x: number, y: number): boolean {
@@ -22,11 +22,11 @@ export function isInSommeRiver(x: number, y: number): boolean {
 
 // Isonzo alpine mountain ridge geometry (spans the central frontline)
 export function getIsonzoMountainHalfWidth(y: number): number {
-  return 98 + Math.sin(y * 0.009 + 0.6) * 24 + Math.cos(y * 0.019) * 14;
+  return 68 + Math.sin(y * 0.014 + 0.6) * 16 + Math.cos(y * 0.028) * 10;
 }
 
 export function getIsonzoMountainCenterX(y: number): number {
-  return CENTER_X + Math.sin(y * 0.0065) * 28;
+  return CENTER_X + Math.sin(y * 0.01) * 20;
 }
 
 export function isOnIsonzoMountain(x: number, y: number): boolean {
@@ -38,8 +38,8 @@ export function isOnIsonzoMountain(x: number, y: number): boolean {
 // Dorian central lake geometry (ground units cannot cross and must route around)
 export const LAKE_CX = CENTER_X;
 export const LAKE_CY = MAP_HEIGHT / 2;
-export const LAKE_RX = 186;
-export const LAKE_RY = 248;
+export const LAKE_RX = 122;
+export const LAKE_RY = 154;
 
 export function getLakeShapeRadiiAtAngle(angle: number): { rx: number; ry: number } {
   const wave =
@@ -103,19 +103,19 @@ function getObstacleRadii(
 ): { radius: number; visualRadius: number } {
   switch (kind) {
     case 'oak':
-      return { radius: 14 * scale, visualRadius: 34 * scale };
+      return { radius: 12 * scale, visualRadius: 27 * scale };
     case 'pine':
-      return { radius: 13 * scale, visualRadius: 28 * scale };
+      return { radius: 11 * scale, visualRadius: 23 * scale };
     case 'dead_tree':
-      return { radius: 12 * scale, visualRadius: 24 * scale };
+      return { radius: 10 * scale, visualRadius: 20 * scale };
     case 'boulder':
-      return { radius: 18 * scale, visualRadius: 22 * scale };
+      return { radius: 15 * scale, visualRadius: 18 * scale };
     case 'hedge':
-      return { radius: 18 * scale, visualRadius: 24 * scale };
+      return { radius: 15 * scale, visualRadius: 20 * scale };
     case 'ruin':
-      return { radius: 22 * scale, visualRadius: 26 * scale };
+      return { radius: 18 * scale, visualRadius: 22 * scale };
     case 'sandbag':
-      return { radius: 19 * scale, visualRadius: 23 * scale };
+      return { radius: 16 * scale, visualRadius: 19 * scale };
   }
 }
 
@@ -127,23 +127,23 @@ function canPlaceObstacleAt(
   existing: MapObstacle[]
 ): boolean {
   // Keep rear trenches & map perimeter open
-  if (x < 175 || x > MAP_WIDTH - 175) return false;
-  if (y < 68 || y > MAP_HEIGHT - 68) return false;
+  if (x < 145 || x > MAP_WIDTH - 145) return false;
+  if (y < 58 || y > MAP_HEIGHT - 58) return false;
 
   // Never cover the main river channel or central lake
   if (mapId === 'somme') {
     const riverX = getSommeRiverCenterX(y);
-    if (Math.abs(x - riverX) < SOMME_RIVER_HALF_WIDTH + radius + 24) {
+    if (Math.abs(x - riverX) < SOMME_RIVER_HALF_WIDTH + radius + 22) {
       return false;
     }
   }
-  if (mapId === 'dorian' && isPointInLake(x, y, radius + 34)) {
+  if (mapId === 'dorian' && isPointInLake(x, y, radius + 30)) {
     return false;
   }
 
-  // Keep enough navigable space between any two obstacles for wide tanks
+  // Keep generous open ground between obstacles so formations move freely
   for (const obs of existing) {
-    const minDist = obs.radius + radius + 72;
+    const minDist = obs.radius + radius + 96;
     if (Math.hypot(x - obs.x, y - obs.y) < minDist) {
       return false;
     }
@@ -167,7 +167,7 @@ function generateObstaclesForMap(mapId: MapId): MapObstacle[] {
     kind: MapObstacleKind,
     x: number,
     y: number,
-    scale = 0.9 + rand() * 0.28
+    scale = 0.88 + rand() * 0.24
   ) => {
     const { radius, visualRadius } = getObstacleRadii(kind, scale);
     if (!canPlaceObstacleAt(mapId, x, y, radius, obstacles)) return false;
@@ -185,213 +185,102 @@ function generateObstaclesForMap(mapId: MapId): MapObstacle[] {
   };
 
   if (mapId === 'somme') {
-    // Hand-curated natural groves, hedgerows & tactical ruins framing the Somme valley
-    const groves: Array<{ cx: number; cy: number; count: number; spread: number; kind: MapObstacleKind }> = [
-      { cx: 560, cy: 175, count: 6, spread: 135, kind: 'oak' },
-      { cx: 1640, cy: 185, count: 6, spread: 135, kind: 'oak' },
-      { cx: 580, cy: 915, count: 6, spread: 135, kind: 'oak' },
-      { cx: 1620, cy: 905, count: 6, spread: 135, kind: 'oak' },
-      { cx: 920, cy: 145, count: 4, spread: 95, kind: 'oak' },
-      { cx: 1280, cy: 955, count: 4, spread: 95, kind: 'oak' },
+    // Sparse, natural Somme valley landmarks framing the flanks while leaving main battle lanes wide open
+    const sommeFeatures: Array<[MapObstacleKind, number, number, number?]> = [
+      ['oak', 330, 105, 1.04],
+      ['oak', 415, 155, 0.92],
+      ['oak', 1070, 110, 1.02],
+      ['oak', 985, 165, 0.9],
+      ['oak', 345, 590, 1.02],
+      ['oak', 1055, 585, 1.0],
+      ['boulder', 610, 125, 0.95],
+      ['boulder', 795, 575, 0.95],
+      ['dead_tree', 615, 495, 0.94],
+      ['dead_tree', 785, 210, 0.94],
+      ['ruin', 495, 310, 0.96],
+      ['ruin', 905, 395, 0.96],
+      ['sandbag', 585, 345, 0.95],
+      ['sandbag', 815, 355, 0.95],
     ];
-    for (const g of groves) {
-      for (let i = 0; i < g.count * 2; i++) {
-        const a = rand() * Math.PI * 2;
-        const d = (0.25 + rand() * 0.75) * g.spread;
-        tryAdd(g.kind, g.cx + Math.cos(a) * d, g.cy + Math.sin(a) * d);
-      }
-    }
-
-    // Riverside oaks, boulders, and shattered central trees near No Man's Land
-    for (let y = 130; y <= MAP_HEIGHT - 130; y += 165) {
-      const rx = getSommeRiverCenterX(y);
-      tryAdd(rand() < 0.55 ? 'oak' : 'boulder', rx - 125 - rand() * 55, y + (rand() - 0.5) * 40);
-      tryAdd(rand() < 0.55 ? 'oak' : 'boulder', rx + 125 + rand() * 55, y + (rand() - 0.5) * 40);
-    }
-
-    // Scattered hedgerows, farmstead ruins, and sandbags across mid-field
-    const landmarks: Array<[MapObstacleKind, number, number]> = [
-      ['ruin', 790, 480],
-      ['ruin', 1410, 620],
-      ['sandbag', 945, 340],
-      ['sandbag', 1255, 760],
-      ['hedge', 470, 560],
-      ['hedge', 1730, 540],
-      ['dead_tree', 990, 620],
-      ['dead_tree', 1210, 480],
-      ['boulder', 720, 690],
-      ['boulder', 1480, 410],
-    ];
-    for (const [kind, lx, ly] of landmarks) {
-      tryAdd(kind, lx, ly, 1.0);
-    }
-
-    // Natural scatter of extra trees, hedges, and rocks
-    for (let i = 0; i < 42; i++) {
-      const x = 250 + rand() * (MAP_WIDTH - 500);
-      const y = 90 + rand() * (MAP_HEIGHT - 180);
-      const roll = rand();
-      const kind: MapObstacleKind =
-        roll < 0.45
-          ? 'oak'
-          : roll < 0.65
-          ? 'hedge'
-          : roll < 0.84
-          ? 'boulder'
-          : roll < 0.94
-          ? 'dead_tree'
-          : 'sandbag';
-      tryAdd(kind, x, y);
+    for (const [kind, fx, fy, scale] of sommeFeatures) {
+      tryAdd(kind, fx, fy, scale);
     }
   } else if (mapId === 'ypres') {
-    // Barren shell-torn wasteland: dead tree snags, ruined walls, sandbags, rubble boulders
-    const ruins: Array<[MapObstacleKind, number, number]> = [
-      ['ruin', 780, 320],
-      ['ruin', 1420, 780],
-      ['ruin', 1050, 520],
-      ['ruin', 1170, 660],
-      ['sandbag', 890, 720],
-      ['sandbag', 1310, 380],
-      ['sandbag', 610, 540],
-      ['sandbag', 1590, 560],
+    // Sparse shell-torn snags, ruins & sandbag cover across Ypres wasteland
+    const ypresFeatures: Array<[MapObstacleKind, number, number, number?]> = [
+      ['dead_tree', 390, 130, 0.96],
+      ['dead_tree', 1010, 570, 0.96],
+      ['dead_tree', 625, 465, 0.92],
+      ['dead_tree', 775, 235, 0.92],
+      ['dead_tree', 515, 565, 0.9],
+      ['dead_tree', 885, 135, 0.9],
+      ['ruin', 490, 225, 0.98],
+      ['ruin', 910, 475, 0.98],
+      ['boulder', 645, 165, 0.92],
+      ['boulder', 755, 535, 0.92],
+      ['sandbag', 575, 345, 0.94],
+      ['sandbag', 825, 355, 0.94],
     ];
-    for (const [kind, rx, ry] of ruins) {
-      tryAdd(kind, rx, ry, 1.04);
-    }
-
-    for (let i = 0; i < 74; i++) {
-      const x = 230 + rand() * (MAP_WIDTH - 460);
-      const y = 85 + rand() * (MAP_HEIGHT - 170);
-      const roll = rand();
-      const kind: MapObstacleKind =
-        roll < 0.48
-          ? 'dead_tree'
-          : roll < 0.74
-          ? 'boulder'
-          : roll < 0.89
-          ? 'ruin'
-          : 'sandbag';
-      tryAdd(kind, x, y);
+    for (const [kind, fx, fy, scale] of ypresFeatures) {
+      tryAdd(kind, fx, fy, scale);
     }
   } else if (mapId === 'isonzo') {
-    // Alpine pine woods on lower slopes & flanks + rocky granite boulders along mountain approaches
-    const pineGroves: Array<{ cx: number; cy: number; count: number; spread: number }> = [
-      { cx: 510, cy: 190, count: 6, spread: 140 },
-      { cx: 1690, cy: 200, count: 6, spread: 140 },
-      { cx: 520, cy: 900, count: 6, spread: 140 },
-      { cx: 1680, cy: 890, count: 6, spread: 140 },
-      { cx: 790, cy: 170, count: 4, spread: 100 },
-      { cx: 1410, cy: 930, count: 4, spread: 100 },
+    // Light alpine pines on the flanks + select granite boulders near the mountain ridge
+    const isonzoFeatures: Array<[MapObstacleKind, number, number, number?]> = [
+      ['pine', 310, 115, 1.04],
+      ['pine', 390, 165, 0.92],
+      ['pine', 1090, 120, 1.04],
+      ['pine', 1010, 175, 0.92],
+      ['pine', 320, 585, 1.0],
+      ['pine', 1080, 580, 1.0],
+      ['boulder', 580, 175, 0.98],
+      ['boulder', 820, 210, 0.96],
+      ['boulder', 570, 515, 0.98],
+      ['boulder', 830, 485, 0.96],
+      ['boulder', 685, 345, 0.88],
+      ['ruin', 485, 355, 0.94],
+      ['ruin', 915, 345, 0.94],
     ];
-    for (const g of pineGroves) {
-      for (let i = 0; i < g.count * 2; i++) {
-        const a = rand() * Math.PI * 2;
-        const d = (0.2 + rand() * 0.8) * g.spread;
-        tryAdd('pine', g.cx + Math.cos(a) * d, g.cy + Math.sin(a) * d);
-      }
-    }
-
-    // Granite boulders & alpine rock outcrops flanking the ridge
-    for (let y = 115; y <= MAP_HEIGHT - 115; y += 135) {
-      const cx = getIsonzoMountainCenterX(y);
-      const hw = getIsonzoMountainHalfWidth(y);
-      tryAdd('boulder', cx - hw - 34 + (rand() - 0.5) * 45, y + (rand() - 0.5) * 35, 1.05);
-      tryAdd('boulder', cx + hw + 34 + (rand() - 0.5) * 45, y + (rand() - 0.5) * 35, 1.05);
-    }
-
-    for (let i = 0; i < 48; i++) {
-      const x = 230 + rand() * (MAP_WIDTH - 460);
-      const y = 85 + rand() * (MAP_HEIGHT - 170);
-      const onRidge = isOnIsonzoMountain(x, y);
-      const kind: MapObstacleKind = onRidge
-        ? 'boulder'
-        : rand() < 0.62
-        ? 'pine'
-        : rand() < 0.88
-        ? 'boulder'
-        : 'ruin';
-      tryAdd(kind, x, y);
+    for (const [kind, fx, fy, scale] of isonzoFeatures) {
+      tryAdd(kind, fx, fy, scale);
     }
   } else if (mapId === 'alps') {
-    // 1812 High Alps: dense granite boulders, wind-swept alpine pine stands & stone watchtower ruins
-    const alpinePines: Array<{ cx: number; cy: number; count: number; spread: number }> = [
-      { cx: 430, cy: 195, count: 5, spread: 120 },
-      { cx: 1770, cy: 205, count: 5, spread: 120 },
-      { cx: 450, cy: 905, count: 5, spread: 120 },
-      { cx: 1750, cy: 895, count: 5, spread: 120 },
-      { cx: 920, cy: 215, count: 4, spread: 100 },
-      { cx: 1280, cy: 885, count: 4, spread: 100 },
+    // 1812 High Alps: sparse granite boulders & small alpine pine stands with open volley lanes
+    const alpsFeatures: Array<[MapObstacleKind, number, number, number?]> = [
+      ['pine', 295, 120, 1.02],
+      ['pine', 1105, 125, 1.02],
+      ['pine', 305, 580, 1.0],
+      ['pine', 1095, 575, 1.0],
+      ['boulder', 475, 175, 0.96],
+      ['boulder', 925, 525, 0.96],
+      ['boulder', 640, 215, 0.94],
+      ['boulder', 760, 485, 0.94],
+      ['boulder', 460, 505, 0.95],
+      ['boulder', 940, 195, 0.95],
+      ['ruin', 605, 350, 0.94],
+      ['ruin', 795, 350, 0.94],
     ];
-    for (const g of alpinePines) {
-      for (let i = 0; i < g.count * 2; i++) {
-        const a = rand() * Math.PI * 2;
-        const d = (0.25 + rand() * 0.75) * g.spread;
-        tryAdd('pine', g.cx + Math.cos(a) * d, g.cy + Math.sin(a) * d);
-      }
-    }
-
-    const alpineLandmarks: Array<[MapObstacleKind, number, number]> = [
-      ['ruin', 860, 440],
-      ['ruin', 1340, 660],
-      ['boulder', 1020, 320],
-      ['boulder', 1180, 780],
-      ['boulder', 660, 560],
-      ['boulder', 1540, 540],
-    ];
-    for (const [kind, lx, ly] of alpineLandmarks) {
-      tryAdd(kind, lx, ly, 1.08);
-    }
-
-    for (let i = 0; i < 66; i++) {
-      const x = 220 + rand() * (MAP_WIDTH - 440);
-      const y = 80 + rand() * (MAP_HEIGHT - 160);
-      const roll = rand();
-      const kind: MapObstacleKind =
-        roll < 0.62 ? 'boulder' : roll < 0.92 ? 'pine' : 'ruin';
-      tryAdd(kind, x, y, 0.95 + rand() * 0.32);
+    for (const [kind, fx, fy, scale] of alpsFeatures) {
+      tryAdd(kind, fx, fy, scale);
     }
   } else {
-    // Dorian: lakeside oaks/pines framing north & south flanking corridors + shoreline rocks
-    const shoreGroves: Array<{ cx: number; cy: number; count: number; spread: number; kind: MapObstacleKind }> = [
-      { cx: 740, cy: 195, count: 5, spread: 120, kind: 'oak' },
-      { cx: 1460, cy: 195, count: 5, spread: 120, kind: 'oak' },
-      { cx: 740, cy: 905, count: 5, spread: 120, kind: 'oak' },
-      { cx: 1460, cy: 905, count: 5, spread: 120, kind: 'oak' },
-      { cx: 470, cy: 550, count: 4, spread: 115, kind: 'pine' },
-      { cx: 1730, cy: 550, count: 4, spread: 115, kind: 'pine' },
+    // Dorian: sparse lakeside oaks/pines & shoreline rocks leaving wide north/south bypass routes
+    const dorianFeatures: Array<[MapObstacleKind, number, number, number?]> = [
+      ['oak', 370, 115, 1.0],
+      ['oak', 1030, 115, 1.0],
+      ['oak', 370, 585, 1.0],
+      ['oak', 1030, 585, 1.0],
+      ['pine', 295, 350, 0.98],
+      ['pine', 1105, 350, 0.98],
+      ['boulder', 540, 250, 0.95],
+      ['boulder', 860, 450, 0.95],
+      ['boulder', 540, 450, 0.92],
+      ['boulder', 860, 250, 0.92],
+      ['hedge', 700, 105, 0.92],
+      ['hedge', 700, 595, 0.92],
     ];
-    for (const g of shoreGroves) {
-      for (let i = 0; i < g.count * 2; i++) {
-        const a = rand() * Math.PI * 2;
-        const d = (0.25 + rand() * 0.75) * g.spread;
-        tryAdd(g.kind, g.cx + Math.cos(a) * d, g.cy + Math.sin(a) * d);
-      }
-    }
-
-    // Shoreline boulders around Lake Dorian perimeter
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2 + 0.18;
-      const { rx, ry } = getLakeShapeRadiiAtAngle(a);
-      const bx = LAKE_CX + Math.cos(a) * (rx + 56 + rand() * 24);
-      const by = LAKE_CY + Math.sin(a) * (ry + 56 + rand() * 24);
-      tryAdd(rand() < 0.68 ? 'boulder' : 'hedge', bx, by);
-    }
-
-    for (let i = 0; i < 42; i++) {
-      const x = 230 + rand() * (MAP_WIDTH - 460);
-      const y = 85 + rand() * (MAP_HEIGHT - 170);
-      const roll = rand();
-      const kind: MapObstacleKind =
-        roll < 0.4
-          ? 'oak'
-          : roll < 0.65
-          ? 'pine'
-          : roll < 0.82
-          ? 'boulder'
-          : roll < 0.92
-          ? 'hedge'
-          : 'sandbag';
-      tryAdd(kind, x, y);
+    for (const [kind, fx, fy, scale] of dorianFeatures) {
+      tryAdd(kind, fx, fy, scale);
     }
   }
 
@@ -581,8 +470,8 @@ export function getSteeredDirection(
     const padRy = LAKE_RY * 1.06 + radius + 12;
 
     if (segmentIntersectsEllipse(x, y, goalX, goalY, LAKE_CX, LAKE_CY, padRx, padRy)) {
-      const northY = Math.max(DEPLOY_MARGIN + 14, LAKE_CY - padRy - 24);
-      const southY = Math.min(MAP_HEIGHT - DEPLOY_MARGIN - 14, LAKE_CY + padRy + 24);
+      const northY = Math.max(DEPLOY_MARGIN + 12, LAKE_CY - padRy - 18);
+      const southY = Math.min(MAP_HEIGHT - DEPLOY_MARGIN - 12, LAKE_CY + padRy + 18);
 
       const northCost =
         Math.hypot(LAKE_CX - x, northY - y) +
@@ -595,7 +484,7 @@ export function getSteeredDirection(
       const useNorth = northCost + bias <= southCost;
       const wpY = useNorth ? northY : southY;
       const wpX =
-        Math.abs(x - LAKE_CX) < 48 && Math.abs(y - wpY) < 56 ? goalX : LAKE_CX;
+        Math.abs(x - LAKE_CX) < 38 && Math.abs(y - wpY) < 46 ? goalX : LAKE_CX;
 
       const sdx = wpX - x;
       const sdy = wpY - y;
@@ -606,7 +495,7 @@ export function getSteeredDirection(
   }
 
   // 2. Smoothly steer around the closest blocking natural tree or obstacle ahead
-  const lookAhead = Math.min(rawDist, radius + 58);
+  const lookAhead = Math.min(rawDist, radius + 48);
   const obstacles = getMapObstacles(mapId);
   let nearestBlocking: MapObstacle | null = null;
   let nearestForward = Infinity;

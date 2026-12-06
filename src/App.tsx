@@ -81,7 +81,7 @@ import {
 const FIT_ZOOM = Math.min(VIEW_WIDTH / MAP_WIDTH, VIEW_HEIGHT / MAP_HEIGHT);
 const MIN_ZOOM = FIT_ZOOM;
 const MAX_ZOOM = 1.75;
-const DEFAULT_CAMERA_ZOOM = 0.9;
+const DEFAULT_CAMERA_ZOOM = 1.0;
 
 function clampCameraState(cam: CameraState): CameraState {
   const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, cam.zoom));
@@ -963,7 +963,7 @@ export default function App() {
     return () => cancelAnimationFrame(rafId);
   }, [resolveCampaignBattle, syncCounts, scene]);
 
-  // Coordinate helpers: client pointer -> viewport (1200x600) & world (2200x1100)
+  // Coordinate helpers: client pointer -> viewport (1200x600) & world (1400x700)
   const getViewPoint = (e: React.PointerEvent | React.MouseEvent) => {
     const canvas = canvasRef.current;
     if (!canvas) return null;

@@ -143,13 +143,13 @@ export type UnitState = 'idle' | 'moving' | 'attacking' | 'reloading' | 'retreat
 
 export type GamePhase = 'SETUP' | 'BATTLE' | 'PAUSED' | 'VICTORY';
 
-export const MAP_WIDTH = 2200;
-export const MAP_HEIGHT = 1100;
+export const MAP_WIDTH = 1400;
+export const MAP_HEIGHT = 700;
 export const CENTER_X = MAP_WIDTH / 2;
 export const VIEW_WIDTH = 1200;
 export const VIEW_HEIGHT = 600;
-export const DEPLOY_MARGIN = 42;
-export const FRONT_BUFFER = 26;
+export const DEPLOY_MARGIN = 34;
+export const FRONT_BUFFER = 22;
 
 export type MapObstacleKind =
   | 'oak'
@@ -571,26 +571,26 @@ export const BATTLE_PRESETS: BattlePreset[] = [
     name: 'Somme Line',
     units: [
       // Red Army (Left)
-      { team: 'red', type: 'soldier', x: 850, y: 245 },
-      { team: 'red', type: 'soldier', x: 895, y: 405 },
-      { team: 'red', type: 'soldier', x: 895, y: 695 },
-      { team: 'red', type: 'soldier', x: 850, y: 855 },
-      { team: 'red', type: 'machinegunner', x: 675, y: 375 },
-      { team: 'red', type: 'machinegunner', x: 675, y: 725 },
-      { team: 'red', type: 'tank', x: 760, y: 550 },
-      { team: 'red', type: 'artillery', x: 280, y: 430 },
-      { team: 'red', type: 'artillery', x: 280, y: 670 },
+      { team: 'red', type: 'soldier', x: 540, y: 155 },
+      { team: 'red', type: 'soldier', x: 575, y: 260 },
+      { team: 'red', type: 'soldier', x: 575, y: 440 },
+      { team: 'red', type: 'soldier', x: 540, y: 545 },
+      { team: 'red', type: 'machinegunner', x: 430, y: 240 },
+      { team: 'red', type: 'machinegunner', x: 430, y: 460 },
+      { team: 'red', type: 'tank', x: 485, y: 350 },
+      { team: 'red', type: 'artillery', x: 175, y: 275 },
+      { team: 'red', type: 'artillery', x: 175, y: 425 },
 
       // Blue Army (Right)
-      { team: 'blue', type: 'soldier', x: 1350, y: 245 },
-      { team: 'blue', type: 'soldier', x: 1305, y: 405 },
-      { team: 'blue', type: 'soldier', x: 1305, y: 695 },
-      { team: 'blue', type: 'soldier', x: 1350, y: 855 },
-      { team: 'blue', type: 'machinegunner', x: 1525, y: 375 },
-      { team: 'blue', type: 'machinegunner', x: 1525, y: 725 },
-      { team: 'blue', type: 'tank', x: 1440, y: 550 },
-      { team: 'blue', type: 'artillery', x: 1920, y: 430 },
-      { team: 'blue', type: 'artillery', x: 1920, y: 670 },
+      { team: 'blue', type: 'soldier', x: 860, y: 155 },
+      { team: 'blue', type: 'soldier', x: 825, y: 260 },
+      { team: 'blue', type: 'soldier', x: 825, y: 440 },
+      { team: 'blue', type: 'soldier', x: 860, y: 545 },
+      { team: 'blue', type: 'machinegunner', x: 970, y: 240 },
+      { team: 'blue', type: 'machinegunner', x: 970, y: 460 },
+      { team: 'blue', type: 'tank', x: 915, y: 350 },
+      { team: 'blue', type: 'artillery', x: 1225, y: 275 },
+      { team: 'blue', type: 'artillery', x: 1225, y: 425 },
     ],
   },
   {
@@ -599,25 +599,25 @@ export const BATTLE_PRESETS: BattlePreset[] = [
     name: 'Tank Push',
     units: [
       // Red armored spearhead
-      { team: 'red', type: 'tank', x: 850, y: 365 },
-      { team: 'red', type: 'tank', x: 890, y: 550 },
-      { team: 'red', type: 'tank', x: 850, y: 735 },
-      { team: 'red', type: 'soldier', x: 695, y: 270 },
-      { team: 'red', type: 'soldier', x: 695, y: 460 },
-      { team: 'red', type: 'soldier', x: 695, y: 640 },
-      { team: 'red', type: 'soldier', x: 695, y: 830 },
-      { team: 'red', type: 'artillery', x: 265, y: 550 },
+      { team: 'red', type: 'tank', x: 540, y: 235 },
+      { team: 'red', type: 'tank', x: 570, y: 350 },
+      { team: 'red', type: 'tank', x: 540, y: 465 },
+      { team: 'red', type: 'soldier', x: 440, y: 175 },
+      { team: 'red', type: 'soldier', x: 440, y: 290 },
+      { team: 'red', type: 'soldier', x: 440, y: 410 },
+      { team: 'red', type: 'soldier', x: 440, y: 525 },
+      { team: 'red', type: 'artillery', x: 170, y: 350 },
 
       // Blue defensive batteries & nests
-      { team: 'blue', type: 'machinegunner', x: 1355, y: 295 },
-      { team: 'blue', type: 'machinegunner', x: 1355, y: 550 },
-      { team: 'blue', type: 'machinegunner', x: 1355, y: 805 },
-      { team: 'blue', type: 'soldier', x: 1265, y: 415 },
-      { team: 'blue', type: 'soldier', x: 1265, y: 685 },
-      { team: 'blue', type: 'tank', x: 1580, y: 550 },
-      { team: 'blue', type: 'artillery', x: 1875, y: 330 },
-      { team: 'blue', type: 'artillery', x: 1925, y: 550 },
-      { team: 'blue', type: 'artillery', x: 1875, y: 770 },
+      { team: 'blue', type: 'machinegunner', x: 865, y: 190 },
+      { team: 'blue', type: 'machinegunner', x: 865, y: 350 },
+      { team: 'blue', type: 'machinegunner', x: 865, y: 510 },
+      { team: 'blue', type: 'soldier', x: 805, y: 265 },
+      { team: 'blue', type: 'soldier', x: 805, y: 435 },
+      { team: 'blue', type: 'tank', x: 1005, y: 350 },
+      { team: 'blue', type: 'artillery', x: 1195, y: 210 },
+      { team: 'blue', type: 'artillery', x: 1225, y: 350 },
+      { team: 'blue', type: 'artillery', x: 1195, y: 490 },
     ],
   },
   {
@@ -626,26 +626,26 @@ export const BATTLE_PRESETS: BattlePreset[] = [
     name: 'Barrage Duel',
     units: [
       // Red heavy artillery & infantry screen
-      { team: 'red', type: 'artillery', x: 255, y: 255 },
-      { team: 'red', type: 'artillery', x: 255, y: 550 },
-      { team: 'red', type: 'artillery', x: 255, y: 845 },
-      { team: 'red', type: 'machinegunner', x: 685, y: 405 },
-      { team: 'red', type: 'machinegunner', x: 685, y: 695 },
-      { team: 'red', type: 'soldier', x: 925, y: 260 },
-      { team: 'red', type: 'soldier', x: 945, y: 455 },
-      { team: 'red', type: 'soldier', x: 945, y: 645 },
-      { team: 'red', type: 'soldier', x: 925, y: 840 },
+      { team: 'red', type: 'artillery', x: 165, y: 165 },
+      { team: 'red', type: 'artillery', x: 165, y: 350 },
+      { team: 'red', type: 'artillery', x: 165, y: 535 },
+      { team: 'red', type: 'machinegunner', x: 435, y: 260 },
+      { team: 'red', type: 'machinegunner', x: 435, y: 440 },
+      { team: 'red', type: 'soldier', x: 585, y: 165 },
+      { team: 'red', type: 'soldier', x: 600, y: 290 },
+      { team: 'red', type: 'soldier', x: 600, y: 410 },
+      { team: 'red', type: 'soldier', x: 585, y: 535 },
 
       // Blue heavy artillery & infantry screen
-      { team: 'blue', type: 'artillery', x: 1945, y: 255 },
-      { team: 'blue', type: 'artillery', x: 1945, y: 550 },
-      { team: 'blue', type: 'artillery', x: 1945, y: 845 },
-      { team: 'blue', type: 'machinegunner', x: 1515, y: 405 },
-      { team: 'blue', type: 'machinegunner', x: 1515, y: 695 },
-      { team: 'blue', type: 'soldier', x: 1275, y: 260 },
-      { team: 'blue', type: 'soldier', x: 1255, y: 455 },
-      { team: 'blue', type: 'soldier', x: 1255, y: 645 },
-      { team: 'blue', type: 'soldier', x: 1275, y: 840 },
+      { team: 'blue', type: 'artillery', x: 1235, y: 165 },
+      { team: 'blue', type: 'artillery', x: 1235, y: 350 },
+      { team: 'blue', type: 'artillery', x: 1235, y: 535 },
+      { team: 'blue', type: 'machinegunner', x: 965, y: 260 },
+      { team: 'blue', type: 'machinegunner', x: 965, y: 440 },
+      { team: 'blue', type: 'soldier', x: 815, y: 165 },
+      { team: 'blue', type: 'soldier', x: 800, y: 290 },
+      { team: 'blue', type: 'soldier', x: 800, y: 410 },
+      { team: 'blue', type: 'soldier', x: 815, y: 535 },
     ],
   },
   {
@@ -654,20 +654,20 @@ export const BATTLE_PRESETS: BattlePreset[] = [
     name: 'Alpine Line',
     units: [
       // Coalition musket line (Left)
-      { team: 'red', type: 'musket_soldier', x: 870, y: 240 },
-      { team: 'red', type: 'musket_soldier', x: 885, y: 365 },
-      { team: 'red', type: 'musket_soldier', x: 900, y: 490 },
-      { team: 'red', type: 'musket_soldier', x: 900, y: 610 },
-      { team: 'red', type: 'musket_soldier', x: 885, y: 735 },
-      { team: 'red', type: 'musket_soldier', x: 870, y: 860 },
+      { team: 'red', type: 'musket_soldier', x: 555, y: 150 },
+      { team: 'red', type: 'musket_soldier', x: 565, y: 230 },
+      { team: 'red', type: 'musket_soldier', x: 575, y: 310 },
+      { team: 'red', type: 'musket_soldier', x: 575, y: 390 },
+      { team: 'red', type: 'musket_soldier', x: 565, y: 470 },
+      { team: 'red', type: 'musket_soldier', x: 555, y: 550 },
 
       // French Empire musket line (Right)
-      { team: 'blue', type: 'musket_soldier', x: 1330, y: 240 },
-      { team: 'blue', type: 'musket_soldier', x: 1315, y: 365 },
-      { team: 'blue', type: 'musket_soldier', x: 1300, y: 490 },
-      { team: 'blue', type: 'musket_soldier', x: 1300, y: 610 },
-      { team: 'blue', type: 'musket_soldier', x: 1315, y: 735 },
-      { team: 'blue', type: 'musket_soldier', x: 1330, y: 860 },
+      { team: 'blue', type: 'musket_soldier', x: 845, y: 150 },
+      { team: 'blue', type: 'musket_soldier', x: 835, y: 230 },
+      { team: 'blue', type: 'musket_soldier', x: 825, y: 310 },
+      { team: 'blue', type: 'musket_soldier', x: 825, y: 390 },
+      { team: 'blue', type: 'musket_soldier', x: 835, y: 470 },
+      { team: 'blue', type: 'musket_soldier', x: 845, y: 550 },
     ],
   },
   {
@@ -676,22 +676,22 @@ export const BATTLE_PRESETS: BattlePreset[] = [
     name: 'Volley Ranks',
     units: [
       // Coalition twin firing ranks
-      { team: 'red', type: 'musket_soldier', x: 920, y: 300 },
-      { team: 'red', type: 'musket_soldier', x: 920, y: 465 },
-      { team: 'red', type: 'musket_soldier', x: 920, y: 635 },
-      { team: 'red', type: 'musket_soldier', x: 920, y: 800 },
-      { team: 'red', type: 'musket_soldier', x: 760, y: 380 },
-      { team: 'red', type: 'musket_soldier', x: 760, y: 550 },
-      { team: 'red', type: 'musket_soldier', x: 760, y: 720 },
+      { team: 'red', type: 'musket_soldier', x: 585, y: 190 },
+      { team: 'red', type: 'musket_soldier', x: 585, y: 296 },
+      { team: 'red', type: 'musket_soldier', x: 585, y: 404 },
+      { team: 'red', type: 'musket_soldier', x: 585, y: 510 },
+      { team: 'red', type: 'musket_soldier', x: 485, y: 245 },
+      { team: 'red', type: 'musket_soldier', x: 485, y: 350 },
+      { team: 'red', type: 'musket_soldier', x: 485, y: 455 },
 
       // French Empire twin firing ranks
-      { team: 'blue', type: 'musket_soldier', x: 1280, y: 300 },
-      { team: 'blue', type: 'musket_soldier', x: 1280, y: 465 },
-      { team: 'blue', type: 'musket_soldier', x: 1280, y: 635 },
-      { team: 'blue', type: 'musket_soldier', x: 1280, y: 800 },
-      { team: 'blue', type: 'musket_soldier', x: 1440, y: 380 },
-      { team: 'blue', type: 'musket_soldier', x: 1440, y: 550 },
-      { team: 'blue', type: 'musket_soldier', x: 1440, y: 720 },
+      { team: 'blue', type: 'musket_soldier', x: 815, y: 190 },
+      { team: 'blue', type: 'musket_soldier', x: 815, y: 296 },
+      { team: 'blue', type: 'musket_soldier', x: 815, y: 404 },
+      { team: 'blue', type: 'musket_soldier', x: 815, y: 510 },
+      { team: 'blue', type: 'musket_soldier', x: 915, y: 245 },
+      { team: 'blue', type: 'musket_soldier', x: 915, y: 350 },
+      { team: 'blue', type: 'musket_soldier', x: 915, y: 455 },
     ],
   },
 ];
