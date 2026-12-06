@@ -2318,6 +2318,368 @@ function drawEarlyTankSprite(
   ctx.restore();
 }
 
+function drawArmouredCarSprite(
+  ctx: CanvasRenderingContext2D,
+  team: Team,
+  pal: TeamPalette,
+  state: UnitState,
+  animTime: number,
+  skin: UnitSkin = 'germany',
+  reloadProgress = 0
+) {
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.beginPath();
+  ctx.ellipse(0, 14.5, 22, 5.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const isRetreat = state === 'retreating';
+  const isMoving = state === 'moving';
+  const isAttack = state === 'attacking';
+  const isReload = state === 'reloading';
+
+  if (isRetreat) {
+    drawRetreatIndicator(ctx, animTime, -24);
+  }
+
+  // Subtle speed lines behind fast armored scout
+  if (isMoving) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(240, 248, 255, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = 'round';
+    const shift = (animTime * 26) % 8;
+    ctx.beginPath();
+    ctx.moveTo(-22 - shift, -6);
+    ctx.lineTo(-30 - shift, -6);
+    ctx.moveTo(-24 - ((shift + 4) % 8), 2);
+    ctx.lineTo(-33 - ((shift + 4) % 8), 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  if (isRetreat) {
+    ctx.scale(-1, 1);
+  }
+
+  const wheelSpeed = isMoving ? 15 : isRetreat ? 17 : 0;
+  const wheelAngle = animTime * wheelSpeed;
+  const bounce =
+    isMoving || isRetreat
+      ? Math.sin(animTime * 24) * 0.75
+      : isAttack
+      ? Math.sin(animTime * 34) * 0.45
+      : Math.sin(animTime * 4) * 0.25;
+  const pitch = isAttack
+    ? -0.025 + Math.sin(animTime * 28) * 0.015
+    : isMoving
+    ? Math.sin(animTime * 9) * 0.02
+    : isRetreat
+    ? -0.035
+    : 0;
+
+  // Rear exhaust puff
+  if (isRetreat) {
+    for (let i = 0; i < 3; i++) {
+      const p = (animTime * 2.4 + i * 0.33) % 1;
+      ctx.fillStyle = `rgba(38, 36, 34, ${(1 - p) * 0.72})`;
+      ctx.beginPath();
+      ctx.arc(-20 - p * 11, 5 - p * 9, 2.8 + p * 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    const p = (animTime * (isMoving ? 2.4 : 1.2)) % 1;
+    ctx.fillStyle = `rgba(182, 180, 174, ${(1 - p) * (isMoving ? 0.42 : 0.26)})`;
+    ctx.beginPath();
+    ctx.arc(-20 - p * 8, 6 - p * 5, 1.8 + p * 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.save();
+  ctx.translate(0, bounce);
+  ctx.rotate(pitch);
+
+  // Under-chassis steel frame & exhaust pipe
+  ctx.fillStyle = '#252626';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.4;
+  ctx.fillRect(-19.5, 4.5, 38, 3.5);
+  ctx.strokeRect(-19.5, 4.5, 38, 3.5);
+
+  // Front armored bumper
+  ctx.fillStyle = '#36383B';
+  ctx.fillRect(18.5, 3.5, 3.2, 4.5);
+  ctx.strokeRect(18.5, 3.5, 3.2, 4.5);
+
+  // Main WWI Rolls-Royce / Ehrhardt style armored body & sloped engine bonnet
+  ctx.fillStyle = pal.hull;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  ctx.moveTo(-18.5, 6);
+  ctx.lineTo(-18.5, -4.5);
+  ctx.lineTo(-14.5, -6.2);
+  ctx.lineTo(3.5, -6.2);
+  ctx.lineTo(6.2, -3.5);
+  ctx.lineTo(18.5, -2.2);
+  ctx.lineTo(19.5, 5.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Top highlight beveled plate on cabin & bonnet
+  ctx.fillStyle = pal.hullLight;
+  ctx.beginPath();
+  ctx.moveTo(-14.2, -5.4);
+  ctx.lineTo(3.2, -5.4);
+  ctx.lineTo(5.6, -2.8);
+  ctx.lineTo(17.6, -1.6);
+  ctx.lineTo(17.6, 0.2);
+  ctx.lineTo(-17.4, 0.2);
+  ctx.lineTo(-17.4, -3.8);
+  ctx.closePath();
+  ctx.fill();
+
+  // Armored radiator shutter grille at front nose + brass headlamp
+  ctx.fillStyle = '#2A2C2E';
+  ctx.fillRect(16.6, -1.2, 2.2, 5.8);
+  ctx.strokeStyle = '#565A5F';
+  ctx.lineWidth = 0.8;
+  for (let gy = -0.2; gy <= 3.6; gy += 1.6) {
+    ctx.beginPath();
+    ctx.moveTo(16.7, gy);
+    ctx.lineTo(18.7, gy);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#EAB308';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.arc(19.2, -2.5, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Sloped driver's visor slit & side armor panel seams
+  ctx.fillStyle = pal.hullDark;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.1;
+  ctx.fillRect(2.2, -4.5, 4.4, 3.0);
+  ctx.strokeRect(2.2, -4.5, 4.4, 3.0);
+  ctx.fillStyle = '#111417';
+  ctx.fillRect(3.2, -3.6, 2.8, 1.1);
+
+  // Rivets along side armor plate
+  ctx.fillStyle = pal.hullDark;
+  for (let rx = -15.5; rx <= 13; rx += 4.6) {
+    ctx.fillRect(rx, 3.4, 1.2, 1.2);
+  }
+
+  // Painted national hull markings & insignia
+  if (skin === 'bulgaria') {
+    ctx.fillStyle = '#EFECE4';
+    ctx.fillRect(9.5, -1.8, 2.1, 6.2);
+    ctx.fillStyle = '#1E824C';
+    ctx.fillRect(11.6, -1.6, 2.1, 6.0);
+    ctx.fillStyle = '#C93636';
+    ctx.fillRect(13.7, -1.4, 2.1, 5.8);
+    drawBulgarianCoatOfArms(ctx, -6.5, 0.2, 5.4);
+  } else if (skin === 'austria') {
+    ctx.fillStyle = '#C83232';
+    ctx.fillRect(9.5, -1.8, 2.1, 6.2);
+    ctx.fillStyle = '#F4F3EE';
+    ctx.fillRect(11.6, -1.6, 2.1, 6.0);
+    ctx.fillStyle = '#C83232';
+    ctx.fillRect(13.7, -1.4, 2.1, 5.8);
+    drawAustrianTriband(ctx, -6.5, 0.2, 7.0, 4.6);
+  } else if (skin === 'britain') {
+    ctx.fillStyle = '#D62828';
+    ctx.fillRect(9.5, -1.8, 2.1, 6.2);
+    ctx.fillStyle = '#EFECE4';
+    ctx.fillRect(11.6, -1.6, 2.1, 6.0);
+    ctx.fillStyle = '#D62828';
+    ctx.fillRect(13.7, -1.4, 2.1, 5.8);
+    drawUnionJack(ctx, -6.5, 0.2, 7.4, 4.8);
+  } else if (skin === 'italy') {
+    ctx.fillStyle = '#1D8A4E';
+    ctx.fillRect(9.5, -1.8, 2.1, 6.2);
+    ctx.fillStyle = '#F4F5F7';
+    ctx.fillRect(11.6, -1.6, 2.1, 6.0);
+    ctx.fillStyle = '#D62828';
+    ctx.fillRect(13.7, -1.4, 2.1, 5.8);
+    drawItalianTricolore(ctx, -6.5, 0.2, 7.2, 4.6);
+  } else if (team === 'red') {
+    ctx.fillStyle = '#15171B';
+    ctx.fillRect(9.5, -1.8, 2.1, 6.2);
+    ctx.fillStyle = '#EFECE4';
+    ctx.fillRect(11.6, -1.6, 2.1, 6.0);
+    ctx.fillStyle = '#C93636';
+    ctx.fillRect(13.7, -1.4, 2.1, 5.8);
+    // Imperial German Iron Cross
+    ctx.fillStyle = '#EFECE4';
+    ctx.fillRect(-9.2, -2.5, 5.4, 5.4);
+    ctx.fillStyle = '#14161A';
+    ctx.fillRect(-7.3, -2.3, 1.6, 5.0);
+    ctx.fillRect(-9.0, -0.6, 5.0, 1.6);
+  } else {
+    ctx.fillStyle = '#255BB5';
+    ctx.fillRect(9.5, -1.8, 2.1, 6.2);
+    ctx.fillStyle = '#EFECE4';
+    ctx.fillRect(11.6, -1.6, 2.1, 6.0);
+    ctx.fillStyle = '#D92B2B';
+    ctx.fillRect(13.7, -1.4, 2.1, 5.8);
+    // French Entente cockade
+    ctx.fillStyle = '#D92B2B';
+    ctx.beginPath();
+    ctx.arc(-6.5, 0.2, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#EFECE4';
+    ctx.beginPath();
+    ctx.arc(-6.5, 0.2, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#255BB5';
+    ctx.beginPath();
+    ctx.arc(-6.5, 0.2, 0.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Arched steel wheel mudguards/fenders
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.arc(-11.5, 8.2, 6.8, Math.PI * 1.12, Math.PI * 1.88);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(12.2, 8.2, 6.8, Math.PI * 1.12, Math.PI * 1.88);
+  ctx.stroke();
+  ctx.strokeStyle = pal.hullDark;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(-11.5, 8.2, 6.8, Math.PI * 1.12, Math.PI * 1.88);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(12.2, 8.2, 6.8, Math.PI * 1.12, Math.PI * 1.88);
+  ctx.stroke();
+
+  // Cylindrical Rotating Roof Machine Gun Turret
+  const mgJitter = isAttack ? Math.sin(animTime * 54) * 1.3 : 0;
+  ctx.fillStyle = pal.hullDark;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.5;
+  roundedRectPath(ctx, -10.5, -13.5, 12.5, 7.6, 2.2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Turret beveled top & viewing slit
+  ctx.fillStyle = pal.hullLight;
+  ctx.fillRect(-9.2, -12.8, 9.8, 2.2);
+  ctx.fillStyle = '#141618';
+  ctx.fillRect(-4.5, -10.0, 3.8, 1.2);
+
+  // Turret roof cupola hatch (flips open during reload!)
+  ctx.save();
+  ctx.translate(-9.2, -13.5);
+  const hatchAngle = isReload ? -Math.sin(reloadProgress * Math.PI) * 1.25 : 0;
+  ctx.rotate(hatchAngle);
+  ctx.fillStyle = pal.hull;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  ctx.fillRect(0, -2.0, 7.5, 2.0);
+  ctx.strokeRect(0, -2.0, 7.5, 2.0);
+  ctx.restore();
+
+  // Turret-mounted water-cooled Vickers/Maxim heavy machine gun
+  ctx.save();
+  ctx.translate(2.0 + mgJitter, -10.0);
+  if (isReload) {
+    ctx.rotate(-Math.sin(reloadProgress * Math.PI) * 0.14);
+  }
+  // Heavy water-cooled barrel jacket
+  ctx.fillStyle = '#3A3E42';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  ctx.fillRect(0, -2.1, 14.5, 4.0);
+  ctx.strokeRect(0, -2.1, 14.5, 4.0);
+  // Brass cooling band & protruding muzzle
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(10.5, -2.1, 2.2, 4.0);
+  ctx.fillStyle = '#1E2022';
+  ctx.fillRect(14.5, -1.0, 4.5, 2.0);
+  ctx.strokeRect(14.5, -1.0, 4.5, 2.0);
+
+  if (isReload) {
+    // Gunner lifting fresh brass ammo belt into turret MG feed + cooling steam puff
+    const lift = Math.sin(reloadProgress * Math.PI);
+    ctx.strokeStyle = '#EAB308';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(-5.5, -2.2 - lift * 3.8);
+    ctx.quadraticCurveTo(-2.0, -5.2 - lift * 3.5, 1.5, -1.4);
+    ctx.stroke();
+
+    const steam = (reloadProgress * 2.2) % 1;
+    ctx.fillStyle = `rgba(226, 232, 240, ${(1 - steam) * 0.55})`;
+    ctx.beginPath();
+    ctx.arc(8.5, -3.5 - steam * 5.5, 1.6 + steam * 1.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (isAttack) {
+    drawMuzzleFlash(ctx, 19.5, 0, 8.2, animTime);
+    // Ejecting brass shell casings from turret MG
+    const cPhase = (animTime * 11) % 1;
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(-1.5 - cPhase * 7, -3.5 - Math.sin(cPhase * Math.PI) * 5, 2.0, 1.1);
+  }
+  ctx.restore();
+
+  ctx.restore(); // end chassis bounce/pitch
+
+  // Draw rugged armored artillery wheels (rear + front) with spinning spokes
+  const drawArmouredWheel = (wx: number, wy: number) => {
+    ctx.save();
+    ctx.translate(wx, wy);
+    // Thick black rubber tire
+    ctx.fillStyle = '#1C1D1F';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Armored steel disc rim
+    ctx.fillStyle = pal.hullDark;
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating spokes/bolts
+    ctx.rotate(wheelAngle);
+    ctx.strokeStyle = pal.hullLight;
+    ctx.lineWidth = 1.1;
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * 3.1, Math.sin(a) * 3.1);
+      ctx.stroke();
+    }
+
+    // Center hubcap
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  drawArmouredWheel(-11.5, 8.6);
+  drawArmouredWheel(12.2, 8.6);
+
+  ctx.restore();
+}
+
 function drawBicycleSprite(
   ctx: CanvasRenderingContext2D,
   team: Team,
@@ -4124,6 +4486,9 @@ export function drawUnitSprite(
       break;
     case 'tank':
       drawEarlyTankSprite(ctx, team, pal, state, animTime, resolvedSkin, reloadProgress);
+      break;
+    case 'armoured_car':
+      drawArmouredCarSprite(ctx, team, pal, state, animTime, resolvedSkin, reloadProgress);
       break;
     case 'bicycle':
       drawBicycleSprite(ctx, team, pal, state, animTime, resolvedSkin, reloadProgress);

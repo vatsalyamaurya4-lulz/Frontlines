@@ -1205,7 +1205,7 @@ function drawHealthBar(
       ? 48
       : unit.type === 'tank'
       ? 42
-      : unit.type === 'artillery'
+      : unit.type === 'artillery' || unit.type === 'armoured_car'
       ? 36
       : unit.type === 'biplane'
       ? 32
@@ -1679,6 +1679,7 @@ export function renderBattlefield(
       u.x,
       u.y +
         (u.type === 'tank' ||
+        u.type === 'armoured_car' ||
         u.type === 'artillery' ||
         u.type === 'zeppelin' ||
         u.type === 'biplane'

@@ -787,6 +787,16 @@ export default function App() {
             prev !== 'auto' && prev !== exclusive ? exclusive : prev
           );
         }
+      } else if (e.key === '0' && eraUnitsRef.current[9]) {
+        const unitType = eraUnitsRef.current[9];
+        setSelectedTool(unitType);
+        const exclusive = UNIT_SPECS[unitType].exclusiveTeam;
+        if (exclusive) {
+          setPreviewDockTeam(exclusive);
+          setPlacementTeamMode((prev) =>
+            prev !== 'auto' && prev !== exclusive ? exclusive : prev
+          );
+        }
       } else if (e.key === 'e' || e.key === 'E' || e.key === 'x' || e.key === 'X') {
         setSelectedTool((prev) =>
           prev === 'erase' ? eraDefaultUnitRef.current : 'erase'
@@ -815,7 +825,7 @@ export default function App() {
         zoomCameraBy(1.18);
       } else if (e.key === '-' || e.key === '_') {
         zoomCameraBy(1 / 1.18);
-      } else if (e.key === '0') {
+      } else if (e.key === 'f' || e.key === 'F' || e.key === '0') {
         fitCameraToMap();
       } else if (e.key === ' ') {
         e.preventDefault();
@@ -2005,7 +2015,7 @@ export default function App() {
           className={
             eraUnits.length === 1
               ? 'mx-auto max-w-[680px] grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_84px_92px]'
-              : 'mx-auto max-w-[1660px] grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 min-[1640px]:grid-cols-[repeat(9,minmax(0,1fr))_58px_58px]'
+              : 'mx-auto max-w-[1760px] grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 min-[1740px]:grid-cols-[repeat(10,minmax(0,1fr))_54px_54px]'
           }
         >
           {eraUnits.map((unitType, idx) => {
@@ -2054,6 +2064,8 @@ export default function App() {
                         ? 0.75
                         : unitType === 'tank'
                         ? 0.72
+                        : unitType === 'armoured_car'
+                        ? 0.78
                         : unitType === 'cavalry'
                         ? 0.76
                         : unitType === 'bicycle'
@@ -2079,7 +2091,7 @@ export default function App() {
                           {teamLabels.red}
                         </span>
                       ) : null}
-                      {idx + 1}
+                      {idx === 9 ? 0 : idx + 1}
                     </span>
                   </div>
 
@@ -2134,7 +2146,7 @@ export default function App() {
             onClick={() =>
               setSelectedTool((prev) => (prev === 'pan' ? eraDefaultUnit : 'pan'))
             }
-            className={`col-span-1 flex flex-row min-[1640px]:flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
+            className={`col-span-1 flex flex-row min-[1740px]:flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
               selectedTool === 'pan' && phase === 'SETUP'
                 ? 'border-[#D99B26] bg-[#242721] text-[#F4CA6C]'
                 : 'border-[#2B2F2B] bg-[#141714] text-[#B2AFA5] hover:border-[#424742] hover:text-white'
@@ -2151,9 +2163,7 @@ export default function App() {
             onClick={() =>
               setSelectedTool((prev) => (prev === 'erase' ? eraDefaultUnit : 'erase'))
             }
-            className={`col-span-1 ${
-              eraUnits.length === 1 ? '' : 'sm:col-span-2 md:col-span-1 xl:col-span-1'
-            } flex flex-row min-[1640px]:flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
+            className={`col-span-1 flex flex-row min-[1740px]:flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B26] ${
               selectedTool === 'erase' && phase === 'SETUP'
                 ? 'border-[#DC4C4C] bg-[#311A1A] text-[#F8B4B4]'
                 : 'border-[#2B2F2B] bg-[#141714] text-[#B2AFA5] hover:border-[#424742] hover:text-white'

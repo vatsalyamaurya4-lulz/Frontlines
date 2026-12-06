@@ -185,6 +185,8 @@ export function SpriteGuideModal({
                             ? 1.02
                             : unitType === 'tank'
                             ? 1.05
+                            : unitType === 'armoured_car'
+                            ? 1.04
                             : unitType === 'cavalry'
                             ? 1.0
                             : unitType === 'bicycle'

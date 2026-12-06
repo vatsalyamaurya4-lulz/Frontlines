@@ -40,6 +40,7 @@ export function canUnitAttack(attacker: UnitType, target: UnitType): boolean {
   if (target === 'biplane') {
     return (
       attacker === 'machinegunner' ||
+      attacker === 'armoured_car' ||
       attacker === 'artillery' ||
       attacker === 'biplane' ||
       attacker === 'zeppelin'
@@ -362,6 +363,8 @@ function fireProjectile(
       ? 22
       : shooter.type === 'tank'
       ? 24
+      : shooter.type === 'armoured_car'
+      ? 21
       : shooter.type === 'machinegunner'
       ? 22
       : shooter.type === 'biplane'
@@ -380,6 +383,8 @@ function fireProjectile(
       ? -6
       : shooter.type === 'tank'
       ? 0
+      : shooter.type === 'armoured_car'
+      ? -10
       : shooter.type === 'machinegunner'
       ? -2
       : shooter.type === 'biplane'
@@ -401,7 +406,9 @@ function fireProjectile(
       ? 10
       : isGrenade
       ? 10
-      : shooter.type === 'machinegunner' || shooter.type === 'biplane'
+      : shooter.type === 'machinegunner' ||
+        shooter.type === 'armoured_car' ||
+        shooter.type === 'biplane'
       ? 16
       : shooter.type === 'tank'
       ? 12
@@ -477,7 +484,12 @@ function fireProjectile(
   else if (shooter.type === 'musket_soldier') onSound('musket');
   else if (shooter.type === 'soldier' || shooter.type === 'stormtrooper') onSound('rifle');
   else if (shooter.type === 'bicycle') onSound('pistol');
-  else if (shooter.type === 'machinegunner' || shooter.type === 'biplane') onSound('mg');
+  else if (
+    shooter.type === 'machinegunner' ||
+    shooter.type === 'armoured_car' ||
+    shooter.type === 'biplane'
+  )
+    onSound('mg');
   else if (shooter.type === 'artillery') onSound('artillery_fire');
   else if (shooter.type === 'tank') onSound('tank_fire');
 }
@@ -678,7 +690,7 @@ export function stepSimulation(
               ? '#B8DCF2'
               : world.mapId === 'alps'
               ? '#DCE3EA'
-              : u.type === 'tank'
+              : u.type === 'tank' || u.type === 'armoured_car'
               ? '#363432'
               : world.mapId === 'ypres'
               ? '#5E4B3B'
@@ -894,6 +906,7 @@ export function stepSimulation(
           world.mapId === 'alps');
       if (
         (u.bayonetCharging ||
+          u.type === 'armoured_car' ||
           u.type === 'bicycle' ||
           u.type === 'stormtrooper' ||
           u.type === 'cavalry' ||
@@ -903,7 +916,7 @@ export function stepSimulation(
       ) {
         spawnParticles(
           world,
-          u.x - u.facing * (u.type === 'bicycle' || u.type === 'cavalry' ? 12 : 6),
+          u.x - u.facing * (u.type === 'armoured_car' || u.type === 'bicycle' || u.type === 'cavalry' ? 14 : 6),
           u.y + 12,
           1,
           {
@@ -1103,6 +1116,7 @@ export function stepSimulation(
 
       const isVehicle =
         u.type === 'tank' ||
+        u.type === 'armoured_car' ||
         u.type === 'artillery' ||
         u.type === 'zeppelin' ||
         u.type === 'biplane';

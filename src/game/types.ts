@@ -133,6 +133,7 @@ export type UnitType =
   | 'machinegunner'
   | 'artillery'
   | 'tank'
+  | 'armoured_car'
   | 'bicycle'
   | 'stormtrooper'
   | 'cavalry'
@@ -211,6 +212,7 @@ export const UNIT_ORDER: UnitType[] = [
   'machinegunner',
   'artillery',
   'tank',
+  'armoured_car',
   'bicycle',
   'stormtrooper',
   'cavalry',
@@ -345,6 +347,27 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     projectileSpeed: 420,
     spriteScale: 1,
   },
+  armoured_car: {
+    type: 'armoured_car',
+    name: 'Armoured Car',
+    shortName: 'MG Car',
+    role: 'Fast as Bicycle · 3-round MG burst (1s cooldown after burst) · Targets Biplanes · 260 HP',
+    attack: 9,
+    range: 250,
+    health: 260,
+    speed: 122,
+    fireInterval: 1.0,
+    burstCount: 3,
+    burstDelay: 0.11,
+    attackAnimDuration: 0.32,
+    splashRadius: 0,
+    retreatHpRatio: 0.25,
+    minSafeRange: 0,
+    radius: 21,
+    projectileKind: 'tracer',
+    projectileSpeed: 620,
+    spriteScale: 1,
+  },
   bicycle: {
     type: 'bicycle',
     name: 'Bicycle',
@@ -440,7 +463,7 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     type: 'biplane',
     name: 'Biplane',
     shortName: 'Scout Plane',
-    role: 'Fast as Cavalry · 3-round MG strafe (1s cooldown after burst) · 80 HP · Hit by MGs, Artillery, Biplanes & Zeppelins',
+    role: 'Fast as Cavalry · 3-round MG strafe (1s cooldown after burst) · 80 HP · Hit by MGs, Armoured Cars, Artillery, Biplanes & Zeppelins',
     attack: 9,
     range: 250,
     health: 80,
