@@ -1205,7 +1205,9 @@ function drawHealthBar(
       ? 48
       : unit.type === 'tank'
       ? 42
-      : unit.type === 'artillery' || unit.type === 'armoured_car'
+      : unit.type === 'artillery' ||
+        unit.type === 'napoleonic_artillery' ||
+        unit.type === 'armoured_car'
       ? 36
       : unit.type === 'biplane'
       ? 32
@@ -1681,6 +1683,7 @@ export function renderBattlefield(
         (u.type === 'tank' ||
         u.type === 'armoured_car' ||
         u.type === 'artillery' ||
+        u.type === 'napoleonic_artillery' ||
         u.type === 'zeppelin' ||
         u.type === 'biplane'
           ? 14
@@ -1781,13 +1784,40 @@ export function renderBattlefield(
       const angle = Math.atan2(dy, dx);
       ctx.translate(p.x, drawY);
       ctx.rotate(angle);
-      ctx.fillStyle = '#22211F';
-      ctx.strokeStyle = '#F5C451';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 6.2, 2.8, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      if (p.attackerType === 'napoleonic_artillery') {
+        // 1812 cast-iron roundshot cannonball with hot powder ember tail
+        const tailGrad = ctx.createLinearGradient(-15, 0, -2, 0);
+        tailGrad.addColorStop(0, 'rgba(235, 232, 224, 0)');
+        tailGrad.addColorStop(0.55, 'rgba(235, 232, 224, 0.45)');
+        tailGrad.addColorStop(1, 'rgba(255, 166, 62, 0.85)');
+        ctx.strokeStyle = tailGrad;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(-15, 0);
+        ctx.lineTo(-2, 0);
+        ctx.stroke();
+
+        ctx.fillStyle = '#202328';
+        ctx.strokeStyle = '#0D0E10';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#8F96A0';
+        ctx.beginPath();
+        ctx.arc(-1.3, -1.4, 1.35, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#22211F';
+        ctx.strokeStyle = '#F5C451';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 6.2, 2.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
     } else if (p.kind === 'grenade') {
       const t = Math.min(1, p.progress);
       const elevation = Math.sin(t * Math.PI) * p.arcHeight;

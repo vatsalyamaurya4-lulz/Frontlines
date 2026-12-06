@@ -72,7 +72,7 @@ export const BATTLE_ERAS: EraSpec[] = [
     subtitle: 'Napoleonic Alpine Campaign',
     yearsLabel: 'Black Powder Era · High Mountain Warfare',
     description:
-      'Lead disciplined musket infantry lines across freezing alpine peaks where rugged terrain slows every advance.',
+      'Lead disciplined musket lines, Napoleonic bronze cannons, and cuirassier cavalry across freezing alpine peaks.',
     defaultMapId: 'alps',
     defaultPresetId: 'alps_line',
     defaultUnit: 'musket_soldier',
@@ -130,6 +130,8 @@ export function getMapEra(mapId: MapId): EraId {
 export type UnitType =
   | 'soldier'
   | 'musket_soldier'
+  | 'napoleonic_artillery'
+  | 'napoleonic_cavalry'
   | 'machinegunner'
   | 'artillery'
   | 'tank'
@@ -222,7 +224,7 @@ export const UNIT_ORDER: UnitType[] = [
 
 export const ERA_UNIT_ORDER: Record<EraId, UnitType[]> = {
   '1916': UNIT_ORDER,
-  '1812': ['musket_soldier'],
+  '1812': ['musket_soldier', 'napoleonic_artillery', 'napoleonic_cavalry'],
 };
 
 export function formatUnitCooldown(spec: UnitSpec): string {
@@ -283,6 +285,49 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     projectileKind: 'bullet',
     projectileSpeed: 560,
     spriteScale: 1,
+  },
+  napoleonic_artillery: {
+    type: 'napoleonic_artillery',
+    name: 'Artillery',
+    shortName: '12-Pdr Cannon',
+    role: '1812 bronze smoothbore cannon · Full-battlefield iron roundshot barrage (5s cooldown)',
+    attack: 48,
+    range: 2600,
+    health: 115,
+    speed: 21,
+    fireInterval: 5.0,
+    burstCount: 1,
+    burstDelay: 0,
+    attackAnimDuration: 0.56,
+    splashRadius: 58,
+    retreatHpRatio: 0.34,
+    minSafeRange: 135,
+    radius: 22,
+    projectileKind: 'artillery',
+    projectileSpeed: 380,
+    spriteScale: 1,
+  },
+  napoleonic_cavalry: {
+    type: 'napoleonic_cavalry',
+    name: 'Cavalry',
+    shortName: 'Cuirassier',
+    role: '1812 shock cavalry (2× Bicycle speed) · 50 dmg saber charge every 1.5s · 40 HP',
+    attack: 50,
+    range: 34,
+    health: 40,
+    speed: 244,
+    fireInterval: 1.5,
+    burstCount: 1,
+    burstDelay: 0,
+    attackAnimDuration: 0.34,
+    splashRadius: 0,
+    retreatHpRatio: 0.25,
+    minSafeRange: 0,
+    radius: 18,
+    projectileKind: 'bullet',
+    projectileSpeed: 0,
+    spriteScale: 1,
+    isMelee: true,
   },
   machinegunner: {
     type: 'machinegunner',
@@ -676,21 +721,27 @@ export const BATTLE_PRESETS: BattlePreset[] = [
     era: '1812',
     name: 'Alpine Line',
     units: [
-      // Coalition musket line (Left)
-      { team: 'red', type: 'musket_soldier', x: 555, y: 150 },
-      { team: 'red', type: 'musket_soldier', x: 565, y: 230 },
-      { team: 'red', type: 'musket_soldier', x: 575, y: 310 },
-      { team: 'red', type: 'musket_soldier', x: 575, y: 390 },
-      { team: 'red', type: 'musket_soldier', x: 565, y: 470 },
-      { team: 'red', type: 'musket_soldier', x: 555, y: 550 },
+      // Coalition musket line, bronze battery & cavalry flanks (Left)
+      { team: 'red', type: 'musket_soldier', x: 555, y: 185 },
+      { team: 'red', type: 'musket_soldier', x: 568, y: 265 },
+      { team: 'red', type: 'musket_soldier', x: 575, y: 350 },
+      { team: 'red', type: 'musket_soldier', x: 568, y: 435 },
+      { team: 'red', type: 'musket_soldier', x: 555, y: 515 },
+      { team: 'red', type: 'napoleonic_cavalry', x: 475, y: 125 },
+      { team: 'red', type: 'napoleonic_cavalry', x: 475, y: 575 },
+      { team: 'red', type: 'napoleonic_artillery', x: 210, y: 270 },
+      { team: 'red', type: 'napoleonic_artillery', x: 210, y: 430 },
 
-      // French Empire musket line (Right)
-      { team: 'blue', type: 'musket_soldier', x: 845, y: 150 },
-      { team: 'blue', type: 'musket_soldier', x: 835, y: 230 },
-      { team: 'blue', type: 'musket_soldier', x: 825, y: 310 },
-      { team: 'blue', type: 'musket_soldier', x: 825, y: 390 },
-      { team: 'blue', type: 'musket_soldier', x: 835, y: 470 },
-      { team: 'blue', type: 'musket_soldier', x: 845, y: 550 },
+      // French Empire musket line, bronze battery & cuirassier flanks (Right)
+      { team: 'blue', type: 'musket_soldier', x: 845, y: 185 },
+      { team: 'blue', type: 'musket_soldier', x: 832, y: 265 },
+      { team: 'blue', type: 'musket_soldier', x: 825, y: 350 },
+      { team: 'blue', type: 'musket_soldier', x: 832, y: 435 },
+      { team: 'blue', type: 'musket_soldier', x: 845, y: 515 },
+      { team: 'blue', type: 'napoleonic_cavalry', x: 925, y: 125 },
+      { team: 'blue', type: 'napoleonic_cavalry', x: 925, y: 575 },
+      { team: 'blue', type: 'napoleonic_artillery', x: 1190, y: 270 },
+      { team: 'blue', type: 'napoleonic_artillery', x: 1190, y: 430 },
     ],
   },
   {
@@ -698,7 +749,7 @@ export const BATTLE_PRESETS: BattlePreset[] = [
     era: '1812',
     name: 'Volley Ranks',
     units: [
-      // Coalition twin firing ranks
+      // Coalition twin firing ranks + cannon support
       { team: 'red', type: 'musket_soldier', x: 585, y: 190 },
       { team: 'red', type: 'musket_soldier', x: 585, y: 296 },
       { team: 'red', type: 'musket_soldier', x: 585, y: 404 },
@@ -706,8 +757,9 @@ export const BATTLE_PRESETS: BattlePreset[] = [
       { team: 'red', type: 'musket_soldier', x: 485, y: 245 },
       { team: 'red', type: 'musket_soldier', x: 485, y: 350 },
       { team: 'red', type: 'musket_soldier', x: 485, y: 455 },
+      { team: 'red', type: 'napoleonic_artillery', x: 205, y: 350 },
 
-      // French Empire twin firing ranks
+      // French Empire twin firing ranks + cannon support
       { team: 'blue', type: 'musket_soldier', x: 815, y: 190 },
       { team: 'blue', type: 'musket_soldier', x: 815, y: 296 },
       { team: 'blue', type: 'musket_soldier', x: 815, y: 404 },
@@ -715,6 +767,35 @@ export const BATTLE_PRESETS: BattlePreset[] = [
       { team: 'blue', type: 'musket_soldier', x: 915, y: 245 },
       { team: 'blue', type: 'musket_soldier', x: 915, y: 350 },
       { team: 'blue', type: 'musket_soldier', x: 915, y: 455 },
+      { team: 'blue', type: 'napoleonic_artillery', x: 1195, y: 350 },
+    ],
+  },
+  {
+    id: 'alps_grand_battery',
+    era: '1812',
+    name: 'Grand Battery',
+    units: [
+      // Coalition grand battery + cuirassier charge
+      { team: 'red', type: 'napoleonic_artillery', x: 185, y: 185 },
+      { team: 'red', type: 'napoleonic_artillery', x: 185, y: 350 },
+      { team: 'red', type: 'napoleonic_artillery', x: 185, y: 515 },
+      { team: 'red', type: 'musket_soldier', x: 525, y: 240 },
+      { team: 'red', type: 'musket_soldier', x: 525, y: 350 },
+      { team: 'red', type: 'musket_soldier', x: 525, y: 460 },
+      { team: 'red', type: 'napoleonic_cavalry', x: 430, y: 135 },
+      { team: 'red', type: 'napoleonic_cavalry', x: 570, y: 350 },
+      { team: 'red', type: 'napoleonic_cavalry', x: 430, y: 565 },
+
+      // French Empire grand battery + cuirassier charge
+      { team: 'blue', type: 'napoleonic_artillery', x: 1215, y: 185 },
+      { team: 'blue', type: 'napoleonic_artillery', x: 1215, y: 350 },
+      { team: 'blue', type: 'napoleonic_artillery', x: 1215, y: 515 },
+      { team: 'blue', type: 'musket_soldier', x: 875, y: 240 },
+      { team: 'blue', type: 'musket_soldier', x: 875, y: 350 },
+      { team: 'blue', type: 'musket_soldier', x: 875, y: 460 },
+      { team: 'blue', type: 'napoleonic_cavalry', x: 970, y: 135 },
+      { team: 'blue', type: 'napoleonic_cavalry', x: 830, y: 350 },
+      { team: 'blue', type: 'napoleonic_cavalry', x: 970, y: 565 },
     ],
   },
 ];

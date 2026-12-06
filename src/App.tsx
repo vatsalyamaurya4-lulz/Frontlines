@@ -681,7 +681,9 @@ export default function App() {
       setActiveMapId(targetHex.mapId);
       setActivePresetId(preset.id);
       setSelectedTool((prev) =>
-        prev === 'musket_soldier' || prev === 'erase' || prev === 'pan'
+        prev === 'erase' ||
+        prev === 'pan' ||
+        !ERA_UNIT_ORDER['1916'].includes(prev)
           ? 'soldier'
           : prev
       );
@@ -2015,6 +2017,8 @@ export default function App() {
           className={
             eraUnits.length === 1
               ? 'mx-auto max-w-[680px] grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_84px_92px]'
+              : eraUnits.length <= 4
+              ? 'mx-auto max-w-[1180px] grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_76px_84px]'
               : 'mx-auto max-w-[1760px] grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 min-[1740px]:grid-cols-[repeat(10,minmax(0,1fr))_54px_54px]'
           }
         >
@@ -2023,7 +2027,7 @@ export default function App() {
             const isSelected = selectedTool === unitType;
             const disabled = phase !== 'SETUP';
             const cardTeam: Team = spec.exclusiveTeam ?? dockTeam;
-            const isSingleEraUnit = eraUnits.length === 1;
+            const isSpaciousEraDock = eraUnits.length <= 4;
 
             return (
               <button
@@ -2047,7 +2051,7 @@ export default function App() {
               >
                 <div
                   className={`shrink-0 rounded-md bg-[#1D201D] ${
-                    isSingleEraUnit ? 'p-1' : 'p-0.5'
+                    isSpaciousEraDock ? 'p-1' : 'p-0.5'
                   }`}
                 >
                   <UnitSpriteCanvas
@@ -2055,8 +2059,8 @@ export default function App() {
                     team={cardTeam}
                     skin={skins[cardTeam]}
                     state={isSelected && !disabled ? 'attacking' : 'idle'}
-                    width={isSingleEraUnit ? 52 : 46}
-                    height={isSingleEraUnit ? 44 : 40}
+                    width={isSpaciousEraDock ? 54 : 46}
+                    height={isSpaciousEraDock ? 44 : 40}
                     scale={
                       unitType === 'zeppelin'
                         ? 0.64
@@ -2064,9 +2068,11 @@ export default function App() {
                         ? 0.75
                         : unitType === 'tank'
                         ? 0.72
-                        : unitType === 'armoured_car'
+                        : unitType === 'armoured_car' ||
+                          unitType === 'napoleonic_artillery'
                         ? 0.78
-                        : unitType === 'cavalry'
+                        : unitType === 'cavalry' ||
+                          unitType === 'napoleonic_cavalry'
                         ? 0.76
                         : unitType === 'bicycle'
                         ? 0.82
@@ -2079,7 +2085,7 @@ export default function App() {
                   <div className="flex items-baseline justify-between gap-1">
                     <span className="font-display text-[13px] xl:text-[14px] font-semibold tracking-wide text-[#F3F0E6] truncate">
                       {spec.name}
-                      {isSingleEraUnit ? ' · Musket' : ''}
+                      {isSpaciousEraDock ? ` · ${spec.shortName}` : ''}
                     </span>
                     <span className="font-mono-tabular text-[11px] text-[#7A7972] shrink-0">
                       {spec.exclusiveTeam === 'blue' ? (
@@ -2097,7 +2103,7 @@ export default function App() {
 
                   <div
                     className={`mt-1 grid ${
-                      isSingleEraUnit
+                      isSpaciousEraDock
                         ? 'grid-cols-4 gap-1 text-[11px]'
                         : 'grid-cols-2 gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px]'
                     }`}

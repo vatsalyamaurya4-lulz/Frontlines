@@ -185,9 +185,11 @@ export function SpriteGuideModal({
                             ? 1.02
                             : unitType === 'tank'
                             ? 1.05
-                            : unitType === 'armoured_car'
-                            ? 1.04
-                            : unitType === 'cavalry'
+                            : unitType === 'armoured_car' ||
+                              unitType === 'napoleonic_artillery'
+                            ? 1.02
+                            : unitType === 'cavalry' ||
+                              unitType === 'napoleonic_cavalry'
                             ? 1.0
                             : unitType === 'bicycle'
                             ? 1.08

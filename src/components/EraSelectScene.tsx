@@ -50,19 +50,33 @@ function EraPreviewCanvas({
     ctx.fillRect(0, height * 0.45, width, height * 0.55);
 
     if (era.id === '1812') {
-      const redLineY = [88, 128, 168];
-      for (const y of redLineY) {
-        ctx.save();
-        ctx.translate(154, y);
-        drawUnitSprite(ctx, 'musket_soldier', 'red', 'attacking', 0.4, 1, 1.15);
-        ctx.restore();
-      }
-      for (const y of redLineY) {
-        ctx.save();
-        ctx.translate(306, y);
-        drawUnitSprite(ctx, 'musket_soldier', 'blue', 'idle', 0.4, -1, 1.15);
-        ctx.restore();
-      }
+      // Coalition (left): Bronze cannon, musket line, and charging cuirassier
+      ctx.save();
+      ctx.translate(90, 146);
+      drawUnitSprite(ctx, 'napoleonic_artillery', 'red', 'attacking', 0.4, 1, 1.0);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(158, 102);
+      drawUnitSprite(ctx, 'musket_soldier', 'red', 'attacking', 0.4, 1, 1.1);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(182, 162);
+      drawUnitSprite(ctx, 'napoleonic_cavalry', 'red', 'moving', 0.4, 1, 1.05);
+      ctx.restore();
+
+      // French Empire (right): Bronze cannon, musket line, and charging cuirassier
+      ctx.save();
+      ctx.translate(370, 146);
+      drawUnitSprite(ctx, 'napoleonic_artillery', 'blue', 'idle', 0.4, -1, 1.0);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(302, 102);
+      drawUnitSprite(ctx, 'musket_soldier', 'blue', 'idle', 0.4, -1, 1.1);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(278, 162);
+      drawUnitSprite(ctx, 'napoleonic_cavalry', 'blue', 'attacking', 0.4, -1, 1.05);
+      ctx.restore();
     } else {
       ctx.save();
       ctx.translate(120, 146);

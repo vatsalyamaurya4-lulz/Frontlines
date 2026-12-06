@@ -4454,6 +4454,1106 @@ function drawBiplaneSprite(
   ctx.restore();
 }
 
+function drawNapoleonicShako(
+  ctx: CanvasRenderingContext2D,
+  team: Team,
+  x: number,
+  y: number,
+  scale = 1
+) {
+  const isRed = team === 'red';
+  const plume = isRed ? '#EAB308' : '#DC2626';
+  const trim = isRed ? '#E4C878' : '#E8C45E';
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.15;
+
+  // Tall 1812 shako cylinder
+  ctx.fillStyle = '#181A20';
+  ctx.beginPath();
+  ctx.moveTo(-4.1, -1.6);
+  ctx.lineTo(-4.7, -8.5);
+  ctx.lineTo(4.7, -8.5);
+  ctx.lineTo(4.1, -1.6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Top gold lace band
+  ctx.fillStyle = trim;
+  ctx.fillRect(-4.4, -7.8, 8.8, 1.4);
+
+  // Brass front shako plate
+  ctx.fillStyle = '#E8C152';
+  ctx.beginPath();
+  ctx.moveTo(1.2, -6.2);
+  ctx.lineTo(3.5, -4.4);
+  ctx.lineTo(1.2, -2.5);
+  ctx.lineTo(-0.4, -4.4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Forward leather peak
+  ctx.fillStyle = '#0F1014';
+  ctx.beginPath();
+  ctx.moveTo(1.4, -1.7);
+  ctx.lineTo(6.4, -0.5);
+  ctx.lineTo(5.6, 0.5);
+  ctx.lineTo(0.8, -0.6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Tall artillery plume
+  ctx.fillStyle = plume;
+  ctx.beginPath();
+  ctx.ellipse(2.6, -11.4, 1.5, 3.3, 0.14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawNapoleonicArtillerySprite(
+  ctx: CanvasRenderingContext2D,
+  team: Team,
+  state: UnitState,
+  animTime: number,
+  reloadProgress = 0
+) {
+  const isRed = team === 'red';
+  const coat = isRed ? '#A42626' : '#1E3F7A';
+  const coatLight = isRed ? '#C43737' : '#2E59A6';
+  const coatDark = isRed ? '#701818' : '#142B54';
+  const trim = isRed ? '#E4C878' : '#C93232';
+  const carriageWood = isRed ? '#8C5E35' : '#586A44';
+  const carriageLight = isRed ? '#AB7849' : '#71855A';
+  const carriageDark = isRed ? '#5B3B1E' : '#3A462C';
+  const skinTone = '#EBC2A0';
+
+  const isRetreat = state === 'retreating';
+  const isMoving = state === 'moving';
+  const isAttack = state === 'attacking';
+  const isReload = state === 'reloading';
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.36)';
+  ctx.beginPath();
+  ctx.ellipse(1, 15.5, 22, 5.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (isRetreat) {
+    drawRetreatIndicator(ctx, animTime, -27);
+  }
+
+  ctx.save();
+  if (isRetreat) {
+    ctx.scale(-1, 1);
+  }
+
+  // Whole-carriage recoil jump on 1812 smoothbore discharge
+  const fireCycle = isAttack ? Math.max(0, Math.sin(animTime * 11)) : 0;
+  const carriageRecoil = isAttack ? -Math.pow(fireCycle, 2) * 6.5 : 0;
+  const barrelKickRot = isAttack ? -Math.pow(fireCycle, 2) * 0.11 : 0;
+  const roll =
+    isMoving || isRetreat
+      ? animTime * (isRetreat ? 5.6 : 4.2)
+      : carriageRecoil * 0.18;
+  const bump =
+    isMoving || isRetreat ? Math.abs(Math.sin(animTime * 8.5)) * -1.4 : 0;
+  const trailLift = isMoving || isRetreat ? -2.8 : 0;
+
+  // Reload drill phase (3 distinct muzzle-loading stages)
+  const rProg = isReload
+    ? reloadProgress > 0
+      ? reloadProgress
+      : (animTime * 0.55) % 1
+    : 0;
+  const isSwabbing = isReload && rProg < 0.36;
+  const isLoadingBall = isReload && rProg >= 0.36 && rProg < 0.72;
+  const isReturningToBreech = isReload && rProg >= 0.72;
+
+  // Stacked cast-iron cannonballs beside trail when emplaced
+  if (!isMoving && !isRetreat) {
+    ctx.save();
+    ctx.fillStyle = '#22252B';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.0;
+    const balls: Array<[number, number]> = [
+      [-18, 12.2],
+      [-13.5, 12.2],
+      [-15.7, 8.6],
+    ];
+    for (const [bx, by] of balls) {
+      ctx.beginPath();
+      ctx.arc(bx, by, 2.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#6D7480';
+      ctx.beginPath();
+      ctx.arc(bx - 0.7, by - 0.8, 0.65, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#22252B';
+    }
+    ctx.restore();
+  }
+
+  // Far wooden spoked wheel (behind carriage for 3D depth)
+  ctx.save();
+  ctx.translate(1.5 + carriageRecoil, 4.5 + bump);
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  ctx.fillStyle = '#4B331E';
+  ctx.beginPath();
+  ctx.arc(0, 0, 8.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Gunner crewman positioning
+  // In 1916 artillery, crewman stays behind breech. In 1812, crewman steps to the MUZZLE to swab & ram!
+  let crewX = -15.5;
+  let crewFacing = 1;
+  let crewStride = 0;
+  let crewLean = 0;
+  if (isMoving || isRetreat) {
+    crewX = -17.5;
+    crewStride = Math.sin(animTime * (isRetreat ? 12 : 8.5)) * 4.5;
+    crewLean = 0.22;
+  } else if (isAttack) {
+    crewX = -17.5;
+    crewLean = -0.06;
+  } else if (isSwabbing || isLoadingBall) {
+    crewX = 20.5;
+    crewFacing = -1; // faces back into the bronze muzzle!
+    crewLean = 0.14;
+  } else if (isReturningToBreech) {
+    const t = (rProg - 0.72) / 0.28;
+    crewX = 20.5 * (1 - t) + -15.5 * t;
+    crewFacing = t < 0.55 ? -1 : 1;
+    crewStride = Math.sin(t * Math.PI * 4) * 3.8;
+    crewLean = 0.08;
+  }
+
+  // Draw gunner behind carriage when at breech (drawn after barrel if at muzzle so rammer overlaps cleanly)
+  const drawGunner = () => {
+    ctx.save();
+    ctx.translate(crewX, 0 + bump * 0.6);
+    ctx.scale(crewFacing, 1);
+
+    // White breeches & black gaitered legs
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 4.0;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-1, 3);
+    ctx.lineTo(-2.5 - crewStride, 12.8);
+    ctx.moveTo(1.5, 3);
+    ctx.lineTo(2.5 + crewStride, 12.8);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#EDEBE2';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-1, 3);
+    ctx.lineTo(-1.8 - crewStride * 0.55, 8.2);
+    ctx.moveTo(1.5, 3);
+    ctx.lineTo(2.0 + crewStride * 0.55, 8.2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#1B1C20';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-1.8 - crewStride * 0.55, 8.2);
+    ctx.lineTo(-2.5 - crewStride, 12.8);
+    ctx.moveTo(2.0 + crewStride * 0.55, 8.2);
+    ctx.lineTo(2.5 + crewStride, 12.8);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.rotate(crewLean);
+
+    // Coat tails
+    ctx.fillStyle = coatDark;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-4.8, 1);
+    ctx.lineTo(-6.2, 6.8);
+    ctx.lineTo(-1.5, 5.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 1812 artillery coatee torso
+    ctx.fillStyle = coat;
+    roundedRectPath(ctx, -4.4, -7.8, 8.6, 11.2, 2.2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Coat highlight & collar
+    ctx.fillStyle = coatLight;
+    ctx.fillRect(-1.5, -7.0, 3.6, 7.2);
+    ctx.fillStyle = trim;
+    ctx.fillRect(-3.6, -8.2, 7.2, 2.0);
+
+    // Crossed white leather belts
+    ctx.strokeStyle = '#F2EFE6';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-3.4, -6.4);
+    ctx.lineTo(3.2, 1.8);
+    ctx.moveTo(3.4, -6.4);
+    ctx.lineTo(-3.2, 1.8);
+    ctx.stroke();
+
+    // Head + 1812 artillery shako
+    ctx.fillStyle = skinTone;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(0.5, -11.0, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    drawNapoleonicShako(ctx, team, 0.3, -12.6, 0.88);
+
+    // Arms + era-specific tools (Linstock slow-match or Sponge/Rammer)
+    if (isSwabbing) {
+      // Plunging sponge-staff in and out of the muzzle
+      const thrust = Math.sin(((rProg / 0.36) * Math.PI * 4)) * 3.8;
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-0.5, -4.5);
+      ctx.lineTo(4.5 + thrust * 0.4, -3.5);
+      ctx.stroke();
+      ctx.strokeStyle = coat;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Long wooden sponge-staff entering muzzle
+      ctx.strokeStyle = '#6B4928';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(-3.5 + thrust, -5.2);
+      ctx.lineTo(13.5 + thrust, -6.2);
+      ctx.stroke();
+
+      // White sheepskin wool swab head
+      ctx.fillStyle = '#EAE6DB';
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.ellipse(14.5 + thrust, -6.3, 2.6, 2.0, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Soft steam puff at muzzle while swabbing
+      ctx.fillStyle = 'rgba(235, 240, 245, 0.55)';
+      ctx.beginPath();
+      ctx.arc(14.5, -10.2 - Math.abs(thrust) * 0.6, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (isLoadingBall) {
+      const subP = (rProg - 0.36) / 0.36;
+      if (subP < 0.44) {
+        // Lifting & inserting heavy iron cannonball into the muzzle
+        const lift = Math.sin((subP / 0.44) * Math.PI);
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(0, -4.5);
+        ctx.lineTo(5.8, -5.8 - lift * 1.4);
+        ctx.stroke();
+        ctx.strokeStyle = coat;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // Cast-iron roundshot cannonball in gunner's hands
+        ctx.fillStyle = '#202328';
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.arc(7.8, -6.4 - lift * 1.6, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#808896';
+        ctx.beginPath();
+        ctx.arc(7.1, -7.2 - lift * 1.6, 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Ramming the charge & ball firmly down the bronze bore
+        const ram = Math.sin(((subP - 0.44) / 0.56) * Math.PI * 3) * 4.0;
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(0, -4.5);
+        ctx.lineTo(4.8 + ram * 0.5, -5.2);
+        ctx.stroke();
+        ctx.strokeStyle = coat;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        ctx.strokeStyle = '#7A5430';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(-4 + ram, -5.5);
+        ctx.lineTo(13 + ram, -6.2);
+        ctx.stroke();
+        // Flat wooden rammer head
+        ctx.fillStyle = '#A67C4E';
+        ctx.fillRect(12.2 + ram, -7.7, 2.2, 3.0);
+      }
+    } else if (isMoving || isRetreat) {
+      // Pushing carriage trail
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(0.5, -4.5);
+      ctx.lineTo(6.5, 1.5);
+      ctx.stroke();
+      ctx.strokeStyle = coat;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+    } else {
+      // Holding Napoleonic wooden linstock (slow-match ignition pole)
+      const dip = isAttack ? 5.2 * fireCycle : Math.sin(animTime * 2.5) * 0.7;
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(0.5, -4.5);
+      ctx.lineTo(5.6, -4.2 + dip * 0.35);
+      ctx.stroke();
+      ctx.strokeStyle = coat;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Wooden linstock pole angled toward breech touch-hole
+      const tipX = 11.5;
+      const tipY = -11.5 + dip;
+      ctx.strokeStyle = '#5C3B1E';
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(1.2, -1.5);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+
+      // Glowing red slow-match ember at tip
+      ctx.fillStyle = isAttack ? '#FFF3B0' : '#FF5A1F';
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, isAttack ? 2.4 : 1.6, 0, Math.PI * 2);
+      ctx.fill();
+      if (isAttack && fireCycle > 0.3) {
+        // Touch-hole ignition spark flash
+        ctx.fillStyle = 'rgba(255, 200, 60, 0.85)';
+        ctx.beginPath();
+        ctx.arc(tipX + 1.5, tipY + 0.5, 3.6 * fireCycle, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+    ctx.restore();
+  };
+
+  if (crewX < 4) {
+    drawGunner();
+  }
+
+  // Gribeauval Wooden Gun Carriage + Cast Bronze 12-Pounder Barrel
+  ctx.save();
+  ctx.translate(carriageRecoil, bump);
+
+  // Split wooden carriage trail extending back to ground
+  ctx.fillStyle = carriageWood;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-21, 11.5 + trailLift);
+  ctx.lineTo(-18.5, 8.2 + trailLift);
+  ctx.lineTo(-4, -3.4);
+  ctx.lineTo(8.5, -3.4);
+  ctx.lineTo(8.5, 1.6);
+  ctx.lineTo(-4.5, 2.6);
+  ctx.lineTo(-15.5, 12.2 + trailLift);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Top wood bevel highlight
+  ctx.fillStyle = carriageLight;
+  ctx.beginPath();
+  ctx.moveTo(-17.8, 8.3 + trailLift);
+  ctx.lineTo(-3.8, -2.5);
+  ctx.lineTo(7.4, -2.5);
+  ctx.lineTo(7.4, -0.7);
+  ctx.lineTo(-3.6, -0.6);
+  ctx.lineTo(-16.5, 9.6 + trailLift);
+  ctx.closePath();
+  ctx.fill();
+
+  // Black iron carriage reinforcement brackets & elevating wedge
+  ctx.fillStyle = '#25282E';
+  ctx.fillRect(-3.8, -3.5, 2.2, 5.4);
+  ctx.fillRect(3.2, -3.5, 2.2, 5.2);
+  ctx.fillRect(-19.8, 9.2 + trailLift, 3.2, 2.8);
+  // Wooden elevating quoin wedge under breech
+  ctx.fillStyle = carriageDark;
+  ctx.beginPath();
+  ctx.moveTo(-8.2, -1.6);
+  ctx.lineTo(-2.5, -1.6);
+  ctx.lineTo(-2.5, -4.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Classical Cast-Bronze 12-Pounder Smoothbore Barrel
+  ctx.save();
+  ctx.translate(2, -4.6);
+  ctx.rotate(-0.14 + barrelKickRot);
+
+  // Tapered bronze tube (thick breech -> slender chase -> flared muzzle astragal)
+  ctx.fillStyle = '#C4933F';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.45;
+  ctx.beginPath();
+  ctx.moveTo(-11.5, -4.2);
+  ctx.lineTo(14.5, -2.7);
+  ctx.lineTo(17.8, -3.6); // flared muzzle tulip swell
+  ctx.lineTo(18.6, -2.8);
+  ctx.lineTo(18.6, 2.8);
+  ctx.lineTo(17.8, 3.6);
+  ctx.lineTo(14.5, 2.7);
+  ctx.lineTo(-11.5, 4.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Gleaming upper golden-bronze specular reflection strip
+  ctx.fillStyle = '#EBC878';
+  ctx.beginPath();
+  ctx.moveTo(-10.5, -3.1);
+  ctx.lineTo(14.8, -1.8);
+  ctx.lineTo(14.8, -0.4);
+  ctx.lineTo(-10.5, -1.1);
+  ctx.closePath();
+  ctx.fill();
+
+  // Lower bronze underside shadow
+  ctx.fillStyle = '#875F20';
+  ctx.beginPath();
+  ctx.moveTo(-10.5, 1.6);
+  ctx.lineTo(14.8, 1.0);
+  ctx.lineTo(14.8, 2.2);
+  ctx.lineTo(-10.5, 3.3);
+  ctx.closePath();
+  ctx.fill();
+
+  // Classical bronze reinforcing rings (astragals)
+  ctx.strokeStyle = '#6E4C17';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(-9.5, -4.0);
+  ctx.lineTo(-9.5, 4.0);
+  ctx.moveTo(-2.5, -3.6);
+  ctx.lineTo(-2.5, 3.6);
+  ctx.moveTo(5.8, -3.1);
+  ctx.lineTo(5.8, 3.1);
+  ctx.moveTo(14.4, -2.8);
+  ctx.lineTo(14.4, 2.8);
+  ctx.stroke();
+
+  // Spherical cascabel pommel knob at breech
+  ctx.fillStyle = '#B88735';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(-13.4, 0, 2.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Dark muzzle bore opening
+  ctx.fillStyle = '#181614';
+  ctx.beginPath();
+  ctx.ellipse(18.5, 0, 1.0, 2.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Dramatic 1812 black-powder cannon muzzle blast & white smoke bloom
+  if (isAttack && fireCycle > 0.12) {
+    ctx.save();
+    ctx.translate(19.5, 0);
+
+    // Outer white black-powder smoke halo
+    ctx.fillStyle = `rgba(242, 240, 234, ${0.72 * fireCycle})`;
+    ctx.beginPath();
+    ctx.arc(8, -2.5, 6.2 * fireCycle + 2, 0, Math.PI * 2);
+    ctx.arc(10.5, 2.2, 5.2 * fireCycle + 1.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Jagged fiery cannon muzzle blast
+    ctx.fillStyle = 'rgba(255, 138, 28, 0.92)';
+    ctx.beginPath();
+    ctx.moveTo(0, -2.2);
+    ctx.lineTo(13.5 * fireCycle + 4, -5.8 * fireCycle);
+    ctx.lineTo(8.5 * fireCycle + 3, -1.5);
+    ctx.lineTo(16.5 * fireCycle + 5, 0);
+    ctx.lineTo(8.5 * fireCycle + 3, 1.5);
+    ctx.lineTo(13.5 * fireCycle + 4, 5.8 * fireCycle);
+    ctx.lineTo(0, 2.2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Hot white-yellow core
+    ctx.fillStyle = '#FFF9C4';
+    ctx.beginPath();
+    ctx.ellipse(4.5 * fireCycle + 1.5, 0, 5.2 * fireCycle + 1.5, 2.2 * fireCycle + 0.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  ctx.restore(); // end bronze barrel
+
+  // Large Iconic 10-Spoke Wooden Napoleonic Carriage Wheel (foreground)
+  ctx.save();
+  ctx.translate(2.5, 4.8);
+
+  // Outer iron wheel tire rim
+  ctx.strokeStyle = '#24262B';
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 9.6, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Inner wooden felloe ring
+  ctx.strokeStyle = carriageLight;
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  ctx.arc(0, 0, 8.1, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Crisp outer rim outline
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.arc(0, 0, 10.6, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 10 rotating wooden spokes
+  ctx.save();
+  ctx.rotate(roll);
+  ctx.strokeStyle = carriageWood;
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a) * 8.2, Math.sin(a) * 8.2);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Wooden & brass axle hub nave
+  ctx.fillStyle = carriageDark;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.arc(0, 0, 2.9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#E3B947';
+  ctx.beginPath();
+  ctx.arc(0, 0, 1.25, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore(); // end foreground wheel
+  ctx.restore(); // end carriage
+
+  // Draw gunner in foreground when at the muzzle (swabbing/ramming)
+  if (crewX >= 4) {
+    drawGunner();
+  }
+
+  ctx.restore();
+}
+
+function drawNapoleonicCavalrySprite(
+  ctx: CanvasRenderingContext2D,
+  team: Team,
+  state: UnitState,
+  animTime: number,
+  reloadProgress = 0
+) {
+  const isRed = team === 'red';
+  // Coalition: Crimson-scarlet heavy dragoon/cuirassier on dappled grey warhorse
+  // French Empire: Imperial blue Grande Armée cuirassier on rich chestnut charger
+  const coat = isRed ? '#A42626' : '#1E3F7A';
+  const coatLight = isRed ? '#C63838' : '#2E59A6';
+  const coatDark = isRed ? '#6F1717' : '#13284F';
+  const plume = isRed ? '#EAB308' : '#DC2626';
+  const gold = '#E8C45E';
+  const skinTone = '#EBC2A0';
+
+  const horseBody = isRed ? '#B9BDC2' : '#7B3E23';
+  const horseLight = isRed ? '#DCDEE2' : '#9F5634';
+  const horseDark = isRed ? '#7A7F88' : '#4C2312';
+  const horseMane = isRed ? '#E5E7EB' : '#181412';
+
+  const isRetreat = state === 'retreating';
+  const isMoving = state === 'moving';
+  const isAttack = state === 'attacking';
+  const isReload = state === 'reloading';
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.34)';
+  ctx.beginPath();
+  ctx.ellipse(0, 14.2, 18.5, 4.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (isRetreat) {
+    drawRetreatIndicator(ctx, animTime, -29);
+  }
+
+  // Intense speed lines when charging or retreating
+  if (isMoving || isRetreat) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 248, 224, 0.5)';
+    ctx.lineWidth = 1.25;
+    ctx.lineCap = 'round';
+    const sh = (animTime * 28) % 9;
+    ctx.beginPath();
+    ctx.moveTo(-18 - sh, -10);
+    ctx.lineTo(-27 - sh, -10);
+    ctx.moveTo(-21 - ((sh + 4) % 9), -1);
+    ctx.lineTo(-30 - ((sh + 4) % 9), -1);
+    ctx.moveTo(-17 - ((sh + 6) % 9), 7);
+    ctx.lineTo(-25 - ((sh + 6) % 9), 7);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  if (isRetreat) {
+    ctx.scale(-1, 1);
+  }
+
+  const gallopFreq = isMoving || isRetreat ? 16 : isAttack ? 12 : isReload ? 6.5 : 3.2;
+  const gPhase = animTime * gallopFreq;
+  const strideAmp = isMoving || isRetreat ? 1.0 : isAttack ? 0.55 : isReload ? 0.3 : 0.08;
+  const bodyBob =
+    isMoving || isRetreat
+      ? Math.sin(gPhase) * -2.2
+      : isAttack
+      ? -1.6 * Math.abs(Math.sin(animTime * 10))
+      : Math.sin(animTime * 2.8) * 0.55;
+  const bodyPitch =
+    isMoving || isRetreat
+      ? Math.cos(gPhase) * 0.09
+      : isAttack
+      ? -0.09 * Math.abs(Math.sin(animTime * 10))
+      : 0;
+
+  // Flowing horse tail
+  const tailWave = Math.sin(animTime * (isMoving || isRetreat ? 15 : 4.5)) * 2.4;
+  ctx.fillStyle = horseMane;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(-12.5, -1.5 + bodyBob);
+  ctx.quadraticCurveTo(-20.5, -1 + bodyBob + tailWave * 0.4, -22.5, 5.2 + tailWave);
+  ctx.quadraticCurveTo(-17.5, 4.8 + tailWave * 0.5, -13.5, 2.2 + bodyBob);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Helper to draw articulated galloping horse legs
+  const drawHorseLeg = (
+    hipX: number,
+    hipY: number,
+    phaseOffset: number,
+    color: string
+  ) => {
+    const s = Math.sin(gPhase + phaseOffset) * strideAmp;
+    const kneeX = hipX + s * 6.2;
+    const kneeY = hipY + 5.6 - Math.max(0, s) * 1.8;
+    const hoofX = hipX + s * 10.5 - (s < 0 ? 1.4 : 0);
+    const hoofY = 12.6 - Math.max(0, s) * 2.4;
+
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 4.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hipX, hipY);
+    ctx.lineTo(kneeX, kneeY);
+    ctx.lineTo(hoofX, hoofY);
+    ctx.stroke();
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.3;
+    ctx.stroke();
+
+    // Dark hoof
+    ctx.fillStyle = '#181512';
+    ctx.beginPath();
+    ctx.ellipse(hoofX + 0.5, hoofY + 0.5, 1.8, 1.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  // Far legs (darker)
+  drawHorseLeg(-9.0, 2.5 + bodyBob, 0.7, horseDark);
+  drawHorseLeg(7.5, 2.2 + bodyBob, Math.PI + 0.65, horseDark);
+
+  // Horse torso, neck, and head
+  ctx.save();
+  ctx.translate(0, bodyBob);
+  ctx.rotate(bodyPitch);
+
+  // Muscular barrel chest & hindquarters
+  ctx.fillStyle = horseBody;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(-0.5, 0.6, 12.5, 5.7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Upper coat sheen / dappling
+  ctx.fillStyle = horseLight;
+  ctx.beginPath();
+  ctx.ellipse(0.5, -1.6, 9.2, 2.5, -0.04, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ornate 1812 Napoleonic pointed shabraque (dress saddlecloth) with gold braid
+  ctx.fillStyle = coat;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.15;
+  ctx.beginPath();
+  ctx.moveTo(-12.2, -3.5);
+  ctx.lineTo(4.2, -4.4);
+  ctx.lineTo(3.5, 3.2);
+  ctx.lineTo(-10.8, 4.2);
+  ctx.lineTo(-13.8, 2.0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Gold embroidered double border on shabraque
+  ctx.strokeStyle = gold;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-11.4, 2.8);
+  ctx.lineTo(2.4, 2.1);
+  ctx.moveTo(-12.2, 1.4);
+  ctx.lineTo(-10.5, 2.8);
+  ctx.stroke();
+
+  // Cylindrical rear saddle valise roll
+  ctx.fillStyle = coatDark;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.0;
+  ctx.beginPath();
+  ctx.ellipse(-7.8, -4.6, 3.2, 2.2, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = gold;
+  ctx.beginPath();
+  ctx.arc(-7.8, -4.6, 0.9, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Arched warhorse neck & head
+  const headNod = isMoving || isRetreat ? Math.sin(gPhase) * 0.08 : Math.sin(animTime * 2.4) * 0.05;
+  ctx.save();
+  ctx.translate(9.5, -2.5);
+  ctx.rotate(headNod);
+
+  // Flowing mane along neck crest
+  ctx.fillStyle = horseMane;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.0;
+  ctx.beginPath();
+  ctx.moveTo(-3.2, -3.4);
+  ctx.quadraticCurveTo(0.2, -9.8, 4.8, -10.4);
+  ctx.lineTo(2.8, -5.0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Neck
+  ctx.fillStyle = horseBody;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(-3.0, 2.2);
+  ctx.lineTo(1.8, -9.2);
+  ctx.lineTo(6.0, -7.8);
+  ctx.lineTo(3.6, 3.0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Head & muzzle
+  ctx.beginPath();
+  ctx.moveTo(2.4, -9.8);
+  ctx.lineTo(10.6, -5.6);
+  ctx.lineTo(9.4, -3.2);
+  ctx.lineTo(4.0, -4.8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Alert horse ears
+  ctx.beginPath();
+  ctx.moveTo(2.5, -9.4);
+  ctx.lineTo(3.2, -12.6);
+  ctx.lineTo(4.8, -9.6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Bridle straps & brass boss
+  ctx.strokeStyle = '#2B1F16';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(8.6, -4.6);
+  ctx.lineTo(-4.0, -1.6);
+  ctx.moveTo(8.6, -4.6);
+  ctx.lineTo(4.2, -8.8);
+  ctx.stroke();
+  ctx.fillStyle = gold;
+  ctx.beginPath();
+  ctx.arc(8.6, -4.6, 1.0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore(); // end horse neck/head
+  ctx.restore(); // end horse torso
+
+  // Near legs (foreground)
+  drawHorseLeg(-8.0, 3.0 + bodyBob, 0, horseBody);
+  drawHorseLeg(8.5, 2.6 + bodyBob, Math.PI, horseBody);
+
+  // 1812 Napoleonic Cuirassier / Heavy Dragoon Rider
+  ctx.save();
+  ctx.translate(-1.2, -5.2 + bodyBob);
+  const riderLean = isMoving || isRetreat ? 0.24 : isAttack ? 0.16 : isReload ? -0.05 : 0.04;
+  ctx.rotate(riderLean);
+
+  // White riding breeches & tall glossy black jackboot in stirrup
+  ctx.fillStyle = '#EDEBE2';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-2.2, -0.5);
+  ctx.lineTo(2.8, 0.2);
+  ctx.lineTo(3.5, 5.2);
+  ctx.lineTo(-0.5, 5.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Tall flared black cuirassier jackboot
+  ctx.fillStyle = '#17181C';
+  ctx.beginPath();
+  ctx.moveTo(-0.4, 4.4);
+  ctx.lineTo(3.6, 4.4);
+  ctx.lineTo(2.6, 11.4);
+  ctx.lineTo(4.8, 12.0);
+  ctx.lineTo(-0.8, 12.0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Coat tails & tunic base
+  ctx.fillStyle = coatDark;
+  ctx.beginPath();
+  ctx.moveTo(-4.6, -1.5);
+  ctx.lineTo(-6.8, 3.2);
+  ctx.lineTo(-1.5, 2.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Uniform coat torso
+  ctx.fillStyle = coat;
+  roundedRectPath(ctx, -4.4, -10.8, 8.8, 10.6, 2.2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Gleaming polished steel 1812 breastplate cuirass!
+  ctx.fillStyle = '#9BA6B4';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.15;
+  ctx.beginPath();
+  ctx.moveTo(-3.6, -10.2);
+  ctx.lineTo(3.8, -10.2);
+  ctx.lineTo(4.1, -2.0);
+  ctx.lineTo(0.2, -0.6);
+  ctx.lineTo(-3.4, -2.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Bright steel cuirass specular reflection & brass shoulder scales
+  ctx.fillStyle = '#DDE5EE';
+  ctx.beginPath();
+  ctx.moveTo(-1.4, -9.4);
+  ctx.lineTo(2.4, -9.4);
+  ctx.lineTo(2.1, -3.0);
+  ctx.lineTo(-0.8, -3.6);
+  ctx.closePath();
+  ctx.fill();
+
+  // Brass cuirass belt rivets & fringed shoulder epaulette
+  ctx.fillStyle = gold;
+  ctx.fillRect(-3.8, -2.5, 7.8, 1.3);
+  ctx.beginPath();
+  ctx.ellipse(-0.4, -10.2, 3.0, 1.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+
+  // Rider Head
+  ctx.fillStyle = skinTone;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.15;
+  ctx.beginPath();
+  ctx.arc(0.4, -13.8, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Iconic 1812 Napoleonic Cuirassier / Dragoon Crested Helmet with Flowing Horsehair Mane
+  ctx.save();
+  ctx.translate(0.4, -15.4);
+
+  // Flowing black horsehair tail streaming behind helmet crest
+  const hairWave = Math.sin(animTime * (isMoving || isRetreat ? 16 : 5)) * 2.0;
+  ctx.fillStyle = '#141418';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.0;
+  ctx.beginPath();
+  ctx.moveTo(-1.8, -4.6);
+  ctx.quadraticCurveTo(-7.8, -5.8 + hairWave * 0.4, -11.4, 1.2 + hairWave);
+  ctx.quadraticCurveTo(-7.5, 2.2 + hairWave * 0.5, -4.2, -1.8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Raised golden-brass helmet comb crest
+  ctx.fillStyle = gold;
+  ctx.beginPath();
+  ctx.moveTo(-3.4, -2.6);
+  ctx.quadraticCurveTo(0.2, -7.8, 4.0, -3.6);
+  ctx.lineTo(2.4, -1.6);
+  ctx.lineTo(-3.0, -1.6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Polished steel/brass helmet skull bowl
+  ctx.fillStyle = isRed ? '#D8AE48' : '#B5C0CC';
+  ctx.beginPath();
+  ctx.arc(0, -0.4, 4.2, Math.PI, 0);
+  ctx.lineTo(5.6, 1.0); // visor peak
+  ctx.lineTo(-4.8, 0.9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Dark fur turban band around helmet base
+  ctx.fillStyle = '#241B14';
+  ctx.fillRect(-4.3, -1.1, 8.6, 1.6);
+
+  // Tall colorful side plume
+  ctx.fillStyle = plume;
+  ctx.beginPath();
+  ctx.ellipse(-2.0, -5.4, 1.35, 2.9, -0.22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore(); // end cuirassier helmet
+
+  // Sword arm + Curved Napoleonic Heavy Cavalry Saber
+  const slashPhase = isAttack ? Math.sin(animTime * 19) : 0;
+  const rProg = isReload
+    ? reloadProgress > 0
+      ? reloadProgress
+      : (animTime * 0.8) % 1
+    : 0;
+  const armAngle = isAttack
+    ? -1.15 + (slashPhase * 0.5 + 0.5) * 1.95
+    : isReload
+    ? 0.45 - Math.sin(rProg * Math.PI) * 1.35
+    : isMoving
+    ? -0.55 + Math.sin(gPhase) * 0.12
+    : isRetreat
+    ? -0.95
+    : -0.78 + Math.sin(animTime * 2.6) * 0.06;
+
+  ctx.save();
+  ctx.translate(0.6, -8.2);
+  ctx.rotate(armAngle);
+
+  // Sleeved sword arm with bright cuff
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 4.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(7.4, -1.0);
+  ctx.stroke();
+  ctx.strokeStyle = coatLight;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // Ornate brass basket-hilt guard
+  ctx.fillStyle = gold;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.ellipse(8.2, -1.1, 2.2, 3.0, 0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Curved gleaming 1812 steel saber blade
+  ctx.fillStyle = '#E8EEF5';
+  ctx.strokeStyle = '#2B313B';
+  ctx.lineWidth = 1.0;
+  ctx.beginPath();
+  ctx.moveTo(9.4, -2.0);
+  ctx.quadraticCurveTo(18.5, -3.4, 24.8, -6.2);
+  ctx.quadraticCurveTo(19.0, -0.6, 9.4, -0.3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore(); // end sword arm
+
+  // Gleaming sweeping saber slash arc on melee strike
+  if (isAttack && slashPhase > -0.15) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 250, 226, ${0.45 + 0.45 * Math.max(0, slashPhase)})`;
+    ctx.lineWidth = 3.0;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(4, -7, 21.5, -1.15, 0.55);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(232, 196, 94, ${0.32 + 0.35 * Math.max(0, slashPhase)})`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(4, -7, 17.5, -1.0, 0.45);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.restore(); // end rider
+  ctx.restore(); // end retreat flip
+}
+
 export function drawUnitSprite(
   ctx: CanvasRenderingContext2D,
   type: UnitType,
@@ -4477,6 +5577,12 @@ export function drawUnitSprite(
       break;
     case 'musket_soldier':
       drawMusketSoldierSprite(ctx, team, state, animTime, reloadProgress);
+      break;
+    case 'napoleonic_artillery':
+      drawNapoleonicArtillerySprite(ctx, team, state, animTime, reloadProgress);
+      break;
+    case 'napoleonic_cavalry':
+      drawNapoleonicCavalrySprite(ctx, team, state, animTime, reloadProgress);
       break;
     case 'machinegunner':
       drawMachineGunnerSprite(ctx, team, pal, state, animTime, resolvedSkin, reloadProgress);

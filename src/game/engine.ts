@@ -42,6 +42,7 @@ export function canUnitAttack(attacker: UnitType, target: UnitType): boolean {
       attacker === 'machinegunner' ||
       attacker === 'armoured_car' ||
       attacker === 'artillery' ||
+      attacker === 'napoleonic_artillery' ||
       attacker === 'biplane' ||
       attacker === 'zeppelin'
     );
@@ -359,7 +360,7 @@ function fireProjectile(
       ? 0
       : isGrenade
       ? 14
-      : shooter.type === 'artillery'
+      : shooter.type === 'artillery' || shooter.type === 'napoleonic_artillery'
       ? 22
       : shooter.type === 'tank'
       ? 24
@@ -379,7 +380,7 @@ function fireProjectile(
       ? 0
       : isGrenade
       ? -9
-      : shooter.type === 'artillery'
+      : shooter.type === 'artillery' || shooter.type === 'napoleonic_artillery'
       ? -6
       : shooter.type === 'tank'
       ? 0
@@ -400,7 +401,7 @@ function fireProjectile(
 
   // Slight realistic dispersion
   const spread =
-    shooter.type === 'artillery'
+    shooter.type === 'artillery' || shooter.type === 'napoleonic_artillery'
       ? 26
       : isBomb
       ? 10
@@ -457,24 +458,26 @@ function fireProjectile(
   });
 
   if (!isGrenade && !isBomb) {
-    // Muzzle smoke wisp (extra thick white black-powder cloud for 1812 musket)
+    // Muzzle smoke wisp (extra thick white black-powder cloud for 1812 muskets & cannons)
     const isMusket = shooter.type === 'musket_soldier';
+    const isNapoleonicCannon = shooter.type === 'napoleonic_artillery';
+    const isBlackPowder = isMusket || isNapoleonicCannon;
     spawnParticles(
       world,
       startX,
       startY,
-      shooter.type === 'artillery' ? 5 : isMusket ? 6 : 2,
+      isNapoleonicCannon ? 9 : shooter.type === 'artillery' ? 5 : isMusket ? 6 : 2,
       {
         kind: 'smoke',
-        color: isMusket ? '#ECECE6' : '#D5D0C5',
+        color: isBlackPowder ? '#ECECE6' : '#D5D0C5',
         speedMin: 12,
-        speedMax: isMusket ? 52 : 42,
-        sizeMin: shooter.type === 'artillery' ? 5 : isMusket ? 4 : 2.5,
-        sizeMax: shooter.type === 'artillery' ? 9 : isMusket ? 7.5 : 4.5,
-        endSizeScale: isMusket ? 2.2 : 1.9,
-        lifeMin: isMusket ? 0.35 : 0.22,
-        lifeMax: isMusket ? 0.78 : 0.45,
-        alpha: isMusket ? 0.65 : 0.5,
+        speedMax: isNapoleonicCannon ? 60 : isMusket ? 52 : 42,
+        sizeMin: isNapoleonicCannon ? 6 : shooter.type === 'artillery' ? 5 : isMusket ? 4 : 2.5,
+        sizeMax: isNapoleonicCannon ? 11.5 : shooter.type === 'artillery' ? 9 : isMusket ? 7.5 : 4.5,
+        endSizeScale: isBlackPowder ? 2.3 : 1.9,
+        lifeMin: isNapoleonicCannon ? 0.45 : isMusket ? 0.35 : 0.22,
+        lifeMax: isNapoleonicCannon ? 1.05 : isMusket ? 0.78 : 0.45,
+        alpha: isBlackPowder ? 0.68 : 0.5,
       }
     );
   }
@@ -490,7 +493,8 @@ function fireProjectile(
     shooter.type === 'biplane'
   )
     onSound('mg');
-  else if (shooter.type === 'artillery') onSound('artillery_fire');
+  else if (shooter.type === 'artillery' || shooter.type === 'napoleonic_artillery')
+    onSound('artillery_fire');
   else if (shooter.type === 'tank') onSound('tank_fire');
 }
 
@@ -647,7 +651,10 @@ export function stepSimulation(
           sideBias
         );
         const retreatSpeedMult =
-          u.type === 'tank' || u.type === 'artillery' || u.type === 'zeppelin'
+          u.type === 'tank' ||
+          u.type === 'artillery' ||
+          u.type === 'napoleonic_artillery' ||
+          u.type === 'zeppelin'
             ? 0.92
             : 1.18;
         const terrainMult = getTerrainSpeedMultiplier(
@@ -787,7 +794,11 @@ export function stepSimulation(
           // Melee strike: Bayonet Charge (2× Soldier dmg) or Cavalry Saber Slash
           const dmg = u.bayonetCharging ? spec.attack * 2 : spec.attack;
           applyDamage(world, nearest, dmg);
-          onSound(u.type === 'cavalry' ? 'sword' : 'bayonet');
+          onSound(
+            u.type === 'cavalry' || u.type === 'napoleonic_cavalry'
+              ? 'sword'
+              : 'bayonet'
+          );
           const midX = (u.x + nearest.x) * 0.5;
           const midY = (u.y + nearest.y) * 0.5;
           spawnParticles(world, midX, midY, 6, {
@@ -910,13 +921,29 @@ export function stepSimulation(
           u.type === 'bicycle' ||
           u.type === 'stormtrooper' ||
           u.type === 'cavalry' ||
+          u.type === 'napoleonic_cavalry' ||
           inRiver ||
           world.mapId === 'alps') &&
-        Math.random() < dt * (inRiver ? 8 : u.type === 'cavalry' ? 14 : world.mapId === 'alps' ? 3.5 : 10)
+        Math.random() <
+          dt *
+            (inRiver
+              ? 8
+              : u.type === 'cavalry' || u.type === 'napoleonic_cavalry'
+              ? 14
+              : world.mapId === 'alps'
+              ? 3.5
+              : 10)
       ) {
         spawnParticles(
           world,
-          u.x - u.facing * (u.type === 'armoured_car' || u.type === 'bicycle' || u.type === 'cavalry' ? 14 : 6),
+          u.x -
+            u.facing *
+              (u.type === 'armoured_car' ||
+              u.type === 'bicycle' ||
+              u.type === 'cavalry' ||
+              u.type === 'napoleonic_cavalry'
+                ? 14
+                : 6),
           u.y + 12,
           1,
           {
@@ -1118,6 +1145,7 @@ export function stepSimulation(
         u.type === 'tank' ||
         u.type === 'armoured_car' ||
         u.type === 'artillery' ||
+        u.type === 'napoleonic_artillery' ||
         u.type === 'zeppelin' ||
         u.type === 'biplane';
       if (isVehicle) {
