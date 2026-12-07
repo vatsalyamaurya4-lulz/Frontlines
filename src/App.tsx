@@ -55,6 +55,7 @@ import {
   CENTER_X,
   CameraState,
   CentralSkin,
+  Coalition1812Skin,
   DEFAULT_ERA_ID,
   DEFAULT_MAP_ID,
   DEFAULT_SKINS,
@@ -62,6 +63,7 @@ import {
   ERA_UNIT_ORDER,
   EntenteSkin,
   EraId,
+  French1812Skin,
   GamePhase,
   MAP_HEIGHT,
   MAP_WIDTH,
@@ -76,6 +78,7 @@ import {
   formatUnitCooldown,
   formatUnitCooldownDetail,
   getMapEra,
+  getSkinForUnit,
 } from './game/types';
 
 const FIT_ZOOM = Math.min(VIEW_WIDTH / MAP_WIDTH, VIEW_HEIGHT / MAP_HEIGHT);
@@ -218,6 +221,15 @@ export default function App() {
             parsed.blue === 'britain' || parsed.blue === 'italy'
               ? parsed.blue
               : 'france',
+          coalition1812:
+            parsed.coalition1812 === 'prussia_1812' ||
+            parsed.coalition1812 === 'austria_1812'
+              ? parsed.coalition1812
+              : 'coalition',
+          french1812:
+            parsed.french1812 === 'warsaw_1812'
+              ? parsed.french1812
+              : 'france_1812',
         };
       }
     } catch {
@@ -347,6 +359,20 @@ export default function App() {
   const handleSelectEntenteSkin = useCallback(
     (skin: EntenteSkin) => {
       updateSkins((prev) => ({ ...prev, blue: skin }));
+    },
+    [updateSkins]
+  );
+
+  const handleSelectCoalition1812Skin = useCallback(
+    (skin: Coalition1812Skin) => {
+      updateSkins((prev) => ({ ...prev, coalition1812: skin }));
+    },
+    [updateSkins]
+  );
+
+  const handleSelectFrench1812Skin = useCallback(
+    (skin: French1812Skin) => {
+      updateSkins((prev) => ({ ...prev, french1812: skin }));
     },
     [updateSkins]
   );
@@ -1353,8 +1379,11 @@ export default function App() {
     return (
       <ShopScene
         skins={skins}
+        initialEra={activeEra}
         onSelectCentralSkin={handleSelectCentralSkin}
         onSelectEntenteSkin={handleSelectEntenteSkin}
+        onSelectCoalition1812Skin={handleSelectCoalition1812Skin}
+        onSelectFrench1812Skin={handleSelectFrench1812Skin}
         onBackToMenu={() => setScene('menu')}
       />
     );
@@ -2057,7 +2086,7 @@ export default function App() {
                   <UnitSpriteCanvas
                     type={unitType}
                     team={cardTeam}
-                    skin={skins[cardTeam]}
+                    skin={getSkinForUnit(unitType, cardTeam, skins)}
                     state={isSelected && !disabled ? 'attacking' : 'idle'}
                     width={isSpaciousEraDock ? 54 : 46}
                     height={isSpaciousEraDock ? 44 : 40}

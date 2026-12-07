@@ -1,4 +1,16 @@
-import { Team, UnitSkin, UnitState, UnitType } from './types';
+import {
+  CentralSkin,
+  Coalition1812Skin,
+  EntenteSkin,
+  French1812Skin,
+  Team,
+  UnitSkin,
+  UnitState,
+  UnitType,
+} from './types';
+
+type WwiSkin = CentralSkin | EntenteSkin;
+type NapoleonicSkin = Coalition1812Skin | French1812Skin;
 
 interface TeamPalette {
   coat: string;
@@ -14,7 +26,7 @@ interface TeamPalette {
   skin: string;
 }
 
-const SKIN_PALETTES: Record<UnitSkin, TeamPalette> = {
+const SKIN_PALETTES: Record<WwiSkin, TeamPalette> = {
   // Central Powers Default: Imperial German black uniform + Pickelhaube
   germany: {
     coat: '#1E2025',
@@ -101,13 +113,179 @@ const SKIN_PALETTES: Record<UnitSkin, TeamPalette> = {
   },
 };
 
-function resolveSkin(team: Team, skin?: UnitSkin): UnitSkin {
+function resolveSkin(team: Team, skin?: UnitSkin): WwiSkin {
   if (team === 'red') {
     if (skin === 'bulgaria' || skin === 'austria') return skin;
     return 'germany';
   }
   if (skin === 'britain' || skin === 'italy') return skin;
   return 'france';
+}
+
+interface NapoleonicPalette {
+  coat: string;
+  coatLight: string;
+  coatDark: string;
+  trim: string;
+  plastron?: string;
+  plume: string;
+  plumeBase?: string;
+  shakoBand: string;
+  shakoPlate: string;
+  isCzapka?: boolean;
+  czapkaTop?: string;
+  breeches: string;
+  breechesDark: string;
+  belts: string;
+  carriageWood: string;
+  carriageLight: string;
+  carriageDark: string;
+  carriageStripe?: string;
+  horseBody: string;
+  horseLight: string;
+  horseDark: string;
+  horseMane: string;
+  helmetBowl: string;
+  shabraque: string;
+  shabraqueTrim: string;
+  cuirassColor?: string;
+  cuirassHighlight?: string;
+}
+
+const NAPOLEONIC_PALETTES: Record<NapoleonicSkin, NapoleonicPalette> = {
+  // 1812 Coalition Default: Crimson-scarlet uniform with gold trim
+  coalition: {
+    coat: '#A42626',
+    coatLight: '#C43737',
+    coatDark: '#701818',
+    trim: '#E4C878',
+    plume: '#EAB308',
+    shakoBand: '#E4C878',
+    shakoPlate: '#E8C152',
+    breeches: '#EDEBE2',
+    breechesDark: '#DAD8CE',
+    belts: '#F2EFE6',
+    carriageWood: '#8C5E35',
+    carriageLight: '#AB7849',
+    carriageDark: '#5B3B1E',
+    horseBody: '#B9BDC2',
+    horseLight: '#DCDEE2',
+    horseDark: '#7A7F88',
+    horseMane: '#E5E7EB',
+    helmetBowl: '#D8AE48',
+    shabraque: '#A42626',
+    shabraqueTrim: '#E8C45E',
+  },
+  // 1812 Coalition: Kingdom of Prussia — Black uniform with crimson collar, white cross-belts & black charger
+  prussia_1812: {
+    coat: '#1A1D23',
+    coatLight: '#343A45',
+    coatDark: '#0D0F13',
+    trim: '#C82D32',
+    plume: '#F3F4F6',
+    plumeBase: '#181A20',
+    shakoBand: '#D8DCE3',
+    shakoPlate: '#E5E7EB',
+    breeches: '#343942',
+    breechesDark: '#202329',
+    belts: '#F4F3EE',
+    carriageWood: '#4E5866',
+    carriageLight: '#6B7788',
+    carriageDark: '#303740',
+    horseBody: '#2B2B30',
+    horseLight: '#47474F',
+    horseDark: '#16161A',
+    horseMane: '#0C0C0E',
+    helmetBowl: '#23272F',
+    shabraque: '#1C1F26',
+    shabraqueTrim: '#D6353A',
+    cuirassColor: '#4B525E',
+    cuirassHighlight: '#8892A2',
+  },
+  // 1812 Coalition: Austrian Empire — Imperial white uniform with scarlet trim, Habsburg yellow-black plume & ochre carriage
+  austria_1812: {
+    coat: '#ECE9DF',
+    coatLight: '#FAF8F3',
+    coatDark: '#C2BDB0',
+    trim: '#BD2626',
+    plume: '#FACC15',
+    plumeBase: '#1A1B1F',
+    shakoBand: '#E5BD42',
+    shakoPlate: '#E8C152',
+    breeches: '#F2EFE6',
+    breechesDark: '#D2CEC2',
+    belts: '#C8C1B0',
+    carriageWood: '#BA8B36',
+    carriageLight: '#D6A84E',
+    carriageDark: '#825E1F',
+    horseBody: '#805A3B',
+    horseLight: '#A47752',
+    horseDark: '#523721',
+    horseMane: '#1B1612',
+    helmetBowl: '#1F2126',
+    shabraque: '#ECE9DF',
+    shabraqueTrim: '#D9A426',
+  },
+  // 1812 French Empire Default: Imperial blue uniform with crimson trim
+  france_1812: {
+    coat: '#1E3F7A',
+    coatLight: '#2E59A6',
+    coatDark: '#142B54',
+    trim: '#C93232',
+    plume: '#DC2626',
+    shakoBand: '#E8C45E',
+    shakoPlate: '#E8C152',
+    breeches: '#EDEBE2',
+    breechesDark: '#DAD8CE',
+    belts: '#F2EFE6',
+    carriageWood: '#586A44',
+    carriageLight: '#71855A',
+    carriageDark: '#3A462C',
+    horseBody: '#7B3E23',
+    horseLight: '#9F5634',
+    horseDark: '#4C2312',
+    horseMane: '#181412',
+    helmetBowl: '#B5C0CC',
+    shabraque: '#1E3F7A',
+    shabraqueTrim: '#E8C45E',
+  },
+  // 1812 French Ally: Duchy of Warsaw — Crisp white and crimson-red Polish uniform with square-topped Czapka
+  warsaw_1812: {
+    coat: '#F1EDE4',
+    coatLight: '#FFFFFF',
+    coatDark: '#C8C1B4',
+    trim: '#C8232E',
+    plastron: '#C8232E',
+    plume: '#F7F5EE',
+    plumeBase: '#C8232E',
+    shakoBand: '#F2EFE6',
+    shakoPlate: '#F4F1E8',
+    isCzapka: true,
+    czapkaTop: '#C8232E',
+    breeches: '#F2EFE6',
+    breechesDark: '#D2CCC0',
+    belts: '#DFD9CC',
+    carriageWood: '#A82E34',
+    carriageLight: '#C94248',
+    carriageDark: '#701C20',
+    carriageStripe: '#F4F1E8',
+    horseBody: '#D9D8D2',
+    horseLight: '#F3F2EC',
+    horseDark: '#9A9890',
+    horseMane: '#F4F3EE',
+    helmetBowl: '#C8232E',
+    shabraque: '#C8232E',
+    shabraqueTrim: '#F5F2EA',
+  },
+};
+
+function resolveNapoleonicSkin(team: Team, skin?: UnitSkin): NapoleonicSkin {
+  if (team === 'red') {
+    if (skin === 'prussia_1812' || skin === 'austria_1812') return skin;
+    return 'coalition';
+  }
+  if (skin === 'warsaw_1812') return skin;
+  return 'france_1812';
 }
 
 const OUTLINE = '#151210';
@@ -1052,7 +1230,8 @@ function drawMusketSoldierSprite(
   team: Team,
   state: UnitState,
   animTime: number,
-  reloadProgress = 0
+  reloadProgress = 0,
+  skin?: UnitSkin
 ) {
   // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.36)';
@@ -1069,12 +1248,8 @@ function drawMusketSoldierSprite(
     drawRetreatIndicator(ctx, animTime, -26);
   }
 
-  // 1812 Napoleonic uniform colors: Coalition crimson-scarlet vs French Empire imperial blue
-  const coat = team === 'red' ? '#A42626' : '#1E3F7A';
-  const coatLight = team === 'red' ? '#C43737' : '#2E59A6';
-  const coatDark = team === 'red' ? '#701818' : '#142B54';
-  const trim = team === 'red' ? '#E4C878' : '#C93232';
-  const plume = team === 'red' ? '#EAB308' : '#DC2626';
+  const np = NAPOLEONIC_PALETTES[resolveNapoleonicSkin(team, skin)];
+  const { coat, coatLight, coatDark, trim } = np;
 
   ctx.save();
   if (isRetreat) {
@@ -1095,7 +1270,7 @@ function drawMusketSoldierSprite(
   const lean = isRetreat ? 0.22 : isMoving ? 0.08 : isAttack ? 0.05 : isReload ? 0.06 : 0;
   const recoil = isAttack ? -Math.abs(Math.sin(animTime * 20)) * 2.2 : 0;
 
-  // White breeches & black knee-high gaiters
+  // Breeches & black knee-high gaiters
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 4.6;
   ctx.lineCap = 'round';
@@ -1103,7 +1278,7 @@ function drawMusketSoldierSprite(
   ctx.moveTo(-1, 3 + bob + crouch);
   ctx.lineTo(-2 - legSwing, 12);
   ctx.stroke();
-  ctx.strokeStyle = '#DAD8CE';
+  ctx.strokeStyle = np.breechesDark;
   ctx.lineWidth = 2.6;
   ctx.stroke();
   ctx.strokeStyle = '#1D1E22';
@@ -1119,7 +1294,7 @@ function drawMusketSoldierSprite(
   ctx.moveTo(1.5, 3 + bob + crouch);
   ctx.lineTo(2 + legSwing, 12);
   ctx.stroke();
-  ctx.strokeStyle = '#EDEBE2';
+  ctx.strokeStyle = np.breeches;
   ctx.lineWidth = 2.6;
   ctx.stroke();
   ctx.strokeStyle = '#1D1E22';
@@ -1155,7 +1330,7 @@ function drawMusketSoldierSprite(
   ctx.stroke();
 
   // Napoleonic coat tails behind waist
-  ctx.fillStyle = coatDark;
+  ctx.fillStyle = np.plastron ?? coatDark;
   ctx.beginPath();
   ctx.moveTo(-5.4, 2);
   ctx.lineTo(-7.2, 8.2);
@@ -1175,14 +1350,14 @@ function drawMusketSoldierSprite(
   ctx.fill();
   ctx.stroke();
 
-  // White chest plastron & coat highlight
-  ctx.fillStyle = coatLight;
-  ctx.fillRect(-1.2, -7.6, 3.4, 11);
+  // Chest plastron (crimson on Duchy of Warsaw white kurtka) & coat highlight
+  ctx.fillStyle = np.plastron ?? coatLight;
+  ctx.fillRect(-1.2, -7.6, np.plastron ? 4.8 : 3.4, 10.6);
   ctx.fillStyle = trim;
   ctx.fillRect(-3.6, -8.5, 7.2, 1.9);
 
-  // Crossed white leather bandolier belts & brass center plate
-  ctx.strokeStyle = '#F2EFE6';
+  // Crossed leather bandolier belts & brass center plate
+  ctx.strokeStyle = np.belts;
   ctx.lineWidth = 1.7;
   ctx.beginPath();
   ctx.moveTo(-4.0, -7.4);
@@ -1194,10 +1369,10 @@ function drawMusketSoldierSprite(
   ctx.fillRect(-0.8, -3.2, 2.2, 2.2);
 
   // Waist belt
-  ctx.fillStyle = '#EDEAE0';
+  ctx.fillStyle = np.plastron ? '#C8232E' : '#EDEAE0';
   ctx.fillRect(-5.4, 2.2, 10.8, 1.9);
 
-  // Head & Tall 1812 Napoleonic Shako
+  // Head & Tall 1812 Napoleonic Shako or Polish Czapka
   ctx.save();
   ctx.translate(0.4, -12.6);
   ctx.rotate(isRetreat ? -0.15 : 0);
@@ -1213,50 +1388,7 @@ function drawMusketSoldierSprite(
   ctx.fillStyle = '#2B2118';
   ctx.fillRect(-3.6, -1.2, 2.0, 2.6);
 
-  // Tall flared black felt Shako hat
-  ctx.fillStyle = '#1B1D22';
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(-4.9, -1.4);
-  ctx.lineTo(-5.7, -9.8);
-  ctx.lineTo(5.8, -9.2);
-  ctx.lineTo(4.8, -1.3);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Shako top band & brass diamond eagle plate
-  ctx.fillStyle = trim;
-  ctx.fillRect(-5.4, -9.2, 10.9, 1.3);
-  ctx.fillStyle = '#EAB308';
-  ctx.beginPath();
-  ctx.moveTo(2.4, -7.2);
-  ctx.lineTo(3.9, -4.8);
-  ctx.lineTo(2.4, -2.5);
-  ctx.lineTo(0.9, -4.8);
-  ctx.closePath();
-  ctx.fill();
-
-  // Upright shako pompon plume
-  ctx.fillStyle = plume;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.ellipse(1.4, -11.8, 1.9, 3.0, 0.08, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Black leather peak visor
-  ctx.fillStyle = '#121317';
-  ctx.beginPath();
-  ctx.moveTo(1.5, -1.1);
-  ctx.lineTo(7.4, -0.1);
-  ctx.lineTo(6.4, 1.0);
-  ctx.lineTo(0.9, 0.1);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  drawNapoleonicShako(ctx, team, 0, -0.4, 1.05, skin);
   ctx.restore();
 
   // Long 1812 Flintlock Musket + Arms
@@ -4459,11 +4591,10 @@ function drawNapoleonicShako(
   team: Team,
   x: number,
   y: number,
-  scale = 1
+  scale = 1,
+  skin?: UnitSkin
 ) {
-  const isRed = team === 'red';
-  const plume = isRed ? '#EAB308' : '#DC2626';
-  const trim = isRed ? '#E4C878' : '#E8C45E';
+  const np = NAPOLEONIC_PALETTES[resolveNapoleonicSkin(team, skin)];
 
   ctx.save();
   ctx.translate(x, y);
@@ -4471,48 +4602,90 @@ function drawNapoleonicShako(
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.15;
 
-  // Tall 1812 shako cylinder
-  ctx.fillStyle = '#181A20';
-  ctx.beginPath();
-  ctx.moveTo(-4.1, -1.6);
-  ctx.lineTo(-4.7, -8.5);
-  ctx.lineTo(4.7, -8.5);
-  ctx.lineTo(4.1, -1.6);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  if (np.isCzapka) {
+    // Iconic Polish Duchy of Warsaw square-topped crimson-and-white Czapka!
+    // Lower black leather turban base
+    ctx.fillStyle = '#181A20';
+    ctx.beginPath();
+    ctx.moveTo(-4.3, -1.3);
+    ctx.lineTo(-4.5, -4.6);
+    ctx.lineTo(4.5, -4.6);
+    ctx.lineTo(4.3, -1.3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
-  // Top gold lace band
-  ctx.fillStyle = trim;
-  ctx.fillRect(-4.4, -7.8, 8.8, 1.4);
+    // Tall flared square-topped crimson cloth crown
+    ctx.fillStyle = np.czapkaTop ?? '#C8232E';
+    ctx.beginPath();
+    ctx.moveTo(-4.5, -4.5);
+    ctx.lineTo(-6.2, -9.6);
+    ctx.lineTo(6.0, -9.8);
+    ctx.lineTo(4.5, -4.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
-  // Brass front shako plate
-  ctx.fillStyle = '#E8C152';
-  ctx.beginPath();
-  ctx.moveTo(1.2, -6.2);
-  ctx.lineTo(3.5, -4.4);
-  ctx.lineTo(1.2, -2.5);
-  ctx.lineTo(-0.4, -4.4);
-  ctx.closePath();
-  ctx.fill();
+    // Crisp white piping band across czapka waist & crown rim
+    ctx.fillStyle = '#F7F5EE';
+    ctx.fillRect(-4.5, -5.2, 9.0, 1.2);
+    ctx.fillRect(-5.8, -9.4, 11.4, 1.0);
 
-  // Forward leather peak
+    // Silver-white Polish sunburst front plate
+    ctx.fillStyle = np.shakoPlate;
+    ctx.beginPath();
+    ctx.arc(2.0, -3.5, 1.7, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Classic 1812 tall flared felt shako
+    ctx.fillStyle = '#181A20';
+    ctx.beginPath();
+    ctx.moveTo(-4.3, -1.5);
+    ctx.lineTo(-5.0, -8.8);
+    ctx.lineTo(5.0, -8.5);
+    ctx.lineTo(4.3, -1.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Top lace band (gold for Coalition/France/Austria, silver for Prussia)
+    ctx.fillStyle = np.shakoBand;
+    ctx.fillRect(-4.7, -8.1, 9.4, 1.4);
+
+    // Front shako plate / cockade
+    ctx.fillStyle = np.shakoPlate;
+    ctx.beginPath();
+    ctx.moveTo(1.5, -6.4);
+    ctx.lineTo(3.6, -4.5);
+    ctx.lineTo(1.5, -2.5);
+    ctx.lineTo(-0.2, -4.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Forward leather peak visor
   ctx.fillStyle = '#0F1014';
   ctx.beginPath();
-  ctx.moveTo(1.4, -1.7);
-  ctx.lineTo(6.4, -0.5);
-  ctx.lineTo(5.6, 0.5);
-  ctx.lineTo(0.8, -0.6);
+  ctx.moveTo(1.4, -1.5);
+  ctx.lineTo(6.6, -0.3);
+  ctx.lineTo(5.8, 0.7);
+  ctx.lineTo(0.8, -0.4);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Tall artillery plume
-  ctx.fillStyle = plume;
+  // Tall upright plume (with two-tone base for Prussia/Austria/Warsaw)
+  ctx.fillStyle = np.plume;
   ctx.beginPath();
-  ctx.ellipse(2.6, -11.4, 1.5, 3.3, 0.14, 0, Math.PI * 2);
+  ctx.ellipse(2.2, -11.6, 1.6, 3.3, 0.12, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+  if (np.plumeBase) {
+    ctx.fillStyle = np.plumeBase;
+    ctx.beginPath();
+    ctx.ellipse(2.0, -9.8, 1.4, 1.35, 0.12, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   ctx.restore();
 }
@@ -4522,16 +4695,19 @@ function drawNapoleonicArtillerySprite(
   team: Team,
   state: UnitState,
   animTime: number,
-  reloadProgress = 0
+  reloadProgress = 0,
+  skin?: UnitSkin
 ) {
-  const isRed = team === 'red';
-  const coat = isRed ? '#A42626' : '#1E3F7A';
-  const coatLight = isRed ? '#C43737' : '#2E59A6';
-  const coatDark = isRed ? '#701818' : '#142B54';
-  const trim = isRed ? '#E4C878' : '#C93232';
-  const carriageWood = isRed ? '#8C5E35' : '#586A44';
-  const carriageLight = isRed ? '#AB7849' : '#71855A';
-  const carriageDark = isRed ? '#5B3B1E' : '#3A462C';
+  const np = NAPOLEONIC_PALETTES[resolveNapoleonicSkin(team, skin)];
+  const {
+    coat,
+    coatLight,
+    coatDark,
+    trim,
+    carriageWood,
+    carriageLight,
+    carriageDark,
+  } = np;
   const skinTone = '#EBC2A0';
 
   const isRetreat = state === 'retreating';
@@ -4655,7 +4831,7 @@ function drawNapoleonicArtillerySprite(
     ctx.lineTo(2.5 + crewStride, 12.8);
     ctx.stroke();
 
-    ctx.strokeStyle = '#EDEBE2';
+    ctx.strokeStyle = np.breeches;
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(-1, 3);
@@ -4677,7 +4853,7 @@ function drawNapoleonicArtillerySprite(
     ctx.rotate(crewLean);
 
     // Coat tails
-    ctx.fillStyle = coatDark;
+    ctx.fillStyle = np.plastron ?? coatDark;
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 1.1;
     ctx.beginPath();
@@ -4694,14 +4870,14 @@ function drawNapoleonicArtillerySprite(
     ctx.fill();
     ctx.stroke();
 
-    // Coat highlight & collar
-    ctx.fillStyle = coatLight;
-    ctx.fillRect(-1.5, -7.0, 3.6, 7.2);
+    // Coat highlight / Polish red plastron & collar
+    ctx.fillStyle = np.plastron ?? coatLight;
+    ctx.fillRect(-1.5, -7.0, np.plastron ? 4.4 : 3.6, 7.6);
     ctx.fillStyle = trim;
     ctx.fillRect(-3.6, -8.2, 7.2, 2.0);
 
-    // Crossed white leather belts
-    ctx.strokeStyle = '#F2EFE6';
+    // Crossed leather belts
+    ctx.strokeStyle = np.belts;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(-3.4, -6.4);
@@ -4710,7 +4886,7 @@ function drawNapoleonicArtillerySprite(
     ctx.lineTo(-3.2, 1.8);
     ctx.stroke();
 
-    // Head + 1812 artillery shako
+    // Head + 1812 artillery shako / Polish czapka
     ctx.fillStyle = skinTone;
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 1.1;
@@ -4718,7 +4894,7 @@ function drawNapoleonicArtillerySprite(
     ctx.arc(0.5, -11.0, 3.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    drawNapoleonicShako(ctx, team, 0.3, -12.6, 0.88);
+    drawNapoleonicShako(ctx, team, 0.3, -12.6, 0.88, skin);
 
     // Arms + era-specific tools (Linstock slow-match or Sponge/Rammer)
     if (isSwabbing) {
@@ -4882,8 +5058,8 @@ function drawNapoleonicArtillerySprite(
   ctx.fill();
   ctx.stroke();
 
-  // Top wood bevel highlight
-  ctx.fillStyle = carriageLight;
+  // Top wood bevel highlight (or crisp faction trim stripe such as Duchy of Warsaw white on crimson)
+  ctx.fillStyle = np.carriageStripe ?? carriageLight;
   ctx.beginPath();
   ctx.moveTo(-17.8, 8.3 + trailLift);
   ctx.lineTo(-3.8, -2.5);
@@ -5085,22 +5261,22 @@ function drawNapoleonicCavalrySprite(
   team: Team,
   state: UnitState,
   animTime: number,
-  reloadProgress = 0
+  reloadProgress = 0,
+  skin?: UnitSkin
 ) {
-  const isRed = team === 'red';
-  // Coalition: Crimson-scarlet heavy dragoon/cuirassier on dappled grey warhorse
-  // French Empire: Imperial blue Grande Armée cuirassier on rich chestnut charger
-  const coat = isRed ? '#A42626' : '#1E3F7A';
-  const coatLight = isRed ? '#C63838' : '#2E59A6';
-  const coatDark = isRed ? '#6F1717' : '#13284F';
-  const plume = isRed ? '#EAB308' : '#DC2626';
+  const np = NAPOLEONIC_PALETTES[resolveNapoleonicSkin(team, skin)];
+  const {
+    coat,
+    coatLight,
+    coatDark,
+    plume,
+    horseBody,
+    horseLight,
+    horseDark,
+    horseMane,
+  } = np;
   const gold = '#E8C45E';
   const skinTone = '#EBC2A0';
-
-  const horseBody = isRed ? '#B9BDC2' : '#7B3E23';
-  const horseLight = isRed ? '#DCDEE2' : '#9F5634';
-  const horseDark = isRed ? '#7A7F88' : '#4C2312';
-  const horseMane = isRed ? '#E5E7EB' : '#181412';
 
   const isRetreat = state === 'retreating';
   const isMoving = state === 'moving';
@@ -5227,8 +5403,8 @@ function drawNapoleonicCavalrySprite(
   ctx.ellipse(0.5, -1.6, 9.2, 2.5, -0.04, 0, Math.PI * 2);
   ctx.fill();
 
-  // Ornate 1812 Napoleonic pointed shabraque (dress saddlecloth) with gold braid
-  ctx.fillStyle = coat;
+  // Ornate 1812 Napoleonic pointed shabraque (dress saddlecloth) with faction trim
+  ctx.fillStyle = np.shabraque;
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.15;
   ctx.beginPath();
@@ -5241,9 +5417,9 @@ function drawNapoleonicCavalrySprite(
   ctx.fill();
   ctx.stroke();
 
-  // Gold embroidered double border on shabraque
-  ctx.strokeStyle = gold;
-  ctx.lineWidth = 1.2;
+  // Embroidered double border on shabraque
+  ctx.strokeStyle = np.shabraqueTrim;
+  ctx.lineWidth = 1.3;
   ctx.beginPath();
   ctx.moveTo(-11.4, 2.8);
   ctx.lineTo(2.4, 2.1);
@@ -5252,14 +5428,14 @@ function drawNapoleonicCavalrySprite(
   ctx.stroke();
 
   // Cylindrical rear saddle valise roll
-  ctx.fillStyle = coatDark;
+  ctx.fillStyle = np.plastron ?? coatDark;
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.0;
   ctx.beginPath();
   ctx.ellipse(-7.8, -4.6, 3.2, 2.2, -0.15, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = gold;
+  ctx.fillStyle = np.shabraqueTrim;
   ctx.beginPath();
   ctx.arc(-7.8, -4.6, 0.9, 0, Math.PI * 2);
   ctx.fill();
@@ -5341,8 +5517,8 @@ function drawNapoleonicCavalrySprite(
   const riderLean = isMoving || isRetreat ? 0.24 : isAttack ? 0.16 : isReload ? -0.05 : 0.04;
   ctx.rotate(riderLean);
 
-  // White riding breeches & tall glossy black jackboot in stirrup
-  ctx.fillStyle = '#EDEBE2';
+  // Riding breeches & tall glossy black jackboot in stirrup
+  ctx.fillStyle = np.breeches;
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.2;
   ctx.beginPath();
@@ -5367,7 +5543,7 @@ function drawNapoleonicCavalrySprite(
   ctx.stroke();
 
   // Coat tails & tunic base
-  ctx.fillStyle = coatDark;
+  ctx.fillStyle = np.plastron ?? coatDark;
   ctx.beginPath();
   ctx.moveTo(-4.6, -1.5);
   ctx.lineTo(-6.8, 3.2);
@@ -5382,39 +5558,64 @@ function drawNapoleonicCavalrySprite(
   ctx.fill();
   ctx.stroke();
 
-  // Gleaming polished steel 1812 breastplate cuirass!
-  ctx.fillStyle = '#9BA6B4';
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 1.15;
-  ctx.beginPath();
-  ctx.moveTo(-3.6, -10.2);
-  ctx.lineTo(3.8, -10.2);
-  ctx.lineTo(4.1, -2.0);
-  ctx.lineTo(0.2, -0.6);
-  ctx.lineTo(-3.4, -2.2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  if (np.isCzapka) {
+    // Duchy of Warsaw Polish Lancer/Uhlans crimson plastron kurtka over crisp white coat!
+    ctx.fillStyle = '#C8232E';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.moveTo(-2.6, -10.2);
+    ctx.lineTo(4.0, -10.2);
+    ctx.lineTo(3.8, -1.8);
+    ctx.lineTo(-1.8, -2.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
-  // Bright steel cuirass specular reflection & brass shoulder scales
-  ctx.fillStyle = '#DDE5EE';
-  ctx.beginPath();
-  ctx.moveTo(-1.4, -9.4);
-  ctx.lineTo(2.4, -9.4);
-  ctx.lineTo(2.1, -3.0);
-  ctx.lineTo(-0.8, -3.6);
-  ctx.closePath();
-  ctx.fill();
+    // Crisp white Polish sash & shoulder epaulette
+    ctx.fillStyle = '#F7F5EE';
+    ctx.fillRect(-3.8, -2.6, 8.0, 1.6);
+    ctx.fillStyle = '#C8232E';
+    ctx.beginPath();
+    ctx.ellipse(-0.4, -10.2, 3.0, 1.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    // Gleaming 1812 breastplate cuirass (darkened steel for Prussia, polished steel for others)
+    ctx.fillStyle = np.cuirassColor ?? '#9BA6B4';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    ctx.moveTo(-3.6, -10.2);
+    ctx.lineTo(3.8, -10.2);
+    ctx.lineTo(4.1, -2.0);
+    ctx.lineTo(0.2, -0.6);
+    ctx.lineTo(-3.4, -2.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
-  // Brass cuirass belt rivets & fringed shoulder epaulette
-  ctx.fillStyle = gold;
-  ctx.fillRect(-3.8, -2.5, 7.8, 1.3);
-  ctx.beginPath();
-  ctx.ellipse(-0.4, -10.2, 3.0, 1.3, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 0.9;
-  ctx.stroke();
+    // Specular reflection on cuirass
+    ctx.fillStyle = np.cuirassHighlight ?? '#DDE5EE';
+    ctx.beginPath();
+    ctx.moveTo(-1.4, -9.4);
+    ctx.lineTo(2.4, -9.4);
+    ctx.lineTo(2.1, -3.0);
+    ctx.lineTo(-0.8, -3.6);
+    ctx.closePath();
+    ctx.fill();
+
+    // Brass cuirass belt rivets & fringed shoulder epaulette
+    ctx.fillStyle = gold;
+    ctx.fillRect(-3.8, -2.5, 7.8, 1.3);
+    ctx.fillStyle = np.trim;
+    ctx.beginPath();
+    ctx.ellipse(-0.4, -10.2, 3.0, 1.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+  }
 
   // Rider Head
   ctx.fillStyle = skinTone;
@@ -5425,56 +5626,66 @@ function drawNapoleonicCavalrySprite(
   ctx.fill();
   ctx.stroke();
 
-  // Iconic 1812 Napoleonic Cuirassier / Dragoon Crested Helmet with Flowing Horsehair Mane
+  // Iconic 1812 Cavalry Headdress (Polish Czapka for Warsaw, Crested Cuirassier Helmet for others)
   ctx.save();
   ctx.translate(0.4, -15.4);
 
-  // Flowing black horsehair tail streaming behind helmet crest
-  const hairWave = Math.sin(animTime * (isMoving || isRetreat ? 16 : 5)) * 2.0;
-  ctx.fillStyle = '#141418';
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 1.0;
-  ctx.beginPath();
-  ctx.moveTo(-1.8, -4.6);
-  ctx.quadraticCurveTo(-7.8, -5.8 + hairWave * 0.4, -11.4, 1.2 + hairWave);
-  ctx.quadraticCurveTo(-7.5, 2.2 + hairWave * 0.5, -4.2, -1.8);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  if (np.isCzapka) {
+    drawNapoleonicShako(ctx, team, 0, 0.8, 0.96, skin);
+  } else {
+    // Flowing black horsehair tail streaming behind helmet crest
+    const hairWave = Math.sin(animTime * (isMoving || isRetreat ? 16 : 5)) * 2.0;
+    ctx.fillStyle = '#141418';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(-1.8, -4.6);
+    ctx.quadraticCurveTo(-7.8, -5.8 + hairWave * 0.4, -11.4, 1.2 + hairWave);
+    ctx.quadraticCurveTo(-7.5, 2.2 + hairWave * 0.5, -4.2, -1.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
-  // Raised golden-brass helmet comb crest
-  ctx.fillStyle = gold;
-  ctx.beginPath();
-  ctx.moveTo(-3.4, -2.6);
-  ctx.quadraticCurveTo(0.2, -7.8, 4.0, -3.6);
-  ctx.lineTo(2.4, -1.6);
-  ctx.lineTo(-3.0, -1.6);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+    // Raised golden-brass helmet comb crest
+    ctx.fillStyle = gold;
+    ctx.beginPath();
+    ctx.moveTo(-3.4, -2.6);
+    ctx.quadraticCurveTo(0.2, -7.8, 4.0, -3.6);
+    ctx.lineTo(2.4, -1.6);
+    ctx.lineTo(-3.0, -1.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
-  // Polished steel/brass helmet skull bowl
-  ctx.fillStyle = isRed ? '#D8AE48' : '#B5C0CC';
-  ctx.beginPath();
-  ctx.arc(0, -0.4, 4.2, Math.PI, 0);
-  ctx.lineTo(5.6, 1.0); // visor peak
-  ctx.lineTo(-4.8, 0.9);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+    // Helmet skull bowl (black for Prussia/Austria, brass for Coalition, steel for France)
+    ctx.fillStyle = np.helmetBowl;
+    ctx.beginPath();
+    ctx.arc(0, -0.4, 4.2, Math.PI, 0);
+    ctx.lineTo(5.6, 1.0);
+    ctx.lineTo(-4.8, 0.9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
-  // Dark fur turban band around helmet base
-  ctx.fillStyle = '#241B14';
-  ctx.fillRect(-4.3, -1.1, 8.6, 1.6);
+    // Fur turban band around helmet base
+    ctx.fillStyle = '#241B14';
+    ctx.fillRect(-4.3, -1.1, 8.6, 1.6);
 
-  // Tall colorful side plume
-  ctx.fillStyle = plume;
-  ctx.beginPath();
-  ctx.ellipse(-2.0, -5.4, 1.35, 2.9, -0.22, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+    // Tall colorful side plume
+    ctx.fillStyle = plume;
+    ctx.beginPath();
+    ctx.ellipse(-2.0, -5.4, 1.35, 2.9, -0.22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    if (np.plumeBase) {
+      ctx.fillStyle = np.plumeBase;
+      ctx.beginPath();
+      ctx.ellipse(-1.8, -3.7, 1.15, 1.1, -0.22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
 
-  ctx.restore(); // end cuirassier helmet
+  ctx.restore(); // end cavalry headdress
 
   // Sword arm + Curved Napoleonic Heavy Cavalry Saber
   const slashPhase = isAttack ? Math.sin(animTime * 19) : 0;
@@ -5576,13 +5787,13 @@ export function drawUnitSprite(
       drawSoldierSprite(ctx, team, pal, state, animTime, bayonetCharging, resolvedSkin, reloadProgress);
       break;
     case 'musket_soldier':
-      drawMusketSoldierSprite(ctx, team, state, animTime, reloadProgress);
+      drawMusketSoldierSprite(ctx, team, state, animTime, reloadProgress, skin);
       break;
     case 'napoleonic_artillery':
-      drawNapoleonicArtillerySprite(ctx, team, state, animTime, reloadProgress);
+      drawNapoleonicArtillerySprite(ctx, team, state, animTime, reloadProgress, skin);
       break;
     case 'napoleonic_cavalry':
-      drawNapoleonicCavalrySprite(ctx, team, state, animTime, reloadProgress);
+      drawNapoleonicCavalrySprite(ctx, team, state, animTime, reloadProgress, skin);
       break;
     case 'machinegunner':
       drawMachineGunnerSprite(ctx, team, pal, state, animTime, resolvedSkin, reloadProgress);

@@ -53,29 +53,29 @@ function EraPreviewCanvas({
       // Coalition (left): Bronze cannon, musket line, and charging cuirassier
       ctx.save();
       ctx.translate(90, 146);
-      drawUnitSprite(ctx, 'napoleonic_artillery', 'red', 'attacking', 0.4, 1, 1.0);
+      drawUnitSprite(ctx, 'napoleonic_artillery', 'red', 'attacking', 0.4, 1, 1.0, false, skins?.coalition1812);
       ctx.restore();
       ctx.save();
       ctx.translate(158, 102);
-      drawUnitSprite(ctx, 'musket_soldier', 'red', 'attacking', 0.4, 1, 1.1);
+      drawUnitSprite(ctx, 'musket_soldier', 'red', 'attacking', 0.4, 1, 1.1, false, skins?.coalition1812);
       ctx.restore();
       ctx.save();
       ctx.translate(182, 162);
-      drawUnitSprite(ctx, 'napoleonic_cavalry', 'red', 'moving', 0.4, 1, 1.05);
+      drawUnitSprite(ctx, 'napoleonic_cavalry', 'red', 'moving', 0.4, 1, 1.05, false, skins?.coalition1812);
       ctx.restore();
 
       // French Empire (right): Bronze cannon, musket line, and charging cuirassier
       ctx.save();
       ctx.translate(370, 146);
-      drawUnitSprite(ctx, 'napoleonic_artillery', 'blue', 'idle', 0.4, -1, 1.0);
+      drawUnitSprite(ctx, 'napoleonic_artillery', 'blue', 'idle', 0.4, -1, 1.0, false, skins?.french1812);
       ctx.restore();
       ctx.save();
       ctx.translate(302, 102);
-      drawUnitSprite(ctx, 'musket_soldier', 'blue', 'idle', 0.4, -1, 1.1);
+      drawUnitSprite(ctx, 'musket_soldier', 'blue', 'idle', 0.4, -1, 1.1, false, skins?.french1812);
       ctx.restore();
       ctx.save();
       ctx.translate(278, 162);
-      drawUnitSprite(ctx, 'napoleonic_cavalry', 'blue', 'attacking', 0.4, -1, 1.05);
+      drawUnitSprite(ctx, 'napoleonic_cavalry', 'blue', 'attacking', 0.4, -1, 1.05, false, skins?.french1812);
       ctx.restore();
     } else {
       ctx.save();

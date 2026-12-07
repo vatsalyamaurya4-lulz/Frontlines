@@ -10,6 +10,7 @@ import {
   UNIT_SPECS,
   UnitState,
   formatUnitCooldown,
+  getSkinForUnit,
 } from '../game/types';
 import { UnitSpriteCanvas } from './UnitSpriteCanvas';
 
@@ -174,7 +175,7 @@ export function SpriteGuideModal({
                       <UnitSpriteCanvas
                         type={unitType}
                         team={spriteTeam}
-                        skin={skins?.[spriteTeam]}
+                        skin={getSkinForUnit(unitType, spriteTeam, skins)}
                         state={st.key}
                         width={96}
                         height={62}

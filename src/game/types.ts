@@ -29,17 +29,43 @@ export const ERA_TEAM_LABELS: Record<EraId, Record<Team, string>> = {
 
 export type CentralSkin = 'germany' | 'bulgaria' | 'austria';
 export type EntenteSkin = 'france' | 'britain' | 'italy';
-export type UnitSkin = CentralSkin | EntenteSkin;
+export type Coalition1812Skin = 'coalition' | 'prussia_1812' | 'austria_1812';
+export type French1812Skin = 'france_1812' | 'warsaw_1812';
+export type UnitSkin =
+  | CentralSkin
+  | EntenteSkin
+  | Coalition1812Skin
+  | French1812Skin;
 
 export interface TeamSkins {
   red: CentralSkin;
   blue: EntenteSkin;
+  coalition1812: Coalition1812Skin;
+  french1812: French1812Skin;
 }
 
 export const DEFAULT_SKINS: TeamSkins = {
   red: 'germany',
   blue: 'france',
+  coalition1812: 'coalition',
+  french1812: 'france_1812',
 };
+
+export function getSkinForUnit(
+  type: UnitType,
+  team: Team,
+  skins?: TeamSkins
+): UnitSkin | undefined {
+  if (!skins) return undefined;
+  const is1812 =
+    type === 'musket_soldier' ||
+    type === 'napoleonic_artillery' ||
+    type === 'napoleonic_cavalry';
+  if (is1812) {
+    return team === 'red' ? skins.coalition1812 : skins.french1812;
+  }
+  return team === 'red' ? skins.red : skins.blue;
+}
 
 export type MapId = 'somme' | 'ypres' | 'isonzo' | 'dorian' | 'alps';
 

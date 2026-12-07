@@ -31,6 +31,7 @@ import {
   VIEW_HEIGHT,
   VIEW_WIDTH,
   getMapEra,
+  getSkinForUnit,
 } from './types';
 
 export const MINIMAP_RECT = {
@@ -1616,7 +1617,7 @@ export function renderBattlefield(
         previewTeam === 'red' ? 1 : -1,
         spec.spriteScale,
         false,
-        opts.skins?.[previewTeam]
+        getSkinForUnit(opts.selectedTool, previewTeam, opts.skins)
       );
       ctx.restore();
 
@@ -1732,7 +1733,7 @@ export function renderBattlefield(
       u.facing,
       spec.spriteScale,
       u.bayonetCharging,
-      opts.skins?.[u.team],
+      getSkinForUnit(u.type, u.team, opts.skins),
       reloadProgress
     );
 
