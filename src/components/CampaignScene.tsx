@@ -37,6 +37,7 @@ const MAP_TERRAIN_TAG: Record<MapId, string> = {
   isonzo: 'Mountain',
   dorian: 'Lake',
   alps: 'Alpine Peak',
+  village: 'Village',
 };
 
 const HEX_SIZE = 52;

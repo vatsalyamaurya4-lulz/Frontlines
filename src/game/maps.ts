@@ -116,6 +116,8 @@ function getObstacleRadii(
       return { radius: 18 * scale, visualRadius: 22 * scale };
     case 'sandbag':
       return { radius: 16 * scale, visualRadius: 19 * scale };
+    case 'hut':
+      return { radius: 22 * scale, visualRadius: 27 * scale };
   }
 }
 
@@ -159,6 +161,7 @@ function generateObstaclesForMap(mapId: MapId): MapObstacle[] {
     isonzo: 19160806,
     dorian: 19160918,
     alps: 18120907,
+    village: 18120624,
   };
   const rand = makeRng(seedMap[mapId]);
   let nextIdx = 1;
@@ -261,6 +264,34 @@ function generateObstaclesForMap(mapId: MapId): MapObstacle[] {
       ['ruin', 795, 350, 0.94],
     ];
     for (const [kind, fx, fy, scale] of alpsFeatures) {
+      tryAdd(kind, fx, fy, scale);
+    }
+  } else if (mapId === 'village') {
+    // 1812 Countryside Village: thatched timber huts flanking a central crossroads + oak & pine groves
+    const villageFeatures: Array<[MapObstacleKind, number, number, number?]> = [
+      // Central hamlet huts lining the east-west & north-south village lanes
+      ['hut', 625, 225, 1.04],
+      ['hut', 775, 220, 1.02],
+      ['hut', 625, 478, 1.02],
+      ['hut', 778, 475, 1.05],
+      // Outer farmstead huts framing the western & eastern approaches
+      ['hut', 435, 345, 0.96],
+      ['hut', 965, 355, 0.96],
+      ['hut', 505, 112, 0.94],
+      ['hut', 895, 588, 0.94],
+      // Village oaks & pines around the hamlet perimeter and orchards
+      ['oak', 295, 125, 1.06],
+      ['oak', 1105, 130, 1.04],
+      ['oak', 310, 575, 1.05],
+      ['oak', 1090, 570, 1.04],
+      ['oak', 700, 90, 0.98],
+      ['oak', 700, 610, 0.98],
+      ['pine', 305, 260, 0.94],
+      ['pine', 1095, 445, 0.94],
+      ['pine', 305, 450, 0.92],
+      ['pine', 1095, 250, 0.92],
+    ];
+    for (const [kind, fx, fy, scale] of villageFeatures) {
       tryAdd(kind, fx, fy, scale);
     }
   } else {
@@ -397,6 +428,9 @@ export function getDeploymentBlockReason(
     }
     if (obs.kind === 'boulder') {
       return 'Blocked by rock';
+    }
+    if (obs.kind === 'hut') {
+      return 'Blocked by hut';
     }
     return 'Blocked by obstacle';
   }

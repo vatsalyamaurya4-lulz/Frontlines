@@ -67,7 +67,7 @@ export function getSkinForUnit(
   return team === 'red' ? skins.red : skins.blue;
 }
 
-export type MapId = 'somme' | 'ypres' | 'isonzo' | 'dorian' | 'alps';
+export type MapId = 'somme' | 'ypres' | 'isonzo' | 'dorian' | 'alps' | 'village';
 
 export interface BattleMapSpec {
   id: MapId;
@@ -95,10 +95,10 @@ export const BATTLE_ERAS: EraSpec[] = [
   {
     id: '1812',
     title: '1812',
-    subtitle: 'Napoleonic Alpine Campaign',
-    yearsLabel: 'Black Powder Era · High Mountain Warfare',
+    subtitle: 'Napoleonic Campaign',
+    yearsLabel: 'Black Powder Era · Line & Maneuver Warfare',
     description:
-      'Lead disciplined musket lines, Napoleonic bronze cannons, and cuirassier cavalry across freezing alpine peaks.',
+      'Lead disciplined musket lines, Napoleonic bronze cannons, and cuirassier cavalry across alpine peaks and rural villages.',
     defaultMapId: 'alps',
     defaultPresetId: 'alps_line',
     defaultUnit: 'musket_soldier',
@@ -147,6 +147,14 @@ export const BATTLE_MAPS: BattleMapSpec[] = [
     description:
       'The entire battlefield is a rugged, snow-swept alpine mountain that slows every ground soldier to a grueling crawl.',
   },
+  {
+    id: 'village',
+    era: '1812',
+    name: 'Village',
+    effectLabel: 'Hamlet & Trees · 1.0× Speed',
+    description:
+      'A countryside 1812 crossroads village dotted with thatched wooden huts, dirt lanes, and lush oak and pine groves.',
+  },
 ];
 
 export function getMapEra(mapId: MapId): EraId {
@@ -187,7 +195,8 @@ export type MapObstacleKind =
   | 'boulder'
   | 'hedge'
   | 'ruin'
-  | 'sandbag';
+  | 'sandbag'
+  | 'hut';
 
 export interface MapObstacle {
   id: string;

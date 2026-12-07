@@ -214,6 +214,74 @@ function drawDirtTracks(ctx: CanvasRenderingContext2D, mapId: MapId) {
       ],
       20
     );
+  } else if (mapId === 'village') {
+    // Central east-west village main lane through the hamlet crossroads
+    drawRoad(
+      [
+        [48, 350],
+        [270, 344],
+        [520, 354],
+        [700, 350],
+        [880, 346],
+        [1130, 355],
+        [1352, 350],
+      ],
+      24
+    );
+    // Winding north-south village lane meeting at the central square
+    drawRoad(
+      [
+        [692, 24],
+        [706, 175],
+        [700, 350],
+        [694, 525],
+        [708, 676],
+      ],
+      20
+    );
+    // Gentle outer farmstead paths skirting the north & south cottages
+    drawRoad(
+      [
+        [185, 215],
+        [435, 195],
+        [698, 172],
+        [965, 198],
+        [1215, 220],
+      ],
+      12
+    );
+    drawRoad(
+      [
+        [185, 490],
+        [435, 512],
+        [696, 528],
+        [965, 505],
+        [1215, 488],
+      ],
+      12
+    );
+
+    // Packed-earth village crossroads square + rustic cobblestone well ring
+    ctx.fillStyle = 'rgba(134, 117, 86, 0.56)';
+    ctx.beginPath();
+    ctx.ellipse(CENTER_X, MAP_HEIGHT / 2, 54, 42, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(84, 70, 49, 0.32)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Small decorative stone crossroads well curb (walkable ground landmark)
+    ctx.fillStyle = '#7E7970';
+    ctx.strokeStyle = '#3B3732';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(CENTER_X, MAP_HEIGHT / 2, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#2B5368';
+    ctx.beginPath();
+    ctx.arc(CENTER_X, MAP_HEIGHT / 2, 4.4, 0, Math.PI * 2);
+    ctx.fill();
   } else {
     // Main northern & southern cross-front cart roads
     drawRoad(
@@ -242,6 +310,35 @@ function drawDirtTracks(ctx: CanvasRenderingContext2D, mapId: MapId) {
     );
   }
 
+  ctx.restore();
+}
+
+function drawVillageCountrysidePatches(ctx: CanvasRenderingContext2D) {
+  // Subtle pastoral tilled hay & wheat field plots on the village outskirts
+  ctx.save();
+  const plots: Array<{ x: number; y: number; w: number; h: number; angle: number; col: string }> = [
+    { x: 185, y: 120, w: 125, h: 72, angle: -0.05, col: 'rgba(132, 118, 68, 0.24)' },
+    { x: 1210, y: 125, w: 125, h: 70, angle: 0.04, col: 'rgba(128, 114, 65, 0.24)' },
+    { x: 195, y: 585, w: 132, h: 68, angle: 0.04, col: 'rgba(116, 104, 62, 0.24)' },
+    { x: 1205, y: 580, w: 132, h: 68, angle: -0.05, col: 'rgba(124, 112, 64, 0.24)' },
+  ];
+  for (const pl of plots) {
+    ctx.save();
+    ctx.translate(pl.x, pl.y);
+    ctx.rotate(pl.angle);
+    ctx.fillStyle = pl.col;
+    ctx.fillRect(-pl.w / 2, -pl.h / 2, pl.w, pl.h);
+    // Subtle plow furrow lines
+    ctx.strokeStyle = 'rgba(84, 72, 42, 0.22)';
+    ctx.lineWidth = 1.2;
+    for (let fy = -pl.h / 2 + 8; fy < pl.h / 2 - 4; fy += 9) {
+      ctx.beginPath();
+      ctx.moveTo(-pl.w / 2 + 5, fy);
+      ctx.lineTo(pl.w / 2 - 5, fy);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   ctx.restore();
 }
 
@@ -994,6 +1091,47 @@ function drawObstacleGroundPass(ctx: CanvasRenderingContext2D, obs: MapObstacle)
       ctx.stroke();
     }
     ctx.restore();
+  } else if (obs.kind === 'hut') {
+    // 1812 European thatched timber village hut (ground footprint, timber base walls & yard)
+    ctx.save();
+    const tilt = ((obs.seed % 100) / 100 - 0.5) * 0.24;
+    ctx.rotate(tilt);
+    const r = obs.visualRadius;
+    const hw = r * 0.96;
+    const hh = r * 0.72;
+
+    // Packed dirt cottage yard pad
+    ctx.fillStyle = 'rgba(116, 98, 70, 0.44)';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, r * 1.25, r * 0.96, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Warm drop shadow cast to southeast
+    ctx.fillStyle = 'rgba(16, 20, 12, 0.44)';
+    ctx.fillRect(-hw + 6, -hh + 7, hw * 2, hh * 2);
+
+    // Lower limewashed wattle-and-daub timber wall skirt visible under eaves
+    ctx.fillStyle = '#D2C6AE';
+    ctx.strokeStyle = '#3B2C1E';
+    ctx.lineWidth = 1.6;
+    ctx.fillRect(-hw * 0.92, -hh * 0.86, hw * 1.84, hh * 1.86);
+    ctx.strokeRect(-hw * 0.92, -hh * 0.86, hw * 1.84, hh * 1.86);
+
+    // Timber corner posts & rustic wooden doorway facing the village lane
+    ctx.fillStyle = '#5C3D24';
+    ctx.fillRect(-hw * 0.92, hh * 0.72, 4.2, hh * 0.28);
+    ctx.fillRect(hw * 0.92 - 4.2, hh * 0.72, 4.2, hh * 0.28);
+    ctx.fillStyle = '#4B301B';
+    ctx.fillRect(-4.2, hh * 0.66, 8.4, hh * 0.34);
+
+    // Stacked firewood pile beside the hut wall
+    ctx.fillStyle = '#6E4A2B';
+    ctx.strokeStyle = '#2B1C10';
+    ctx.lineWidth = 1;
+    ctx.fillRect(hw * 0.88, -hh * 0.2, 5.5, hh * 0.72);
+    ctx.strokeRect(hw * 0.88, -hh * 0.2, 5.5, hh * 0.72);
+
+    ctx.restore();
   }
 
   ctx.restore();
@@ -1004,6 +1142,101 @@ function drawTreeCanopyPass(
   obs: MapObstacle,
   globalTime: number
 ) {
+  if (obs.kind === 'hut') {
+    // Pitched golden-straw thatched roof & stone chimney above ground units
+    ctx.save();
+    ctx.translate(obs.x, obs.y);
+    const tilt = ((obs.seed % 100) / 100 - 0.5) * 0.24;
+    ctx.rotate(tilt);
+    const r = obs.visualRadius;
+    const hw = r * 1.02;
+    const hh = r * 0.76;
+
+    // North-west sunlit thatch roof slope
+    ctx.fillStyle = '#C9A45A';
+    ctx.strokeStyle = '#3A2A16';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-hw, -hh);
+    ctx.lineTo(hw, -hh);
+    ctx.lineTo(hw * 0.84, 0);
+    ctx.lineTo(-hw * 0.84, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // South-east shaded thatch roof slope
+    ctx.fillStyle = '#9E7B3B';
+    ctx.beginPath();
+    ctx.moveTo(-hw * 0.84, 0);
+    ctx.lineTo(hw * 0.84, 0);
+    ctx.lineTo(hw, hh);
+    ctx.lineTo(-hw, hh);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Gable end triangles (hipped peasant thatch ends)
+    ctx.fillStyle = '#B08C47';
+    ctx.beginPath();
+    ctx.moveTo(-hw, -hh);
+    ctx.lineTo(-hw * 0.84, 0);
+    ctx.lineTo(-hw, hh);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#8B6B31';
+    ctx.beginPath();
+    ctx.moveTo(hw, -hh);
+    ctx.lineTo(hw * 0.84, 0);
+    ctx.lineTo(hw, hh);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Straw thatch texture lines
+    ctx.strokeStyle = 'rgba(72, 52, 24, 0.36)';
+    ctx.lineWidth = 1.05;
+    for (let sx = -hw * 0.72; sx <= hw * 0.72; sx += 5.5) {
+      ctx.beginPath();
+      ctx.moveTo(sx, -hh + 1.5);
+      ctx.lineTo(sx * 0.94, -1.2);
+      ctx.moveTo(sx * 0.94, 1.2);
+      ctx.lineTo(sx, hh - 1.5);
+      ctx.stroke();
+    }
+
+    // Timber thatch ridge beam cap
+    ctx.fillStyle = '#5F4323';
+    ctx.fillRect(-hw * 0.86, -2.0, hw * 1.72, 4.0);
+    ctx.strokeStyle = '#2E1F10';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-hw * 0.86, -2.0, hw * 1.72, 4.0);
+
+    // Rustic stone hearth chimney on one side of the ridge
+    const chimX = obs.seed % 2 > 1 ? hw * 0.42 : -hw * 0.46;
+    const chimY = -hh * 0.36;
+    ctx.fillStyle = '#6C675E';
+    ctx.strokeStyle = '#2B2824';
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(chimX - 3.6, chimY - 3.6, 7.2, 7.2);
+    ctx.strokeRect(chimX - 3.6, chimY - 3.6, 7.2, 7.2);
+    ctx.fillStyle = '#24211E';
+    ctx.fillRect(chimX - 1.8, chimY - 1.8, 3.6, 3.6);
+
+    // Soft drifting hearth smoke wisp above the chimney
+    const drift = Math.sin(globalTime * 1.4 + obs.seed) * 2.5;
+    ctx.fillStyle = 'rgba(232, 230, 224, 0.34)';
+    ctx.beginPath();
+    ctx.arc(chimX + 2 + drift * 0.5, chimY - 5, 3.2, 0, Math.PI * 2);
+    ctx.arc(chimX + 5 + drift, chimY - 9.5, 4.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+    return;
+  }
+
   if (obs.kind !== 'oak' && obs.kind !== 'pine') return;
 
   const swayX = Math.sin(globalTime * 1.25 + obs.seed) * 1.5;
@@ -1077,6 +1310,9 @@ function drawMapTerrain(
     drawDirtTracks(ctx, mapId);
   } else {
     drawPlainGrassField(ctx);
+    if (mapId === 'village') {
+      drawVillageCountrysidePatches(ctx);
+    }
     drawDirtTracks(ctx, mapId);
     if (mapId === 'somme') {
       drawSommeRiver(ctx, globalTime);
@@ -1105,7 +1341,7 @@ export function renderMapPreview(
   for (const obs of obstacles) {
     drawTreeCanopyPass(ctx, obs, globalTime);
   }
-  if (mapId !== 'alps') {
+  if (getMapEra(mapId) === '1916') {
     drawTrenchLine(ctx, 54, 1, '#C93B3B');
     drawTrenchLine(ctx, MAP_WIDTH - 54, -1, '#4C8CE0');
   }
@@ -1317,6 +1553,15 @@ function drawMinimap(
       else ctx.lineTo(rx, y * sy);
     }
     ctx.stroke();
+  } else if (world.mapId === 'village') {
+    ctx.strokeStyle = 'rgba(176, 152, 108, 0.52)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(4, mh / 2);
+    ctx.lineTo(mw - 4, mh / 2);
+    ctx.moveTo(mw / 2, 3);
+    ctx.lineTo(mw / 2, mh - 3);
+    ctx.stroke();
   } else if (world.mapId === 'dorian') {
     ctx.fillStyle = '#286C8C';
     ctx.beginPath();
@@ -1340,14 +1585,19 @@ function drawMinimap(
   ctx.lineTo(mw / 2, mh);
   ctx.stroke();
 
-  // Subtle obstacle dots
+  // Subtle obstacle dots (golden-ochre rectangles for village huts, deep green for trees)
   const obstacles = getMapObstacles(world.mapId);
   for (const obs of obstacles) {
-    ctx.fillStyle =
-      obs.kind === 'oak' || obs.kind === 'pine' || obs.kind === 'hedge'
-        ? 'rgba(26, 46, 22, 0.7)'
-        : 'rgba(65, 62, 56, 0.72)';
-    ctx.fillRect(obs.x * sx - 1, obs.y * sy - 1, 2, 2);
+    if (obs.kind === 'hut') {
+      ctx.fillStyle = '#C9A45A';
+      ctx.fillRect(obs.x * sx - 2.2, obs.y * sy - 1.6, 4.4, 3.2);
+    } else {
+      ctx.fillStyle =
+        obs.kind === 'oak' || obs.kind === 'pine' || obs.kind === 'hedge'
+          ? 'rgba(26, 46, 22, 0.7)'
+          : 'rgba(65, 62, 56, 0.72)';
+      ctx.fillRect(obs.x * sx - 1, obs.y * sy - 1, 2, 2);
+    }
   }
 
   // Unit dots
@@ -1453,8 +1703,8 @@ export function renderBattlefield(
   const era = getMapEra(world.mapId);
   const eraLabels = ERA_TEAM_LABELS[era];
 
-  // Rear lines (1916 trenches vs open alpine ridge flanks in 1812)
-  if (world.mapId !== 'alps') {
+  // Rear lines (1916 trenches vs open 1812 Napoleonic battlegrounds)
+  if (era === '1916') {
     drawTrenchLine(ctx, 54, 1, '#C93B3B');
     drawTrenchLine(ctx, MAP_WIDTH - 54, -1, '#4C8CE0');
   }
